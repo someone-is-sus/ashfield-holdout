@@ -43,7 +43,8 @@ function render(){
   renderHeader();
   $('#tabs').innerHTML=TABS.map(([k,n,i])=>`<button class="tab ${UI.tab===k?'on':''}" data-a="tab" data-g="${k}">${ic(i)}${n}</button>`).join('');
   const f={home:tabHome,crew:tabCrew,gear:tabGear,base:tabBase,map:tabMap,log:tabLog}[UI.tab];
-  const sc=$('#sheet').scrollTop;$('#sheet').innerHTML=`<div class="s-in">${f()}</div>`;$('#sheet').scrollTop=sc;
+  const sc=$('#sheet').scrollTop;$('#sheet').innerHTML=`<div class="s-in${UI.tab==='home'?' home':''}">${f()}</div>`;$('#sheet').scrollTop=sc;
+  document.querySelectorAll('#sheet .s-in>.card').forEach(c=>{if(c.querySelector('.slots,.fac,.radio,.log'))c.classList.add('wide')});
   if(UI.tab==='home')yardStart();
 }
 

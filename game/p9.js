@@ -27,6 +27,7 @@ function updateWalkers(dt){
     else{const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);if(d<4){w.wait=R(2,6);w.face=Math.PI/2}else{const v=(hurt?28:48)*dt;w.x+=dx/d*Math.min(v,d);w.y+=dy/d*Math.min(v,d);w.face=Math.atan2(dy,dx);w.walk+=dt*7;w.moving=true}}}
 }
 function drawYard(cv,dt){
+  if(cv.clientWidth&&Math.abs(cv.clientHeight-cv.clientWidth*YH/YW)>1)cv.style.height=(cv.clientWidth*YH/YW)+'px';
   const d=Math.min(window.devicePixelRatio||1,2),cw=cv.clientWidth,ch=cv.clientHeight;if(!cw)return;
   if(cv.width!==Math.round(cw*d)){cv.width=Math.round(cw*d);cv.height=Math.round(ch*d)}
   const c=cv.getContext('2d'),k=cw/YW;c.setTransform(d*k,0,0,d*k,0,0);YARD.t+=dt;const t=YARD.t;YARD.hits=[];YARD.k=k;

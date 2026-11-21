@@ -236,6 +236,7 @@ details.j p{margin-top:6px;font-style:italic}
 .gprog{position:relative;height:18px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}.gprog i{position:absolute;inset:0 auto 0 0;background:var(--green)}.gprog span{position:relative;display:block;text-align:center;font-size:11.5px;font-weight:800;line-height:14px}
 .goals .gp{font-family:var(--f-d);font-weight:600;color:var(--ink-2);margin-left:4px}
 .hstats{display:flex;flex-wrap:wrap;gap:5px}.hstats span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;background:var(--cream-2);color:var(--ink-2)}.hstats svg{width:14px;height:14px}.hstats b{font-family:var(--f-d);color:var(--ink);font-size:14px}
+@supports not (aspect-ratio:1/1){.bslot::before{content:'';width:0;padding-top:100%}}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
@@ -258,9 +259,9 @@ details.j p{margin-top:6px;font-style:italic}
   .r .l{font-size:0;gap:0}.r .l svg{width:15px;height:15px}.r b{font-size:16px}
   .s-in{max-width:none;padding:10px var(--gr) 22px 12px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));align-items:start;gap:10px}
   .s-in>:not(.card){grid-column:1/-1}
-  .s-in>.card:has(.slots),.s-in>.card:has(.fac),.s-in>.card:has(.radio),.s-in>.card:has(.log){grid-column:1/-1}
+  .s-in>.card.wide{grid-column:1/-1}
   .hp-row>span:first-child{display:none}.hp-row{grid-template-columns:minmax(40px,1fr) auto}
-  .s-in>.map{grid-column:1/-1;max-width:min(640px,calc((100dvh - 120px) * 1.25));width:100%;justify-self:center}
+  .s-in>.map{grid-column:1/-1;max-width:min(640px,calc((100vh - 120px) * 1.25));width:100%;justify-self:center}
   .sec h2{font-size:21px}
   .card{padding:11px;gap:8px;border-radius:16px}
   .c-t{font-size:19px}
@@ -279,9 +280,9 @@ details.j p{margin-top:6px;font-style:italic}
   .bgrid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}.bgrid.eqg{grid-template-columns:repeat(4,minmax(0,76px))}
   .bdet .bslot.big{width:52px}
   .radio{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-  .s-in:has(>.yard){grid-template-columns:auto minmax(0,1fr);align-content:start}
-  .s-in:has(>.yard)>*{grid-column:2}
-  .s-in>.yard{grid-column:1;grid-row:1/span 6;width:min(62vw,calc((100dvh - 118px) * 1.25));align-self:start}
+  .s-in.home{grid-template-columns:auto minmax(0,1fr);align-content:start}
+  .s-in.home>*{grid-column:2}
+  .s-in.home>.yard{grid-column:1;grid-row:1/span 6;width:min(62vw,calc((100vh - 118px) * 1.25));align-self:start}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -946,7 +947,8 @@ function render(){
   renderHeader();
   $('#tabs').innerHTML=TABS.map(([k,n,i])=>`<button class="tab ${UI.tab===k?'on':''}" data-a="tab" data-g="${k}">${ic(i)}${n}</button>`).join('');
   const f={home:tabHome,crew:tabCrew,gear:tabGear,base:tabBase,map:tabMap,log:tabLog}[UI.tab];
-  const sc=$('#sheet').scrollTop;$('#sheet').innerHTML=`<div class="s-in">${f()}</div>`;$('#sheet').scrollTop=sc;
+  const sc=$('#sheet').scrollTop;$('#sheet').innerHTML=`<div class="s-in${UI.tab==='home'?' home':''}">${f()}</div>`;$('#sheet').scrollTop=sc;
+  document.querySelectorAll('#sheet .s-in>.card').forEach(c=>{if(c.querySelector('.slots,.fac,.radio,.log'))c.classList.add('wide')});
   if(UI.tab==='home')yardStart();
 }
 
@@ -2754,6 +2756,7 @@ function updateWalkers(dt){
     else{const dx=w.tx-w.x,dy=w.ty-w.y,d=Math.hypot(dx,dy);if(d<4){w.wait=R(2,6);w.face=Math.PI/2}else{const v=(hurt?28:48)*dt;w.x+=dx/d*Math.min(v,d);w.y+=dy/d*Math.min(v,d);w.face=Math.atan2(dy,dx);w.walk+=dt*7;w.moving=true}}}
 }
 function drawYard(cv,dt){
+  if(cv.clientWidth&&Math.abs(cv.clientHeight-cv.clientWidth*YH/YW)>1)cv.style.height=(cv.clientWidth*YH/YW)+'px';
   const d=Math.min(window.devicePixelRatio||1,2),cw=cv.clientWidth,ch=cv.clientHeight;if(!cw)return;
   if(cv.width!==Math.round(cw*d)){cv.width=Math.round(cw*d);cv.height=Math.round(ch*d)}
   const c=cv.getContext('2d'),k=cw/YW;c.setTransform(d*k,0,0,d*k,0,0);YARD.t+=dt;const t=YARD.t;YARD.hits=[];YARD.k=k;
