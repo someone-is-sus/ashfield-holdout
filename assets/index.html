@@ -225,6 +225,48 @@ details.j p{margin-top:6px;font-style:italic}
 .bslot .bd{position:absolute;left:2px;top:0;font:800 13px var(--f-d)}.bslot .bd.up{color:#2f8a1c}.bslot .bd.dn{color:#c0412c}
 .eqc{display:flex;flex-direction:column;align-items:center;gap:2px}.eqc .bslot{width:100%}.eqc small{font-weight:700;font-size:11px;opacity:.75}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
+
+/* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
+@media (orientation:landscape) and (max-height:560px){
+  body{font-size:14px}
+  .t-wrap{max-width:none;padding:12px var(--gr) calc(14px + var(--sb)) var(--gl);grid-template-columns:minmax(0,1fr) minmax(260px,360px);grid-template-areas:"tag ." "logo lede" "logo btns";column-gap:28px;row-gap:10px;align-items:end}
+  .t-tag{grid-area:tag}.logo{grid-area:logo;font-size:clamp(40px,19vh,86px);align-self:end}.t-lede{grid-area:lede;font-size:14px}.t-btns{grid-area:btns;gap:6px}
+  .t-btns .btn{min-height:42px}
+  #base{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #tabs{grid-column:1;grid-row:1/3;grid-template-columns:none;grid-auto-rows:minmax(0,1fr);border-top:0;border-right:3px solid var(--ink);padding:calc(4px + var(--st)) 5px calc(4px + var(--sb)) max(5px,env(safe-area-inset-left,0px));width:auto;gap:3px}
+  .tab{padding:2px 8px;font-size:11.5px;align-content:center}.tab svg{width:20px;height:20px}
+  #hdr{grid-column:2;grid-row:1;padding:calc(5px + var(--st)) var(--gr) 6px 12px}
+  #sheet{grid-column:2;grid-row:2}
+  .h-in{max-width:none;grid-template-columns:auto minmax(0,2fr) minmax(0,1fr) auto;grid-template-areas:"day res res btn" "day chips hp hp";gap:5px 12px;align-items:center}
+  .h-top{display:contents}.h-top>div{grid-area:day}.h-top>.btn{grid-area:btn}
+  .chips{grid-area:chips;flex-wrap:nowrap;overflow:hidden}.hp-row{grid-area:hp}.res{grid-area:res}
+  .h-day{font-size:23px}.h-day small{display:block;margin:3px 0 0;font-size:12.5px}.h-where{font-size:10.5px}
+  .chip{font-size:11.5px;padding:1px 7px;white-space:nowrap}.chip svg{width:13px;height:13px}
+  .r{grid-auto-flow:column;justify-content:start;align-items:center;gap:5px;padding:2px 7px;border-radius:9px}
+  .r .l{font-size:0;gap:0}.r .l svg{width:15px;height:15px}.r b{font-size:16px}
+  .s-in{max-width:none;padding:10px var(--gr) 22px 12px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));align-items:start;gap:10px}
+  .s-in>:not(.card){grid-column:1/-1}
+  .s-in>.card:has(.slots),.s-in>.card:has(.fac),.s-in>.card:has(.radio),.s-in>.card:has(.log){grid-column:1/-1}
+  .hp-row>span:first-child{display:none}.hp-row{grid-template-columns:minmax(40px,1fr) auto}
+  .s-in>.map{grid-column:1/-1;max-width:640px;width:100%;justify-self:center}
+  .sec h2{font-size:21px}
+  .card{padding:11px;gap:8px;border-radius:16px}
+  .c-t{font-size:19px}
+  #modal{align-items:center;padding:8px var(--gr) 8px var(--gl)}
+  .sheet{max-width:680px;max-height:100%;border-bottom:3px solid var(--ink);border-radius:20px;padding:14px 18px;gap:9px}
+  .sheet h2{font-size:22px}
+  #m-btns{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  #m-btns .btn{min-height:40px}
+  .who img{width:38px;height:38px}.who b{font-size:15px}.mb{width:min(26vw,150px)}.mb div{height:8px}
+  .hbtn{width:38px;height:38px}.hchip{font-size:13px;padding:2px 8px}
+  #rmsg{top:calc(var(--st) + 54px);font-size:13px;padding:4px 12px}
+  .pad{bottom:calc(10px + var(--sb));gap:8px}
+  #b-atk{width:80px;height:80px}#b-shoot{width:60px;height:60px}#b-molo{width:50px;height:50px}
+  #b-act{height:44px;font-size:16px;padding:0 16px}
+  #joy{width:110px;height:110px;margin:-55px 0 0 -55px}
+  .bgrid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}.bgrid.eqg{grid-template-columns:repeat(4,minmax(0,76px))}
+  .bdet .bslot.big{width:52px}
+}
 </style>
 <script src="three.min.js"></script>
 </head>

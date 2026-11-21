@@ -9,7 +9,7 @@ sed 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.m
 cp dl/three.min.js assets/three.min.js
 [ "$1" = "html" ] && exit 0
 BT=$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0; PJ=$LOCALAPPDATA/Android/Sdk/platforms/android-35/android.jar
-export JAVA_HOME="C:/Users/Vikto/Desktop/AshfieldUE_tools/jdk-21.0.13.1+2"; JH="$JAVA_HOME/bin"; export PATH="$JH:$PATH"
+export JAVA_HOME="C:/Users/Vikto/Desktop/AshfieldUE_tools/jdk-21.0.13.1+2"; JH="/c/Users/Vikto/Desktop/AshfieldUE_tools/jdk-21.0.13.1+2/bin"; export PATH="$JH:$PATH"
 rm -rf build && mkdir -p build/cls build/dex
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$PJ" --manifest AndroidManifest.xml -A assets build/res.zip --java build/gen
