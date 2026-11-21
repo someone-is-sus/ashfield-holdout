@@ -67,7 +67,7 @@ function decal(x,y,c,r){if(!GC)return;const g=GC.getContext('2d');const s=GS();g
 function buildMinimap(){
   const M=RUN.M,s=Math.min(2,160/M.w);MM=document.createElement('canvas');MM.width=Math.ceil(M.w*s);MM.height=Math.ceil(M.h*s);const g=MM.getContext('2d');
   const C={0:'#8fca62',1:'#5e5a6a',2:'#e8d6b4',3:'#c06a52',4:'#e8dcc0',5:'#5fb0e6',6:'#c9a26b'};
-  for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){g.fillStyle=C[M.t[j*M.w+i]];g.fillRect(i*s,j*s,s+.5,s+.5)}MM.s=s;
+  for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){g.fillStyle=C[M.t[j*M.w+i]];g.fillRect(i*s,j*s,s+.5,s+.5)}if(M.valley){g.fillStyle='#4c8f45';for(const o of M.solids)if(o.k==='tree')g.fillRect(o.x/T*s-.6,o.y/T*s-.6,1.6,1.6)}MM.s=s;
 }
 
 /* ---- people ---- */
@@ -300,6 +300,8 @@ function drawFrame(t,dt){
   if(RUN.searching){const S2=RUN.searching;c.lineWidth=5;c.strokeStyle='rgba(58,42,34,.5)';c.beginPath();c.arc(S2.c.x,S2.c.y-10,22,0,6.3);c.stroke();c.strokeStyle='#ffcf4a';c.beginPath();c.arc(S2.c.x,S2.c.y-10,22,-Math.PI/2,-Math.PI/2+S2.t/S2.dur*6.283);c.stroke()}
   // home marker label
   if(M.home&&RUN.mode!=='quick'&&inV(M.home.x,M.home.y)){bubble(c,M.home.x,M.home.y-50,'Home',t,'#ffcf4a')}
+  for(const g of M.gates||[])if(inV(g.x,g.y))bubble(c,g.x,g.y-60,REGIONS[g.r].n,t,'#cfe4ff');
+  if(M.gate&&inV(M.gate.x,M.gate.y))bubble(c,M.gate.x+40,M.gate.y-50,'To the valley',t,'#cfe4ff');
   // weather and light
   c.setTransform(DPR,0,0,DPR,0,0);
   if(TINT[RUN.tod]){c.fillStyle=TINT[RUN.tod];c.fillRect(0,0,VW,VH)}
@@ -389,9 +391,8 @@ function drawRain(c,t,dt){const n=PREFS.quality==='light'?50:130;while(RAIN.leng
 function drawIndicators(c,t,z){
   const marks=[];
   if(RUN.mode==='quick')marks.push([RUN.M.exit.x,RUN.M.exit.y,RUN.M.exit.van?'#4fb3a6':'#e8573f',RUN.M.exit.van?'car':'flag']);
-  else{if(!RUN.inVan&&RUN.car.hp>0)marks.push([RUN.car.x,RUN.car.y,'#4fb3a6','car']);if(RUN.car.hp<=0&&RUN.M.home)marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home'])}
+  else{if(!RUN.inVan&&RUN.car.hp>0&&!RUN.car.away)marks.push([RUN.car.x,RUN.car.y,'#4fb3a6','car']);if(RUN.car.hp<=0&&RUN.M.home)marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home'])}
   if(RUN.dest&&!RUN.arrived){const d=navPoint();if(d)marks.push([d.x,d.y,'#ff5fa2','flag'])}
-  if(!RUN.van&&!RUN.inVan&&RUN.M.home&&RUN.region==='ashfield')marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home']);
   const o=tgt();for(const N of RUN.nests)if(hyp(N.x-o.x,N.y-o.y)<22*T)marks.push([N.x,N.y,'#b24ad1','rot']);
   for(const [x,y,col] of marks){const [sx,sy]=w2s(x,y);if(sx>20&&sx<VW-20&&sy>70&&sy<VH-20)continue;
     const a=Math.atan2(sy-VH/2,sx-VW/2),m=34;const ex=clamp(VW/2+Math.cos(a)*VW,m,VW-m),ey=clamp(VH/2+Math.sin(a)*VH,m+70,VH-m);
@@ -410,9 +411,8 @@ function drawMinimap(c){
   for(const k of outposts())if(LOCS[k].r===RUN.region){const B=RUN.M.bld.find(b=>b.loc===k&&b.label);if(B)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5)}
   if(M.home)dot(M.home.x,M.home.y,'#ffcf4a',4);
   if(RUN.dest){const d=navPoint();if(d)dot(d.x,d.y,'#ff5fa2',5)}
-  if(M.exits&&M.exits.e&&REGIONS[RUN.region].next)dot(M.exits.e.x-8,M.exits.e.y,'#fff',3.5);
-  if(M.exits&&M.exits.w&&REGIONS[RUN.region].prev)dot(M.exits.w.x+8,M.exits.w.y,'#fff',3.5);
-  if(RUN.car)dot(RUN.car.x,RUN.car.y,'#4fb3a6',3.5);else if(M.exit)dot(M.exit.x,M.exit.y,M.exit.van?'#4fb3a6':'#e8573f',4);
+  for(const g of M.gates||[])dot(g.x,g.y,'#cfe4ff',4);if(M.gate)dot(M.gate.x+8,M.gate.y,'#cfe4ff',4);
+  if(RUN.car&&!RUN.car.away)dot(RUN.car.x,RUN.car.y,'#4fb3a6',3.5);else if(M.exit)dot(M.exit.x,M.exit.y,M.exit.van?'#4fb3a6':'#e8573f',4);
   for(const k2 of M.conts)if(!k2.searched&&hyp(k2.x-o.x,k2.y-o.y)<18*T)dot(k2.x,k2.y,'#fff6e6',1.6);if(!RUN.inVan)dot(RUN.P.x,RUN.P.y,'#ff9a3c',3.5);
   c.restore();
 }

@@ -37,7 +37,7 @@ function hud(dt){
   if(a){const k=a.t+(a.dis?1:0);if(k!==lastActT){B.innerHTML=ic(a.ic)+esc(a.t);lastActT=k}B.hidden=false;B.disabled=!!a.dis}else{B.hidden=true;lastActT=''}
   const M=$('#b-molo');M.hidden=RUN.inVan||RUN.molo<=0;M.innerHTML=ic('fire')+RUN.molo;
   const atk=$('#b-atk'),sh=$('#b-shoot');
-  const mode=RUN.inVan?'van':'foot';if(atk.dataset.m!==mode){atk.dataset.m=mode;atk.innerHTML=RUN.inVan?ic('horn')+'Horn':ic('strike')+'Strike';sh.innerHTML=RUN.inVan?ic('home')+'Home':ic('shoot')+'Shoot'}
+  const mode=RUN.inVan?'van':'foot';if(atk.dataset.m!==mode){atk.dataset.m=mode;atk.innerHTML=RUN.inVan?ic('horn')+'Horn':ic('strike')+'Strike';sh.hidden=RUN.inVan;sh.innerHTML=ic('shoot')+'Shoot'}
 }
 
 /* ---- touch and mouse ---- */
@@ -58,7 +58,7 @@ $('#run').addEventListener('pointerup',joyEnd);$('#run').addEventListener('point
 function holdBtn(id,on,off){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('held');on()});
   const up=e=>{b.classList.remove('held');off&&off()};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
 holdBtn('#b-atk',()=>{if(!RUN)return;if(RUN.inVan)horn();else RUN.in.atk=true},()=>{if(RUN)RUN.in.atk=false});
-holdBtn('#b-shoot',()=>{if(!RUN)return;if(RUN.inVan)homeFromVan();else RUN.in.shoot=true},()=>{if(RUN)RUN.in.shoot=false});
+holdBtn('#b-shoot',()=>{if(!RUN||RUN.inVan)return;RUN.in.shoot=true},()=>{if(RUN)RUN.in.shoot=false});
 holdBtn('#b-molo',()=>{if(RUN)throwMolo()});
 holdBtn('#b-act',()=>{if(RUN&&RUN.act&&!RUN.act.dis&&RUN.act.f){RUN.act.f();hudT=0}});
 
@@ -74,7 +74,7 @@ addEventListener('keydown',e=>{
   KEYS.add(k);if(JOY.id==null){const v=KEYV();RUN.in.mx=v.x;RUN.in.my=v.y}
   if(k==='j'||k===' '){if(RUN.inVan){if(!e.repeat)horn()}else RUN.in.atk=true}
   if(k==='h'&&RUN.inVan)horn();
-  if(k==='k'){if(RUN.inVan){if(!e.repeat)homeFromVan()}else RUN.in.shoot=true}
+  if(k==='k'){if(!RUN.inVan)RUN.in.shoot=true}
   if(k==='q')throwMolo();
   if(k==='e'&&RUN.act&&!RUN.act.dis&&RUN.act.f){RUN.act.f();hudT=0}
   if(k==='i'||k==='tab')openBag();

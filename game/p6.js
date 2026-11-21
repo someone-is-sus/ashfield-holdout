@@ -11,7 +11,7 @@ function startRun(o){
   const tod=weighted(Object.fromEntries(Object.entries(TODS).map(([k,v])=>[k,v.w])));
   const pk=Math.min(S.pk,3),mo=Math.min(S.molo,3);S.pk-=pk;S.molo-=mo;
   const A=s.gear,ar=ARMOR[A.armor],bg=BAGS[A.bag];
-  RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'ashfield'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
+  RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'valley'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
     zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,!!o.van),dest:o.dest||null,arrived:0,pk,molo:mo,
     kills:0,searches:0,nestXP:0,bossXP:0,pendInfl:0,recruits:[],reqDone:[],time:0,paused:null,shake:0,flash:0,fuelAcc:0,act:null,searching:null,inVan:false,car:null,
     P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
@@ -20,7 +20,7 @@ function startRun(o){
   show('run');$('#loading').hidden=false;$('#ld-k').textContent=TODS[tod].n+(RUN.rain?', raining':'');
   $('#ld-t').textContent=o.mode==='quick'?LOCS[o.loc].n:o.dest?(o.van?'Driving to ':'Walking to ')+LOCS[o.dest].n:'Exploring '+REGIONS[RUN.region].n;
   setTimeout(()=>{try{
-    if(o.mode==='quick')setupQuick(o.loc);else{loadArea(RUN.region,'home');if(!o.van){RUN.inVan=false;const h=RUN.M.home;RUN.P.x=h.x;RUN.P.y=h.y+40;resolveCircle(RUN.P,12,RUN.M)}}
+    if(o.mode==='quick')setupQuick(o.loc);else loadArea('valley','home',!!o.van);
     runBegin();
   }catch(e){console.error(e);$('#loading').hidden=true;abortRun()}},60);
 }
@@ -52,27 +52,33 @@ function storyHooks(M,k,blds){
 function addNPC(M,p,loc,req){if(!p)return;const s=genSurvivor({lv:RI(1,Math.min(5,1+RUN.tier))});RUN.npcs=RUN.npcs||[];RUN.npcs.push({x:p.x,y:p.y,s,loc,req,wave:R(0,6)})}
 
 /* open world */
-function loadArea(r,arrive){
-  RUN.region=r;RUN.tier=tierFor(r);S.visited[r]=1;RUN.npcs=[];RUN.zs=[];RUN.nests=[];RUN.drops=[];RUN.fires=[];RUN.gas=[];RUN.projs=[];RUN.parts=[];
-  const RG=REGIONS[r];const {M,placedLoc}=RG.type==='town'?genTown(r):genHwy(r);RUN.M=M;
-  let cx,cy,ca;
-  if(arrive==='e'){cx=M.exits.e.x-2.5*T;cy=M.exits.e.y;ca=Math.PI}else{cx=(arrive==='w'?M.exits.w.x:M.home.x)+2.5*T;cy=(arrive==='w'?M.exits.w:M.home).y;ca=0}
-  if(!RUN.car)RUN.car={x:cx,y:cy,a:ca,spd:0,hp:S.van.hp,horn:0};else Object.assign(RUN.car,{x:cx,y:cy,a:ca,spd:0});
-  RUN.inVan=RUN.car.hp>0;RUN.P.x=cx;RUN.P.y=cy+30;
-  for(const k in placedLoc)storyHooks(M,k,[placedLoc[k]]);
-  const P=RUN.inVan?RUN.car:RUN.P;
-  if(RG.type==='town'){populate(M,Math.round(M.w*M.h/105*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,P);
-    for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,P,14*T,true),pick(regionLocs(r)),null)}
-  else{const w=zWeights(RUN.tier);for(let h=0;h<5;h++){const hx=RI(20,M.w-12)*T,hy=(M.mainY+R(0,3))*T;for(let i=0;i<RI(6,10);i++){const x=hx+R(-70,70),y=hy+R(-50,50);if(freeSpot(M,x,y,14))spawnZ(weighted(w),x,y)}}
-    populate(M,Math.round(26*(RUN.night?1.3:1)),RUN.tier,P);if(Math.random()<.6)addNPC(M,randomOpen(M,P,14*T,true),regionLocs(r)[0],null)}
-  buildSolidGrid(M);RUN.flow=null;
+function loadArea(r,arrive,van){
+  RUN.areas=RUN.areas||{};
+  if(RUN.M&&RUN.region&&RUN.M.region===RUN.region){RUN.areas[RUN.region]={M:RUN.M,zs:RUN.zs,nests:RUN.nests,drops:RUN.drops,npcs:RUN.npcs||[]};
+    if(!RUN.inVan&&RUN.carRegion===RUN.region&&!RUN.car.away)RUN.carPos={x:RUN.car.x,y:RUN.car.y,a:RUN.car.a}}
+  RUN.region=r;RUN.tier=tierFor(r);S.visited[r]=1;RUN.fires=[];RUN.gas=[];RUN.projs=[];RUN.parts=[];
+  const A=RUN.areas[r];let M;
+  if(A){M=A.M;RUN.zs=A.zs;RUN.nests=A.nests;RUN.drops=A.drops;RUN.npcs=A.npcs}
+  else{RUN.npcs=[];RUN.zs=[];RUN.nests=[];RUN.drops=[];
+    const g=r==='valley'?genValley():genTown(r);M=g.M;M.region=r;
+    if(r!=='valley'){M.gate={x:M.home.x,y:M.home.y};M.home=null;M.exits={};for(let j=M.mainY-1;j<=M.mainY+3;j++)tset(M,M.w-1,j,4)}
+    RUN.M=M;for(const k in g.placedLoc)storyHooks(M,k,[g.placedLoc[k]]);
+    if(r==='valley'){populateValley(M);for(let i=0;i<RI(1,3);i++)addNPC(M,randomOpen(M,M.home,20*T,true),pick(regionLocs('valley')),null)}
+    else{populate(M,Math.round(M.w*M.h/105*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,M.gate);for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,M.gate,14*T,true),pick(regionLocs(r)),null)}
+    buildSolidGrid(M)}
+  RUN.M=M;
+  let cx,cy,ca=0;
+  if(arrive==='home'){cx=M.home.x+40;cy=M.home.y;}
+  else if(arrive.startsWith('gate:')){const gt=M.gates.find(q=>q.r===arrive.slice(5))||M.gates[0];cx=gt.x;cy=gt.y+1.5*T;ca=Math.PI/2}
+  else{cx=M.gate.x+2.5*T;cy=M.gate.y}
+  if(!RUN.car)RUN.car={x:cx,y:cy,a:ca,spd:0,hp:S.van.hp,horn:0};
+  if(van&&RUN.car.hp>0){Object.assign(RUN.car,{x:cx,y:cy,a:ca,spd:0,away:false});RUN.carRegion=r;RUN.inVan=true;RUN.P.x=cx;RUN.P.y=cy+30}
+  else{RUN.inVan=false;
+    if(arrive==='home'){RUN.carRegion=r;RUN.carPos={x:M.home.x+70,y:M.home.y-50,a:0}}
+    if(RUN.carRegion===r&&RUN.carPos&&RUN.car.hp>0)Object.assign(RUN.car,RUN.carPos,{spd:0,away:false});else Object.assign(RUN.car,{x:-1e5,y:-1e5,spd:0,away:true});
+    RUN.P.x=cx;RUN.P.y=cy+(arrive==='home'?30:0);resolveCircle(RUN.P,12,M)}
+  RUN.flow=null;
 }
-function travel(dir){
-  const r=REGIONS[RUN.region][dir==='e'?'next':'prev'];if(!r)return;
-  RUN.paused='travel';$('#loading').hidden=false;$('#ld-k').textContent=dir==='e'?'Heading east':'Heading west';$('#ld-t').textContent=REGIONS[r].n;
-  setTimeout(()=>{loadArea(r,dir==='e'?'w':'e');rendererInit();$('#loading').hidden=true;RUN.paused=null;msg(`${REGIONS[r].n}. ${REGIONS[r].d}.`,3.5)},400);
-}
-
 /* ---- helpers ---- */
 function resolveCircle(o,r,M,skipSolid){
   const x0=Math.floor((o.x-r)/T),x1=Math.floor((o.x+r)/T),y0=Math.floor((o.y-r)/T),y1=Math.floor((o.y+r)/T);let hit=false;
@@ -167,7 +173,7 @@ function hurtP(dmg,blr,sx,sy){
   if(P.hp<=0)die();
 }
 function wreckVan(){const c=RUN.car;RUN.inVan=false;RUN.P.x=c.x+Math.cos(c.a+1.57)*36;RUN.P.y=c.y+Math.sin(c.a+1.57)*36;resolveCircle(RUN.P,12,RUN.M);c.spd=0;
-  part(c.x,c.y,'#555',30,{k:'smoke',g:-30,size:2,life:2});msg('The van is wrecked! Walk to the home marker in the west.',4);sfx('boom')}
+  part(c.x,c.y,'#555',30,{k:'smoke',g:-30,size:2,life:2});msg(RUN.region==='valley'?'The van is wrecked! Walk home to the farmhouse.':'The van is wrecked! Walk out through the town gate and home.',4);sfx('boom')}
 
 /* ---- loot ---- */
 function rollLoot(c){
@@ -378,9 +384,9 @@ function computeAct(){
   const P=RUN.P,o=tgt();let best=null,bd=1e9;const cand=(d,a)=>{if(d<bd){bd=d;best=a}};
   if(RUN.inVan){
     const M=RUN.M,c=RUN.car;
-    if(M.exits&&M.exits.e&&REGIONS[RUN.region].next&&c.x>(M.w-3)*T)return {t:'To '+(REGIONS[REGIONS[RUN.region].next].sn||REGIONS[REGIONS[RUN.region].next].n),ic:'car',f:()=>travel('e')};
-    if(M.exits&&M.exits.w&&REGIONS[RUN.region].prev&&c.x<3*T)return {t:'To '+(REGIONS[REGIONS[RUN.region].prev].sn||REGIONS[REGIONS[RUN.region].prev].n),ic:'car',f:()=>travel('w')};
-    if(RUN.region==='ashfield'&&hyp(c.x-RUN.M.home.x,c.y-RUN.M.home.y)<3*T)return {t:'Drive home',ic:'home',f:()=>endRun('home')};
+    for(const g of M.gates||[])if(hyp(c.x-g.x,c.y-g.y)<3.2*T)return {t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)};
+    if(M.gate&&hyp(c.x-M.gate.x,c.y-M.gate.y)<3.5*T)return {t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')};
+    if(M.home&&hyp(c.x-M.home.x,c.y-M.home.y)<3*T)return {t:'Drive home',ic:'home',f:()=>endRun('home')};
     if(Math.abs(c.spd)<40)return {t:'Get out',ic:'move',f:()=>getOut()};
     return null;
   }
@@ -389,8 +395,10 @@ function computeAct(){
   for(const n of RUN.npcs||[]){const e=hyp(n.x-P.x,n.y-P.y);if(e<56)cand(e-10,{t:'Recruit '+n.s.first,ic:'crew',f:()=>recruit(n)})}
   for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
-  else{const c=RUN.car;if(c.hp>0){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
-    if((c.hp<=0||!RUN.van)&&RUN.region==='ashfield'&&RUN.M.home){const e=hyp(RUN.M.home.x-P.x,RUN.M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
+  else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
+    for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,{t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)})}
+    if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
+    if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}

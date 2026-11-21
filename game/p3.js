@@ -60,7 +60,7 @@ function regionLocs(r){return Object.keys(LOCS).filter(k=>LOCS[k].r===r)}
 function newGame(){
   S={v:1,day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
-    upg:{},region:'ashfield',visited:{ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
+    upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
     stats:{runs:0,kills:0,nests:0},log:[],journal:{radio:[],notes:[]},radioIdx:0,van:{hp:100},leader:null,
     recruits:[],pendingSpec:[],won:false,lastDeath:0,seenIntro:false,nextReq:2};
   S.fac.beds=1;
@@ -82,6 +82,7 @@ function migrate(d){
   for(const k in fresh)if(d[k]==null)d[k]=fresh[k];
   for(const k in FAC)if(d.fac[k]==null)d.fac[k]=0;
   for(const k in LOCS)if(!d.locs[k])d.locs[k]={stock:100,nest:0,outpost:false,visits:0};
+  d.visited.valley=1;if(d.visited.hwy1)d.visited.bramwell=d.visited.bramwell||0;
   d.surv.forEach(s=>{s.gear=s.gear||{...STARTER};s.skx=s.skx||{fight:0,shoot:0,scav:0}});
   return d;
 }

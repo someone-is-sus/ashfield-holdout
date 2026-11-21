@@ -1,6 +1,6 @@
 
 /* ================= base screens ================= */
-const UI={tab:'home',sel:null,loc:null,mapR:'ashfield',runWho:null};
+const UI={tab:'home',sel:null,loc:null,mapR:'valley',runWho:null};
 const faceCache={};
 function face(look,dead){const k=JSON.stringify(look);if(!faceCache[k])faceCache[k]=portrait(look);return faceCache[k]}
 const faceImg=(s,cls='face')=>`<img class="${cls}" src="${face(s.look)}" alt="">`;
@@ -146,12 +146,25 @@ function tabBase(){
 /* ---- map ---- */
 function regionOpen(r){return !!S.visited[r]}
 function tabMap(){
-  let h=`<div class="card"><div class="c-h"><div><div class="eyebrow">Open world</div><div class="c-t">Explore ${esc(REGIONS.ashfield.n)} by van</div></div>${ic('car')}</div><p>Drive anywhere, search any building, burn nests and recruit strangers. Head east to reach the highway and other towns. Fuel burns as you drive (you have ${S.res.fuel}).</p>
+  let h=`<div class="card"><div class="c-h"><div><div class="eyebrow">Open world</div><div class="c-t">Head out into the valley</div></div>${ic('car')}</div><p>Leave the base by van or on foot. Roads run through fields and forest to the town gates: Ashfield is close, Bramwell is down Route 9, Cedar Falls is past the mountain pass. The further east, the worse the dead. Come back to the base to end the run. The van burns fuel as you drive (you have ${S.res.fuel}).</p>
   <div class="row"><button class="btn pri" data-a="explore" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Explore by van</button><button class="btn" data-a="walk">${ic('move')}Explore on foot</button></div><p class="muted" style="font-size:12.5px;font-weight:700">Or tap a place on the map below to pick a destination.</p>${S.van.hp<=0?'<p class="note bad">The van is wrecked. It will be repaired overnight.</p>':''}</div>`;
   h+=`<div class="sec"><h3>The valley</h3><span>West to east</span></div><div class="picks">${REGION_ORDER.map(r=>`<button class="pick ${UI.mapR===r?'on':''}" data-a="mapr" data-g="${r}" ${regionOpen(r)?'':'disabled style="opacity:.5"'} style="padding-left:12px">${regionOpen(r)?esc(REGIONS[r].sn||REGIONS[r].n):'??? '+esc(REGIONS[r].sn||REGIONS[r].n)}</button>`).join('')}</div>`;
-  const r=UI.mapR;h+=`<div class="map">${mapSvg(r)}</div><p style="color:#fff8ea;font-weight:700;text-shadow:0 1px 0 #3a2a22">${esc(REGIONS[r].d)}.</p>`;
+  const r=UI.mapR;h+=`<div class="map">${r==='valley'?valleySvg():mapSvg(r)}</div><p style="color:#fff8ea;font-weight:700;text-shadow:0 1px 0 #3a2a22">${esc(REGIONS[r].d)}.</p>`;
   if(UI.loc&&LOCS[UI.loc]&&LOCS[UI.loc].r===r)h+=locCard(UI.loc);
   return h;
+}
+function valleySvg(){
+  const P=a=>a.map(p=>p.join(' ')).join(' L ');
+  let s=`<svg viewBox="0 0 100 80" role="img" aria-label="Map of the valley"><rect width="100" height="80" fill="#a8d77a"/>`;
+  for(let i=0;i<90;i++){const x=hash(i,11)*100,y=hash(i,12)*80;if(x<16&&Math.abs(y-50)<12)continue;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2+hash(i,13)*3).toFixed(1)}" fill="${x>66?'#2f6b48':x>40&&hash(i,14)>.5?'#d9822f':'#5d9e4c'}" opacity=".8"/>`}
+  s+=`<path d="M ${P(VALLEY.river)}" fill="none" stroke="#69b7e8" stroke-width="3"/>`;
+  for(const R0 of VALLEY.roads)s+=`<path d="M ${P(R0)}" fill="none" stroke="#6d6878" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const h=VALLEY.home;s+=`<g class="pin"><rect x="${h.x-4}" y="${h.y-4}" width="8" height="8" rx="2" fill="#ffbe5c" stroke="#3a2a22" stroke-width="1"/><text x="${h.x}" y="${h.y+8}" font-size="3.6" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">Home</text></g>`;
+  for(const r in VALLEY.gates){const g=VALLEY.gates[r],open=regionOpen(r),n=[...regionLocs(r)].reduce((a,k)=>a+S.locs[k].nest,0);
+    s+=`<g class="pin" data-a="mapr" data-g="${r}"><rect x="${g.x-6}" y="${g.y-4}" width="12" height="8" rx="2" fill="${open?'#cfe4ff':'#e0d8c8'}" stroke="#3a2a22" stroke-width="1.1"/>${n?`<circle cx="${g.x+6}" cy="${g.y-4}" r="2" fill="#9fd24a" stroke="#3a2a22" stroke-width=".6"/>`:''}<text x="${g.x}" y="${g.y+1.4}" font-size="3.4" text-anchor="middle" font-weight="800" fill="#3a2a22">${open?esc(REGIONS[r].n):'???'}</text></g>`}
+  for(const k of regionLocs('valley')){const L=LOCS[k],st=S.locs[k],sel=UI.loc===k,x=L.x+4,y=L.y+3,col=st.outpost?'#7cc35a':st.nest?'#9fd24a':'#fff6e6';
+    s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${x}" cy="${y}" r="${sel?5:4}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/><text x="${x}" y="${y+8}" font-size="3.4" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
+  return s+'</svg>';
 }
 function mapSvg(r){
   const ks=regionLocs(r),hwy=REGIONS[r].type==='hwy';
@@ -160,7 +173,7 @@ function mapSvg(r){
   if(hwy){s+=`<rect x="0" y="34" width="100" height="12" fill="#6d6878"/><line x1="0" y1="40" x2="100" y2="40" stroke="#ffd85a" stroke-width=".8" stroke-dasharray="3 3"/>`;for(let i=0;i<26;i++){const x=(i*37)%100,y=(i*53)%80;if(y>30&&y<50)continue;s+=`<circle cx="${x}" cy="${y}" r="3" fill="${REGIONS[r].trees==='pine'?'#2f6b48':'#d9822f'}" stroke="#3a2a22" stroke-width=".5"/>`}}
   else{s+=`<path d="M0 ${r==='ashfield'?70:44} C 30 ${r==='ashfield'?60:50}, 60 ${r==='ashfield'?80:38}, 100 ${r==='ashfield'?66:46}" fill="none" stroke="#69b7e8" stroke-width="5"/>`;
     s+=`<g stroke="#e8dcc0" stroke-width="2.4">${[12,40,68].map(y=>`<line x1="0" y1="${y}" x2="100" y2="${y}"/>`).join('')}${[22,50,78].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="80"/>`).join('')}</g>`;
-    if(r==='ashfield')s+=`<g class="pin"><rect x="${HOME_PIN.x-5}" y="${HOME_PIN.y-5}" width="10" height="10" rx="2" fill="#ffbe5c" stroke="#3a2a22" stroke-width="1"/><text x="${HOME_PIN.x}" y="${HOME_PIN.y+11}" font-size="4" text-anchor="middle" font-weight="800" fill="#3a2a22">Home</text></g>`}
+    s+=`<g class="pin" data-a="mapr" data-g="valley"><rect x="0" y="36" width="9" height="8" rx="2" fill="#cfe4ff" stroke="#3a2a22" stroke-width="1"/><text x="10.5" y="42" font-size="3.6" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">Gate to the valley</text></g>`}
   for(const k of ks){const L=LOCS[k],st=S.locs[k],sel=UI.loc===k;const col=st.outpost?'#7cc35a':st.nest?'#9fd24a':'#fff6e6';
     s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${L.x}" cy="${L.y}" r="${sel?6:4.6}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/>${st.nest?`<circle cx="${L.x}" cy="${L.y}" r="1.8" fill="#6b2d5c"/>`:''}${reqAt(k).length?`<circle cx="${L.x+4}" cy="${L.y-4}" r="2" fill="#e8573f" stroke="#3a2a22" stroke-width=".6"/>`:''}
     <text x="${L.x}" y="${L.y+9}" font-size="3.6" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
@@ -169,14 +182,14 @@ function mapSvg(r){
 }
 function locCard(k){
   const L=LOCS[k],st=S.locs[k],who=alive().filter(s=>!s.ran),sel=who.find(s=>s.id===UI.runWho)||who[0];if(sel)UI.runWho=sel.id;
-  const far=L.r!=='ashfield',fuel=L.fuel;
+  const far=L.r==='bramwell'||L.r==='cedar',fuel=L.fuel;
   const finds=L.in.map(c=>CONT[c].n).join(', ');
   const spec=k==='clinic'&&S.chapter===1&&!S.story.notes?'Dr. Okoro\'s notes are somewhere inside.':k==='hospital'&&S.chapter===5&&!S.story.records?'Dr. Varga\'s records are in the lab safe.':k==='rail'&&S.chapter>=4&&!S.story.mother?'The mother nest has swallowed the yard.':k==='dam'&&S.chapter>=6&&!S.story.source?'The source hive is inside the dam.':'';
   return `<div class="card"><div class="c-h"><div><div class="eyebrow">${esc(L.k)} · ${esc(REGIONS[L.r].sn||REGIONS[L.r].n)}</div><div class="c-t">${esc(L.n)}</div></div>${st.outpost?'<span class="pill ok">Outpost</span>':st.nest?`<span class="pill bad">${plural(st.nest,'nest')}</span>`:''}</div>
   <dl class="meta"><div><dt>Danger</dt><dd>${dots(L.dg)}</dd></div><div><dt>Stock</dt><dd>${st.stock}%</dd></div><div><dt>Supplies</dt><dd>${Object.keys(L.sup).map(r=>RES_S[r]).join(', ')}</dd></div><div><dt>Containers</dt><dd>${esc(finds)}</dd></div></dl>
   ${spec?`<div class="note">${ic('flag')}${spec}</div>`:''}${reqAt(k).map(q=>`<div class="note bad">${ic('flag')}${esc(reqText(q).h)}</div>`).join('')}
   ${who.length?`<div class="eyebrow">Who goes</div><div class="picks">${who.map(s=>`<button class="pick ${s===sel?'on':''}" data-a="runwho" data-g="${s.id}"><img src="${face(s.look)}" alt="">${esc(s.first)} <small>${Math.round(s.hp)}hp</small></button>`).join('')}</div>
-  <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. This place is in another town, so it means a highway trip':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
+  <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. It is a long way east, so the van is the safer choice':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
   ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outposts().length>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outposts().length}/${outpostSlots()} used)</button>`:''}</div>`;
 }
 
@@ -292,7 +305,7 @@ const ACT={
   outpost(g){claimOutpost(g);afterChanges();render()},
   quick(g){const s=alive().find(x=>x.id===UI.runWho);if(!s||s.ran)return;const L=LOCS[UI.loc];if(g==='van'){if(S.res.fuel<L.fuel)return;S.res.fuel-=L.fuel}startRun({mode:'quick',loc:UI.loc,who:s,van:g==='van'})},
   explore(){const who=alive().filter(s=>!s.ran);if(!who.length){toast('Everyone has been out today.');return}
-    modal({t:'Who drives?',h:`<p>The van has ${Math.round(S.van.hp)}% health and you have ${S.res.fuel} fuel. Carry ${'capacity depends on the driver'}; the trunk holds 12 more.</p>`,btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:true,region:'ashfield'}),0)}})),{t:'Cancel',cls:'ghost'}]})},
+    modal({t:'Who drives?',h:`<p>The van has ${Math.round(S.van.hp)}% health and you have ${S.res.fuel} fuel. Carry ${'capacity depends on the driver'}; the trunk holds 12 more.</p>`,btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:true,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})},
   bag(){if(window.RUN)openBag()},
   pause(){if(window.RUN)openPause()},
 };

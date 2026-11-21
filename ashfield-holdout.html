@@ -231,7 +231,7 @@ details.j p{margin-top:6px;font-style:italic}
 #nav i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ff5fa2;border:2px solid var(--ink);flex:none}#nav i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 #nav span{overflow:hidden;text-overflow:ellipsis}#nav b{font-family:var(--f-d);color:#c2346f}#nav.arrived{padding-left:10px;background:#c7ef9e}#nav.arrived b{color:#3d8a22}
 #run.hasnav #rmsg{top:calc(var(--st) + 104px)}
-@media (min-width:640px){#nav{top:calc(var(--st) + 10px);max-width:42%}#run.hasnav #rmsg{top:calc(var(--st) + 54px)}}
+@media (min-width:640px){#nav{top:calc(var(--st) + 58px);max-width:48%}#run.hasnav #rmsg{top:calc(var(--st) + 100px)}}
 .radio.craft .btn{min-height:64px;gap:3px}.cr-h{display:flex;align-items:center;gap:8px}.cr-h img{width:34px;height:34px;flex:none}.cr-h>span{display:grid;line-height:1.1}
 .gprog{position:relative;height:18px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}.gprog i{position:absolute;inset:0 auto 0 0;background:var(--green)}.gprog span{position:relative;display:block;text-align:center;font-size:11.5px;font-weight:800;line-height:14px}
 .goals .gp{font-family:var(--f-d);font-weight:600;color:var(--ink-2);margin-left:4px}
@@ -451,13 +451,12 @@ const RADIO_CALLS=[
 
 /* regions run west to east */
 const REGIONS={
-  ashfield:{n:'Ashfield',type:'town',w:96,h:74,dg:0,hf:0,next:'hwy1',prev:null,d:'Home town: farms, a river, houses and the rail yard'},
-  hwy1:{n:'Route 9 Highway',sn:'Route 9',type:'hwy',w:180,h:30,dg:1,hf:2,next:'bramwell',prev:'ashfield',d:'A long stretch of highway, wrecks and farmland',trees:'autumn'},
-  bramwell:{n:'Bramwell',type:'town',w:82,h:62,dg:1,hf:3,next:'hwy2',prev:'hwy1',d:'A river town, bigger and much more dangerous'},
-  hwy2:{n:'Pinecrest Pass',sn:'Pinecrest',type:'hwy',w:180,h:30,dg:2,hf:4,next:'cedar',prev:'bramwell',d:'A mountain road through pine forest',trees:'pine'},
-  cedar:{n:'Cedar Falls',type:'town',w:82,h:62,dg:2,hf:5,next:null,prev:'hwy2',d:'A logging town under the dam, where the rot began'},
+  valley:{n:'Ashfield Valley',sn:'The valley',type:'wild',dg:0,d:'Fields, forest and back roads between home and the towns'},
+  ashfield:{n:'Ashfield',type:'town',w:96,h:74,dg:0,d:'Home town: farms, a river, houses and the rail yard'},
+  bramwell:{n:'Bramwell',type:'town',w:82,h:62,dg:1,d:'A river town down Route 9, bigger and much more dangerous'},
+  cedar:{n:'Cedar Falls',type:'town',w:82,h:62,dg:2,d:'A logging town past Pinecrest Pass, under the dam where the rot began'},
 };
-const REGION_ORDER=['ashfield','hwy1','bramwell','hwy2','cedar'];
+const REGION_ORDER=['valley','ashfield','bramwell','cedar'];
 /* x,y are positions on a 100×80 region map (my own layout) */
 const LOCS={
   site:{r:'ashfield',n:'Delgado Construction Site',k:'Construction site',dg:2,fuel:1,sup:{mats:80,fuel:10,ammo:10},in:['crate','pallet','toolbox'],x:38,y:14},
@@ -471,14 +470,14 @@ const LOCS={
   rail:{r:'ashfield',n:'Ashfield Rail Yard',k:'Rail yard',dg:3,fuel:2,sup:{mats:57,fuel:43},in:['crate','locker','pallet','toolbox'],x:86,y:14},
   clinic:{r:'ashfield',n:'St. Brigid Clinic',k:'Clinic',dg:3,fuel:2,sup:{meds:86,food:14},in:['cabinet','desk','medcab'],x:72,y:70},
   motel:{r:'ashfield',n:'Pine Ridge Motel',k:'Motel',dg:2,fuel:2,sup:{food:25,meds:25,ammo:25,mats:12,fuel:12},in:['cabinet','desk','fridge'],x:56,y:10},
-  truckstop:{r:'hwy1',n:'Halfway Truck Stop',k:'Truck stop',dg:2,fuel:3,sup:{fuel:57,food:43},in:['fridge','shelf','toolbox'],x:50,y:30},
+  truckstop:{r:'valley',n:'Halfway Truck Stop',k:'Truck stop',dg:2,fuel:3,sup:{fuel:57,food:43},in:['fridge','shelf','toolbox'],x:44,y:42},
   hospital:{r:'bramwell',n:'Bramwell General Hospital',k:'Hospital',dg:3,fuel:4,sup:{meds:88,food:12},in:['cabinet','desk','fridge','medcab'],x:50,y:20},
   mall:{r:'bramwell',n:'Riverside Mall',k:'Mall',dg:2,fuel:4,sup:{food:50,mats:25,meds:12,ammo:12},in:['crate','desk','fridge','shelf'],x:20,y:60},
   policehq:{r:'bramwell',n:'Bramwell Police HQ',k:'Police',dg:3,fuel:4,sup:{ammo:88,meds:12},in:['desk','guncase','locker'],x:82,y:22},
   warehouse:{r:'bramwell',n:'Kovac Freight Warehouse',k:'Warehouse',dg:2,fuel:4,sup:{mats:60,fuel:20,food:20},in:['crate','pallet','toolbox'],x:82,y:60},
   apts:{r:'bramwell',n:'Elm Street Apartments',k:'Apartments',dg:2,fuel:4,sup:{food:43,meds:29,ammo:14,mats:14},in:['cabinet','desk','fridge'],x:20,y:22},
   church:{r:'bramwell',n:'St. Anselm Church',k:'Church',dg:1,fuel:4,sup:{food:67,meds:33},in:['cabinet','crate','shelf'],x:50,y:62},
-  lodge:{r:'hwy2',n:'Pinecrest Motor Lodge',k:'Motel',dg:2,fuel:5,sup:{food:50,meds:33,ammo:17},in:['cabinet','desk','fridge','locker'],x:50,y:30},
+  lodge:{r:'valley',n:'Pinecrest Motor Lodge',k:'Motel',dg:2,fuel:5,sup:{food:50,meds:33,ammo:17},in:['cabinet','desk','fridge','locker'],x:68,y:31},
   dam:{r:'cedar',n:'Cedar Falls Dam',k:'Dam',dg:3,fuel:6,sup:{fuel:62,mats:38},in:['crate','locker','toolbox'],x:82,y:16},
   lumber:{r:'cedar',n:'Hollis Lumber Mill',k:'Lumber mill',dg:2,fuel:6,sup:{mats:89,fuel:11},in:['pallet','toolbox'],x:18,y:22},
   checkpoint:{r:'cedar',n:'Army Checkpoint',k:'Military',dg:3,fuel:6,sup:{ammo:78,meds:22},in:['guncase','locker','medcab'],x:50,y:60},
@@ -687,7 +686,7 @@ function regionLocs(r){return Object.keys(LOCS).filter(k=>LOCS[k].r===r)}
 function newGame(){
   S={v:1,day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
-    upg:{},region:'ashfield',visited:{ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
+    upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
     stats:{runs:0,kills:0,nests:0},log:[],journal:{radio:[],notes:[]},radioIdx:0,van:{hp:100},leader:null,
     recruits:[],pendingSpec:[],won:false,lastDeath:0,seenIntro:false,nextReq:2};
   S.fac.beds=1;
@@ -709,6 +708,7 @@ function migrate(d){
   for(const k in fresh)if(d[k]==null)d[k]=fresh[k];
   for(const k in FAC)if(d.fac[k]==null)d.fac[k]=0;
   for(const k in LOCS)if(!d.locs[k])d.locs[k]={stock:100,nest:0,outpost:false,visits:0};
+  d.visited.valley=1;if(d.visited.hwy1)d.visited.bramwell=d.visited.bramwell||0;
   d.surv.forEach(s=>{s.gear=s.gear||{...STARTER};s.skx=s.skx||{fight:0,shoot:0,scav:0}});
   return d;
 }
@@ -903,7 +903,7 @@ function startChapter(c){
 }
 
 /* ================= base screens ================= */
-const UI={tab:'home',sel:null,loc:null,mapR:'ashfield',runWho:null};
+const UI={tab:'home',sel:null,loc:null,mapR:'valley',runWho:null};
 const faceCache={};
 function face(look,dead){const k=JSON.stringify(look);if(!faceCache[k])faceCache[k]=portrait(look);return faceCache[k]}
 const faceImg=(s,cls='face')=>`<img class="${cls}" src="${face(s.look)}" alt="">`;
@@ -1049,12 +1049,25 @@ function tabBase(){
 /* ---- map ---- */
 function regionOpen(r){return !!S.visited[r]}
 function tabMap(){
-  let h=`<div class="card"><div class="c-h"><div><div class="eyebrow">Open world</div><div class="c-t">Explore ${esc(REGIONS.ashfield.n)} by van</div></div>${ic('car')}</div><p>Drive anywhere, search any building, burn nests and recruit strangers. Head east to reach the highway and other towns. Fuel burns as you drive (you have ${S.res.fuel}).</p>
+  let h=`<div class="card"><div class="c-h"><div><div class="eyebrow">Open world</div><div class="c-t">Head out into the valley</div></div>${ic('car')}</div><p>Leave the base by van or on foot. Roads run through fields and forest to the town gates: Ashfield is close, Bramwell is down Route 9, Cedar Falls is past the mountain pass. The further east, the worse the dead. Come back to the base to end the run. The van burns fuel as you drive (you have ${S.res.fuel}).</p>
   <div class="row"><button class="btn pri" data-a="explore" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Explore by van</button><button class="btn" data-a="walk">${ic('move')}Explore on foot</button></div><p class="muted" style="font-size:12.5px;font-weight:700">Or tap a place on the map below to pick a destination.</p>${S.van.hp<=0?'<p class="note bad">The van is wrecked. It will be repaired overnight.</p>':''}</div>`;
   h+=`<div class="sec"><h3>The valley</h3><span>West to east</span></div><div class="picks">${REGION_ORDER.map(r=>`<button class="pick ${UI.mapR===r?'on':''}" data-a="mapr" data-g="${r}" ${regionOpen(r)?'':'disabled style="opacity:.5"'} style="padding-left:12px">${regionOpen(r)?esc(REGIONS[r].sn||REGIONS[r].n):'??? '+esc(REGIONS[r].sn||REGIONS[r].n)}</button>`).join('')}</div>`;
-  const r=UI.mapR;h+=`<div class="map">${mapSvg(r)}</div><p style="color:#fff8ea;font-weight:700;text-shadow:0 1px 0 #3a2a22">${esc(REGIONS[r].d)}.</p>`;
+  const r=UI.mapR;h+=`<div class="map">${r==='valley'?valleySvg():mapSvg(r)}</div><p style="color:#fff8ea;font-weight:700;text-shadow:0 1px 0 #3a2a22">${esc(REGIONS[r].d)}.</p>`;
   if(UI.loc&&LOCS[UI.loc]&&LOCS[UI.loc].r===r)h+=locCard(UI.loc);
   return h;
+}
+function valleySvg(){
+  const P=a=>a.map(p=>p.join(' ')).join(' L ');
+  let s=`<svg viewBox="0 0 100 80" role="img" aria-label="Map of the valley"><rect width="100" height="80" fill="#a8d77a"/>`;
+  for(let i=0;i<90;i++){const x=hash(i,11)*100,y=hash(i,12)*80;if(x<16&&Math.abs(y-50)<12)continue;s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2+hash(i,13)*3).toFixed(1)}" fill="${x>66?'#2f6b48':x>40&&hash(i,14)>.5?'#d9822f':'#5d9e4c'}" opacity=".8"/>`}
+  s+=`<path d="M ${P(VALLEY.river)}" fill="none" stroke="#69b7e8" stroke-width="3"/>`;
+  for(const R0 of VALLEY.roads)s+=`<path d="M ${P(R0)}" fill="none" stroke="#6d6878" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const h=VALLEY.home;s+=`<g class="pin"><rect x="${h.x-4}" y="${h.y-4}" width="8" height="8" rx="2" fill="#ffbe5c" stroke="#3a2a22" stroke-width="1"/><text x="${h.x}" y="${h.y+8}" font-size="3.6" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">Home</text></g>`;
+  for(const r in VALLEY.gates){const g=VALLEY.gates[r],open=regionOpen(r),n=[...regionLocs(r)].reduce((a,k)=>a+S.locs[k].nest,0);
+    s+=`<g class="pin" data-a="mapr" data-g="${r}"><rect x="${g.x-6}" y="${g.y-4}" width="12" height="8" rx="2" fill="${open?'#cfe4ff':'#e0d8c8'}" stroke="#3a2a22" stroke-width="1.1"/>${n?`<circle cx="${g.x+6}" cy="${g.y-4}" r="2" fill="#9fd24a" stroke="#3a2a22" stroke-width=".6"/>`:''}<text x="${g.x}" y="${g.y+1.4}" font-size="3.4" text-anchor="middle" font-weight="800" fill="#3a2a22">${open?esc(REGIONS[r].n):'???'}</text></g>`}
+  for(const k of regionLocs('valley')){const L=LOCS[k],st=S.locs[k],sel=UI.loc===k,x=L.x+4,y=L.y+3,col=st.outpost?'#7cc35a':st.nest?'#9fd24a':'#fff6e6';
+    s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${x}" cy="${y}" r="${sel?5:4}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/><text x="${x}" y="${y+8}" font-size="3.4" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
+  return s+'</svg>';
 }
 function mapSvg(r){
   const ks=regionLocs(r),hwy=REGIONS[r].type==='hwy';
@@ -1063,7 +1076,7 @@ function mapSvg(r){
   if(hwy){s+=`<rect x="0" y="34" width="100" height="12" fill="#6d6878"/><line x1="0" y1="40" x2="100" y2="40" stroke="#ffd85a" stroke-width=".8" stroke-dasharray="3 3"/>`;for(let i=0;i<26;i++){const x=(i*37)%100,y=(i*53)%80;if(y>30&&y<50)continue;s+=`<circle cx="${x}" cy="${y}" r="3" fill="${REGIONS[r].trees==='pine'?'#2f6b48':'#d9822f'}" stroke="#3a2a22" stroke-width=".5"/>`}}
   else{s+=`<path d="M0 ${r==='ashfield'?70:44} C 30 ${r==='ashfield'?60:50}, 60 ${r==='ashfield'?80:38}, 100 ${r==='ashfield'?66:46}" fill="none" stroke="#69b7e8" stroke-width="5"/>`;
     s+=`<g stroke="#e8dcc0" stroke-width="2.4">${[12,40,68].map(y=>`<line x1="0" y1="${y}" x2="100" y2="${y}"/>`).join('')}${[22,50,78].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="80"/>`).join('')}</g>`;
-    if(r==='ashfield')s+=`<g class="pin"><rect x="${HOME_PIN.x-5}" y="${HOME_PIN.y-5}" width="10" height="10" rx="2" fill="#ffbe5c" stroke="#3a2a22" stroke-width="1"/><text x="${HOME_PIN.x}" y="${HOME_PIN.y+11}" font-size="4" text-anchor="middle" font-weight="800" fill="#3a2a22">Home</text></g>`}
+    s+=`<g class="pin" data-a="mapr" data-g="valley"><rect x="0" y="36" width="9" height="8" rx="2" fill="#cfe4ff" stroke="#3a2a22" stroke-width="1"/><text x="10.5" y="42" font-size="3.6" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">Gate to the valley</text></g>`}
   for(const k of ks){const L=LOCS[k],st=S.locs[k],sel=UI.loc===k;const col=st.outpost?'#7cc35a':st.nest?'#9fd24a':'#fff6e6';
     s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${L.x}" cy="${L.y}" r="${sel?6:4.6}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/>${st.nest?`<circle cx="${L.x}" cy="${L.y}" r="1.8" fill="#6b2d5c"/>`:''}${reqAt(k).length?`<circle cx="${L.x+4}" cy="${L.y-4}" r="2" fill="#e8573f" stroke="#3a2a22" stroke-width=".6"/>`:''}
     <text x="${L.x}" y="${L.y+9}" font-size="3.6" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
@@ -1072,14 +1085,14 @@ function mapSvg(r){
 }
 function locCard(k){
   const L=LOCS[k],st=S.locs[k],who=alive().filter(s=>!s.ran),sel=who.find(s=>s.id===UI.runWho)||who[0];if(sel)UI.runWho=sel.id;
-  const far=L.r!=='ashfield',fuel=L.fuel;
+  const far=L.r==='bramwell'||L.r==='cedar',fuel=L.fuel;
   const finds=L.in.map(c=>CONT[c].n).join(', ');
   const spec=k==='clinic'&&S.chapter===1&&!S.story.notes?'Dr. Okoro\'s notes are somewhere inside.':k==='hospital'&&S.chapter===5&&!S.story.records?'Dr. Varga\'s records are in the lab safe.':k==='rail'&&S.chapter>=4&&!S.story.mother?'The mother nest has swallowed the yard.':k==='dam'&&S.chapter>=6&&!S.story.source?'The source hive is inside the dam.':'';
   return `<div class="card"><div class="c-h"><div><div class="eyebrow">${esc(L.k)} · ${esc(REGIONS[L.r].sn||REGIONS[L.r].n)}</div><div class="c-t">${esc(L.n)}</div></div>${st.outpost?'<span class="pill ok">Outpost</span>':st.nest?`<span class="pill bad">${plural(st.nest,'nest')}</span>`:''}</div>
   <dl class="meta"><div><dt>Danger</dt><dd>${dots(L.dg)}</dd></div><div><dt>Stock</dt><dd>${st.stock}%</dd></div><div><dt>Supplies</dt><dd>${Object.keys(L.sup).map(r=>RES_S[r]).join(', ')}</dd></div><div><dt>Containers</dt><dd>${esc(finds)}</dd></div></dl>
   ${spec?`<div class="note">${ic('flag')}${spec}</div>`:''}${reqAt(k).map(q=>`<div class="note bad">${ic('flag')}${esc(reqText(q).h)}</div>`).join('')}
   ${who.length?`<div class="eyebrow">Who goes</div><div class="picks">${who.map(s=>`<button class="pick ${s===sel?'on':''}" data-a="runwho" data-g="${s.id}"><img src="${face(s.look)}" alt="">${esc(s.first)} <small>${Math.round(s.hp)}hp</small></button>`).join('')}</div>
-  <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. This place is in another town, so it means a highway trip':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
+  <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. It is a long way east, so the van is the safer choice':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
   ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outposts().length>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outposts().length}/${outpostSlots()} used)</button>`:''}</div>`;
 }
 
@@ -1195,7 +1208,7 @@ const ACT={
   outpost(g){claimOutpost(g);afterChanges();render()},
   quick(g){const s=alive().find(x=>x.id===UI.runWho);if(!s||s.ran)return;const L=LOCS[UI.loc];if(g==='van'){if(S.res.fuel<L.fuel)return;S.res.fuel-=L.fuel}startRun({mode:'quick',loc:UI.loc,who:s,van:g==='van'})},
   explore(){const who=alive().filter(s=>!s.ran);if(!who.length){toast('Everyone has been out today.');return}
-    modal({t:'Who drives?',h:`<p>The van has ${Math.round(S.van.hp)}% health and you have ${S.res.fuel} fuel. Carry ${'capacity depends on the driver'}; the trunk holds 12 more.</p>`,btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:true,region:'ashfield'}),0)}})),{t:'Cancel',cls:'ghost'}]})},
+    modal({t:'Who drives?',h:`<p>The van has ${Math.round(S.van.hp)}% health and you have ${S.res.fuel} fuel. Carry ${'capacity depends on the driver'}; the trunk holds 12 more.</p>`,btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:true,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})},
   bag(){if(window.RUN)openBag()},
   pause(){if(window.RUN)openPause()},
 };
@@ -1576,6 +1589,92 @@ function clearForNest(M,x,y,rad){
   const gone=new Set();M.solids=M.solids.filter(s=>{if(s.furn&&hyp(s.x-x,s.y-y)<s.r+rad){gone.add(s.furn);return false}return true});
   if(gone.size){M.furn=M.furn.filter(f=>!gone.has(f));M.solids=M.solids.filter(s=>!(s.furn&&gone.has(s.furn)));buildSolidGrid(M)}
 }
+/* ================= the valley: one big countryside map around the base ================= */
+// The base sits in the west. Roads run through fields and forest to the town gates (Ashfield, Bramwell, Cedar Falls),
+// past the truck stop on Route 9 and the motor lodge in Pinecrest Pass. Walking or driving through a gate loads that town;
+// leaving through the town's gate puts you back on the valley road. Positions use the 100×80 Map-tab grid (VSX, VSY scale them to tiles).
+const VW_T=190,VH_T=100,VSX=VW_T/100,VSY=VH_T/80;
+const VALLEY={home:{x:8,y:50},gates:{ashfield:{x:31,y:27},bramwell:{x:68,y:60},cedar:{x:95,y:13}},
+  roads:[[[11,50],[20,49],[30,51],[44,52],[56,55],[66,60]],[[20,49],[25,40],[31,29]],[[66,60],[74,52],[80,40],[86,28],[92,18],[95,14]],[[50,53],[51,48]],[[80,40],[76,41]]],
+  river:[[58,0],[60,20],[57,40],[59,60],[57,80]]};
+const vt=(p)=>[Math.round(p[0]*VSX),Math.round(p[1]*VSY)];
+function vnoise(x,y,s,seed){const fx=x/s,fy=y/s,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,u=tx*tx*(3-2*tx),v=ty*ty*(3-2*ty);
+  const h=(a,b)=>{let q=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(seed,1442695041);q=Math.imul(q^(q>>>13),1274126177);q^=q>>>16;return (q>>>0)/4294967295};return (h(ix,iy)*(1-u)+h(ix+1,iy)*u)*(1-v)+(h(ix,iy+1)*(1-u)+h(ix+1,iy+1)*u)*v}
+function roadLine(M,pts,wd,v){
+  for(let k=0;k<pts.length-1;k++){const [x0,y0]=vt(pts[k]),[x1,y1]=vt(pts[k+1]),n=Math.ceil(hyp(x1-x0,y1-y0)*2);
+    for(let i=0;i<=n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);
+      for(let a=0;a<wd;a++)for(let b=0;b<wd;b++){const tx=x+a-(wd>>1),ty=y+b-(wd>>1);const cur=tget(M,tx,ty);if(cur!==3&&cur!==4)tset(M,tx,ty,v)}}}
+}
+function genValley(){
+  const W=VW_T,H=VH_T,M=newMap(W,H,0);M.valley=1;
+  // fields and dirt
+  for(let n=0;n<W*H/60;n++)rectFill(M,RI(0,W-6),RI(0,H-4),RI(3,8),RI(2,4),6);
+  // river with bridges
+  for(let k=0;k<VALLEY.river.length-1;k++){const [x0,y0]=vt(VALLEY.river[k]),[x1,y1]=vt(VALLEY.river[k+1]);for(let y=y0;y<=y1;y++){const x=Math.round(x0+(x1-x0)*(y-y0)/Math.max(1,y1-y0)+Math.sin(y/5)*1.5);for(let d=0;d<4;d++)tset(M,x+d,y,5)}}
+  for(const R0 of VALLEY.roads)roadLine(M,R0,4,1);
+  // map edge
+  for(let i=0;i<W;i++){tset(M,i,0,4);tset(M,i,H-1,4)}for(let j=0;j<H;j++){tset(M,0,j,4);tset(M,W-1,j,4)}
+  const clear=[];
+  // the base: farmhouse and a fenced yard that opens to the road
+  const [hx,hy]=vt([VALLEY.home.x,VALLEY.home.y]);
+  rectFill(M,hx-12,hy-11,26,22,6);
+  for(let i=hx-12;i<=hx+13;i++){tset(M,i,hy-11,4);tset(M,i,hy+10,4)}for(let j=hy-11;j<=hy+10;j++){tset(M,hx-12,j,4);if(Math.abs(j-hy)>3)tset(M,hx+13,j,4)}
+  addBuilding(M,hx-9,hy-8,11,7,{doors:['s'],conts:[],label:'Your farmhouse',col:'#f4a7a0',roof:'#c8553d'});
+  M.home={x:(hx+4)*T,y:(hy+2)*T};clear.push([hx,hy,16]);
+  // town gates: a gap in a fence line with fire barrels, and a sign
+  M.gates=[];
+  for(const r in VALLEY.gates){const [gx,gy]=vt([VALLEY.gates[r].x,VALLEY.gates[r].y]);rectFill(M,gx-3,gy-3,7,7,1);
+    for(const s of [-1,1]){const x=(gx+s*4.5)*T,y=(gy+.5)*T;addSolid(M,x,y,11,{k:'barrel'});M.lights.push({x,y,r:150,fire:1})}
+    for(let i=gx-12;i<=gx+12;i++)if(Math.abs(i-gx)>4){const t0=tget(M,i,gy-4);if(t0!==5)tset(M,i,gy-4,4)}
+    M.gates.push({r,x:(gx+.5)*T,y:(gy+.5)*T});clear.push([gx,gy,12])}
+  // roadside places from the story: the truck stop and the motor lodge
+  const placedLoc={};
+  for(const k of regionLocs('valley')){const L=LOCS[k],[lx,ly]=vt([L.x,L.y]),bw=16,bh=10;
+    rectFill(M,lx-3,ly-2,bw+6,bh+7,6);
+    placedLoc[k]=addBuilding(M,lx,ly,bw,bh,{doors:['s','n'],conts:L.in.concat(L.in).slice(0,5),loc:k,label:L.n,big:1});
+    for(let i=0;i<3;i++){const x=(lx+3+i*5)*T,y=(ly+bh+2)*T;if(freeSpot(M,x,y,26))addCar(M,x,y,0,k,Math.random()<.6)}
+    clear.push([lx+8,ly+5,14])}
+  // farms and cabins along the roads
+  const stops=[];for(const R0 of VALLEY.roads)for(let k=0;k<R0.length-1;k++)for(const f of [.3,.7])stops.push([R0[k][0]+(R0[k+1][0]-R0[k][0])*f,R0[k][1]+(R0[k+1][1]-R0[k][1])*f]);
+  let farms=0;for(const p of shuffle(stops)){if(farms>=12)break;const [sx,sy]=vt(p),side=Math.random()<.5?-1:1,w=RI(7,10),h=RI(6,8),x=sx+side*RI(5,8)-(side<0?w:0),y=sy-RI(2,h);
+    if(x<3||y<3||x+w>W-3||y+h>H-3)continue;let ok=true;for(let j=y-2;j<y+h+2&&ok;j++)for(let i=x-2;i<x+w+2;i++){const v=tget(M,i,j);if(v!==0&&v!==6){ok=false;break}}if(!ok)continue;
+    if(clear.some(([cx,cy,r])=>hyp(cx-x-w/2,cy-y-h/2)<r))continue;
+    rectFill(M,x-2,y-2,w+4,h+4,6);const near=pick(regionLocs('valley'));
+    addBuilding(M,x,y,w,h,{doors:[side<0?'e':'w'],conts:Array.from({length:RI(2,3)},()=>pick(['fridge','cabinet','toolbox','crate','shelf'])),loc:near});
+    if(Math.random()<.5){const cx=(x+w/2)*T,cy=(y+h+2)*T;if(freeSpot(M,cx,cy,26))addCar(M,cx,cy,R(-.3,.3),near,true)}
+    clear.push([x+w/2,y+h/2,7]);farms++}
+  // wrecks on the roads
+  for(let n=0;n<26;n++){const R0=pick(VALLEY.roads),k=RI(0,R0.length-2),f=Math.random(),[x,y]=vt([R0[k][0]+(R0[k+1][0]-R0[k][0])*f,R0[k][1]+(R0[k+1][1]-R0[k][1])*f]);
+    const px=(x+R(-1,1))*T,py=(y+R(-1,1))*T;if(!clear.some(([cx,cy,r])=>hyp(cx-x,cy-y)<r*.7)&&freeSpot(M,px,py,40))addCar(M,px,py,R(0,6.28),pick(regionLocs('valley')),Math.random()<.35)}
+  // forest: denser and darker the further east you go
+  const dist=roadDist(M);let trees=0;
+  for(let j=2;j<H-2;j++)for(let i=2;i<W-2;i++){const v=tget(M,i,j);if(v!==0&&v!==6)continue;if(dist[j*W+i]<3)continue;if(clear.some(([cx,cy,r])=>hyp(cx-i,cy-j)<r))continue;
+    const ex=i/W,n=vnoise(i,j,11,3)*.7+vnoise(i,j,4,8)*.3,th=.52-.12*ex;if(n<th)continue;if(Math.random()>(.22+.25*ex)||trees>2600)continue;
+    const x=(i+R(.2,.8))*T,y=(j+R(.2,.8))*T,kind=ex>.68?'pine':ex>.4&&vnoise(i,j,20,5)>.55?'autumn':'oak';
+    if(freeSpot(M,x,y,22)){addSolid(M,x,y,13,{k:'tree',kind,s:R(.9,1.35)});trees++}}
+  for(let n=0;n<W*H/16;n++){const tx=RI(1,W-2),ty=RI(1,H-2);if(tget(M,tx,ty)===0&&M.b[ty*W+tx]<0)M.deco.push(Math.random()<.35?{k:'bush',x:(tx+Math.random())*T,y:(ty+Math.random())*T,s:R(.7,1.2)}:{k:'flower',x:(tx+Math.random())*T,y:(ty+Math.random())*T,c:pick(['#fff3a8','#ffb1c9','#ffffff','#b8d8ff'])})}
+  M.mainY=Math.round(hy);M.exits={};
+  buildSolidGrid(M);
+  return {M,placedLoc};
+}
+function roadDist(M){const W=M.w,H=M.h,d=new Uint8Array(W*H).fill(9),q=[];for(let k=0;k<W*H;k++)if(M.t[k]===1){d[k]=0;q.push(k)}
+  for(let h=0;h<q.length;h++){const k=q[h],x=k%W,y=(k/W)|0,nd=d[k]+1;if(nd>4)continue;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nk=ny*W+nx;if(d[nk]>nd){d[nk]=nd;q.push(nk)}}}
+  return d}
+/* the dead in the valley: few near home, more and tougher toward the east */
+function populateValley(M){
+  const P=RUN.P,base=baseTier();
+  for(const [x0,x1,dt,n] of [[0,.33,0,40],[.33,.66,1,55],[.66,1,2,60]]){const t=Math.min(5,base+dt),w=zWeights(t);
+    for(let i=0;i<Math.round(n*(RUN.night?1.3:1));i++){for(let tr=0;tr<30;tr++){const tx=RI(Math.max(2,Math.floor(x0*M.w)),Math.floor(x1*M.w)-2),ty=RI(2,M.h-3);if(isSolidT(tget(M,tx,ty)))continue;
+      const x=(tx+.5)*T,y=(ty+.5)*T;if(hyp(x-M.home.x,y-M.home.y)<16*T||!freeSpot(M,x,y,14))continue;const z=makeZ(weighted(w),x,y,t);RUN.zs.push(z);break}}}
+}
+/* moving between the valley and the towns, keeping each area as you left it during this run */
+function areaGate(r){return RUN.areas&&RUN.areas.valley&&RUN.areas.valley.M.gates?RUN.areas.valley.M.gates.find(g=>g.r===r):null}
+function goArea(r){
+  if(RUN.paused==='travel')return;const from=RUN.region,van=RUN.inVan;
+  RUN.paused='travel';$('#loading').hidden=false;$('#ld-k').textContent=r==='valley'?'Leaving '+REGIONS[from].n:'Entering';$('#ld-t').textContent=REGIONS[r].n;
+  setTimeout(()=>{loadArea(r,r==='valley'?'gate:'+from:'gate',van);rendererInit();$('#loading').hidden=true;RUN.paused=null;
+    msg(r==='valley'?`Back on the valley road. ${van?'Drive':'Walk'} home to end the run.`:`${REGIONS[r].n}. ${REGIONS[r].d}.`,3.5)},400);
+}
 
 /* ================= runs: engine ================= */
 const TODS={morning:{n:'Morning',w:3},midday:{n:'Midday',w:3},dusk:{n:'Dusk',w:2},night:{n:'Night',w:1.4}};
@@ -1589,7 +1688,7 @@ function startRun(o){
   const tod=weighted(Object.fromEntries(Object.entries(TODS).map(([k,v])=>[k,v.w])));
   const pk=Math.min(S.pk,3),mo=Math.min(S.molo,3);S.pk-=pk;S.molo-=mo;
   const A=s.gear,ar=ARMOR[A.armor],bg=BAGS[A.bag];
-  RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'ashfield'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
+  RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'valley'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
     zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,!!o.van),dest:o.dest||null,arrived:0,pk,molo:mo,
     kills:0,searches:0,nestXP:0,bossXP:0,pendInfl:0,recruits:[],reqDone:[],time:0,paused:null,shake:0,flash:0,fuelAcc:0,act:null,searching:null,inVan:false,car:null,
     P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
@@ -1598,7 +1697,7 @@ function startRun(o){
   show('run');$('#loading').hidden=false;$('#ld-k').textContent=TODS[tod].n+(RUN.rain?', raining':'');
   $('#ld-t').textContent=o.mode==='quick'?LOCS[o.loc].n:o.dest?(o.van?'Driving to ':'Walking to ')+LOCS[o.dest].n:'Exploring '+REGIONS[RUN.region].n;
   setTimeout(()=>{try{
-    if(o.mode==='quick')setupQuick(o.loc);else{loadArea(RUN.region,'home');if(!o.van){RUN.inVan=false;const h=RUN.M.home;RUN.P.x=h.x;RUN.P.y=h.y+40;resolveCircle(RUN.P,12,RUN.M)}}
+    if(o.mode==='quick')setupQuick(o.loc);else loadArea('valley','home',!!o.van);
     runBegin();
   }catch(e){console.error(e);$('#loading').hidden=true;abortRun()}},60);
 }
@@ -1630,27 +1729,33 @@ function storyHooks(M,k,blds){
 function addNPC(M,p,loc,req){if(!p)return;const s=genSurvivor({lv:RI(1,Math.min(5,1+RUN.tier))});RUN.npcs=RUN.npcs||[];RUN.npcs.push({x:p.x,y:p.y,s,loc,req,wave:R(0,6)})}
 
 /* open world */
-function loadArea(r,arrive){
-  RUN.region=r;RUN.tier=tierFor(r);S.visited[r]=1;RUN.npcs=[];RUN.zs=[];RUN.nests=[];RUN.drops=[];RUN.fires=[];RUN.gas=[];RUN.projs=[];RUN.parts=[];
-  const RG=REGIONS[r];const {M,placedLoc}=RG.type==='town'?genTown(r):genHwy(r);RUN.M=M;
-  let cx,cy,ca;
-  if(arrive==='e'){cx=M.exits.e.x-2.5*T;cy=M.exits.e.y;ca=Math.PI}else{cx=(arrive==='w'?M.exits.w.x:M.home.x)+2.5*T;cy=(arrive==='w'?M.exits.w:M.home).y;ca=0}
-  if(!RUN.car)RUN.car={x:cx,y:cy,a:ca,spd:0,hp:S.van.hp,horn:0};else Object.assign(RUN.car,{x:cx,y:cy,a:ca,spd:0});
-  RUN.inVan=RUN.car.hp>0;RUN.P.x=cx;RUN.P.y=cy+30;
-  for(const k in placedLoc)storyHooks(M,k,[placedLoc[k]]);
-  const P=RUN.inVan?RUN.car:RUN.P;
-  if(RG.type==='town'){populate(M,Math.round(M.w*M.h/105*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,P);
-    for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,P,14*T,true),pick(regionLocs(r)),null)}
-  else{const w=zWeights(RUN.tier);for(let h=0;h<5;h++){const hx=RI(20,M.w-12)*T,hy=(M.mainY+R(0,3))*T;for(let i=0;i<RI(6,10);i++){const x=hx+R(-70,70),y=hy+R(-50,50);if(freeSpot(M,x,y,14))spawnZ(weighted(w),x,y)}}
-    populate(M,Math.round(26*(RUN.night?1.3:1)),RUN.tier,P);if(Math.random()<.6)addNPC(M,randomOpen(M,P,14*T,true),regionLocs(r)[0],null)}
-  buildSolidGrid(M);RUN.flow=null;
+function loadArea(r,arrive,van){
+  RUN.areas=RUN.areas||{};
+  if(RUN.M&&RUN.region&&RUN.M.region===RUN.region){RUN.areas[RUN.region]={M:RUN.M,zs:RUN.zs,nests:RUN.nests,drops:RUN.drops,npcs:RUN.npcs||[]};
+    if(!RUN.inVan&&RUN.carRegion===RUN.region&&!RUN.car.away)RUN.carPos={x:RUN.car.x,y:RUN.car.y,a:RUN.car.a}}
+  RUN.region=r;RUN.tier=tierFor(r);S.visited[r]=1;RUN.fires=[];RUN.gas=[];RUN.projs=[];RUN.parts=[];
+  const A=RUN.areas[r];let M;
+  if(A){M=A.M;RUN.zs=A.zs;RUN.nests=A.nests;RUN.drops=A.drops;RUN.npcs=A.npcs}
+  else{RUN.npcs=[];RUN.zs=[];RUN.nests=[];RUN.drops=[];
+    const g=r==='valley'?genValley():genTown(r);M=g.M;M.region=r;
+    if(r!=='valley'){M.gate={x:M.home.x,y:M.home.y};M.home=null;M.exits={};for(let j=M.mainY-1;j<=M.mainY+3;j++)tset(M,M.w-1,j,4)}
+    RUN.M=M;for(const k in g.placedLoc)storyHooks(M,k,[g.placedLoc[k]]);
+    if(r==='valley'){populateValley(M);for(let i=0;i<RI(1,3);i++)addNPC(M,randomOpen(M,M.home,20*T,true),pick(regionLocs('valley')),null)}
+    else{populate(M,Math.round(M.w*M.h/105*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,M.gate);for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,M.gate,14*T,true),pick(regionLocs(r)),null)}
+    buildSolidGrid(M)}
+  RUN.M=M;
+  let cx,cy,ca=0;
+  if(arrive==='home'){cx=M.home.x+40;cy=M.home.y;}
+  else if(arrive.startsWith('gate:')){const gt=M.gates.find(q=>q.r===arrive.slice(5))||M.gates[0];cx=gt.x;cy=gt.y+1.5*T;ca=Math.PI/2}
+  else{cx=M.gate.x+2.5*T;cy=M.gate.y}
+  if(!RUN.car)RUN.car={x:cx,y:cy,a:ca,spd:0,hp:S.van.hp,horn:0};
+  if(van&&RUN.car.hp>0){Object.assign(RUN.car,{x:cx,y:cy,a:ca,spd:0,away:false});RUN.carRegion=r;RUN.inVan=true;RUN.P.x=cx;RUN.P.y=cy+30}
+  else{RUN.inVan=false;
+    if(arrive==='home'){RUN.carRegion=r;RUN.carPos={x:M.home.x+70,y:M.home.y-50,a:0}}
+    if(RUN.carRegion===r&&RUN.carPos&&RUN.car.hp>0)Object.assign(RUN.car,RUN.carPos,{spd:0,away:false});else Object.assign(RUN.car,{x:-1e5,y:-1e5,spd:0,away:true});
+    RUN.P.x=cx;RUN.P.y=cy+(arrive==='home'?30:0);resolveCircle(RUN.P,12,M)}
+  RUN.flow=null;
 }
-function travel(dir){
-  const r=REGIONS[RUN.region][dir==='e'?'next':'prev'];if(!r)return;
-  RUN.paused='travel';$('#loading').hidden=false;$('#ld-k').textContent=dir==='e'?'Heading east':'Heading west';$('#ld-t').textContent=REGIONS[r].n;
-  setTimeout(()=>{loadArea(r,dir==='e'?'w':'e');rendererInit();$('#loading').hidden=true;RUN.paused=null;msg(`${REGIONS[r].n}. ${REGIONS[r].d}.`,3.5)},400);
-}
-
 /* ---- helpers ---- */
 function resolveCircle(o,r,M,skipSolid){
   const x0=Math.floor((o.x-r)/T),x1=Math.floor((o.x+r)/T),y0=Math.floor((o.y-r)/T),y1=Math.floor((o.y+r)/T);let hit=false;
@@ -1745,7 +1850,7 @@ function hurtP(dmg,blr,sx,sy){
   if(P.hp<=0)die();
 }
 function wreckVan(){const c=RUN.car;RUN.inVan=false;RUN.P.x=c.x+Math.cos(c.a+1.57)*36;RUN.P.y=c.y+Math.sin(c.a+1.57)*36;resolveCircle(RUN.P,12,RUN.M);c.spd=0;
-  part(c.x,c.y,'#555',30,{k:'smoke',g:-30,size:2,life:2});msg('The van is wrecked! Walk to the home marker in the west.',4);sfx('boom')}
+  part(c.x,c.y,'#555',30,{k:'smoke',g:-30,size:2,life:2});msg(RUN.region==='valley'?'The van is wrecked! Walk home to the farmhouse.':'The van is wrecked! Walk out through the town gate and home.',4);sfx('boom')}
 
 /* ---- loot ---- */
 function rollLoot(c){
@@ -1956,9 +2061,9 @@ function computeAct(){
   const P=RUN.P,o=tgt();let best=null,bd=1e9;const cand=(d,a)=>{if(d<bd){bd=d;best=a}};
   if(RUN.inVan){
     const M=RUN.M,c=RUN.car;
-    if(M.exits&&M.exits.e&&REGIONS[RUN.region].next&&c.x>(M.w-3)*T)return {t:'To '+(REGIONS[REGIONS[RUN.region].next].sn||REGIONS[REGIONS[RUN.region].next].n),ic:'car',f:()=>travel('e')};
-    if(M.exits&&M.exits.w&&REGIONS[RUN.region].prev&&c.x<3*T)return {t:'To '+(REGIONS[REGIONS[RUN.region].prev].sn||REGIONS[REGIONS[RUN.region].prev].n),ic:'car',f:()=>travel('w')};
-    if(RUN.region==='ashfield'&&hyp(c.x-RUN.M.home.x,c.y-RUN.M.home.y)<3*T)return {t:'Drive home',ic:'home',f:()=>endRun('home')};
+    for(const g of M.gates||[])if(hyp(c.x-g.x,c.y-g.y)<3.2*T)return {t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)};
+    if(M.gate&&hyp(c.x-M.gate.x,c.y-M.gate.y)<3.5*T)return {t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')};
+    if(M.home&&hyp(c.x-M.home.x,c.y-M.home.y)<3*T)return {t:'Drive home',ic:'home',f:()=>endRun('home')};
     if(Math.abs(c.spd)<40)return {t:'Get out',ic:'move',f:()=>getOut()};
     return null;
   }
@@ -1967,8 +2072,10 @@ function computeAct(){
   for(const n of RUN.npcs||[]){const e=hyp(n.x-P.x,n.y-P.y);if(e<56)cand(e-10,{t:'Recruit '+n.s.first,ic:'crew',f:()=>recruit(n)})}
   for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
-  else{const c=RUN.car;if(c.hp>0){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
-    if((c.hp<=0||!RUN.van)&&RUN.region==='ashfield'&&RUN.M.home){const e=hyp(RUN.M.home.x-P.x,RUN.M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
+  else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
+    for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,{t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)})}
+    if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
+    if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}
@@ -2089,7 +2196,7 @@ function decal(x,y,c,r){if(!GC)return;const g=GC.getContext('2d');const s=GS();g
 function buildMinimap(){
   const M=RUN.M,s=Math.min(2,160/M.w);MM=document.createElement('canvas');MM.width=Math.ceil(M.w*s);MM.height=Math.ceil(M.h*s);const g=MM.getContext('2d');
   const C={0:'#8fca62',1:'#5e5a6a',2:'#e8d6b4',3:'#c06a52',4:'#e8dcc0',5:'#5fb0e6',6:'#c9a26b'};
-  for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){g.fillStyle=C[M.t[j*M.w+i]];g.fillRect(i*s,j*s,s+.5,s+.5)}MM.s=s;
+  for(let j=0;j<M.h;j++)for(let i=0;i<M.w;i++){g.fillStyle=C[M.t[j*M.w+i]];g.fillRect(i*s,j*s,s+.5,s+.5)}if(M.valley){g.fillStyle='#4c8f45';for(const o of M.solids)if(o.k==='tree')g.fillRect(o.x/T*s-.6,o.y/T*s-.6,1.6,1.6)}MM.s=s;
 }
 
 /* ---- people ---- */
@@ -2322,6 +2429,8 @@ function drawFrame(t,dt){
   if(RUN.searching){const S2=RUN.searching;c.lineWidth=5;c.strokeStyle='rgba(58,42,34,.5)';c.beginPath();c.arc(S2.c.x,S2.c.y-10,22,0,6.3);c.stroke();c.strokeStyle='#ffcf4a';c.beginPath();c.arc(S2.c.x,S2.c.y-10,22,-Math.PI/2,-Math.PI/2+S2.t/S2.dur*6.283);c.stroke()}
   // home marker label
   if(M.home&&RUN.mode!=='quick'&&inV(M.home.x,M.home.y)){bubble(c,M.home.x,M.home.y-50,'Home',t,'#ffcf4a')}
+  for(const g of M.gates||[])if(inV(g.x,g.y))bubble(c,g.x,g.y-60,REGIONS[g.r].n,t,'#cfe4ff');
+  if(M.gate&&inV(M.gate.x,M.gate.y))bubble(c,M.gate.x+40,M.gate.y-50,'To the valley',t,'#cfe4ff');
   // weather and light
   c.setTransform(DPR,0,0,DPR,0,0);
   if(TINT[RUN.tod]){c.fillStyle=TINT[RUN.tod];c.fillRect(0,0,VW,VH)}
@@ -2411,9 +2520,8 @@ function drawRain(c,t,dt){const n=PREFS.quality==='light'?50:130;while(RAIN.leng
 function drawIndicators(c,t,z){
   const marks=[];
   if(RUN.mode==='quick')marks.push([RUN.M.exit.x,RUN.M.exit.y,RUN.M.exit.van?'#4fb3a6':'#e8573f',RUN.M.exit.van?'car':'flag']);
-  else{if(!RUN.inVan&&RUN.car.hp>0)marks.push([RUN.car.x,RUN.car.y,'#4fb3a6','car']);if(RUN.car.hp<=0&&RUN.M.home)marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home'])}
+  else{if(!RUN.inVan&&RUN.car.hp>0&&!RUN.car.away)marks.push([RUN.car.x,RUN.car.y,'#4fb3a6','car']);if(RUN.car.hp<=0&&RUN.M.home)marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home'])}
   if(RUN.dest&&!RUN.arrived){const d=navPoint();if(d)marks.push([d.x,d.y,'#ff5fa2','flag'])}
-  if(!RUN.van&&!RUN.inVan&&RUN.M.home&&RUN.region==='ashfield')marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home']);
   const o=tgt();for(const N of RUN.nests)if(hyp(N.x-o.x,N.y-o.y)<22*T)marks.push([N.x,N.y,'#b24ad1','rot']);
   for(const [x,y,col] of marks){const [sx,sy]=w2s(x,y);if(sx>20&&sx<VW-20&&sy>70&&sy<VH-20)continue;
     const a=Math.atan2(sy-VH/2,sx-VW/2),m=34;const ex=clamp(VW/2+Math.cos(a)*VW,m,VW-m),ey=clamp(VH/2+Math.sin(a)*VH,m+70,VH-m);
@@ -2432,9 +2540,8 @@ function drawMinimap(c){
   for(const k of outposts())if(LOCS[k].r===RUN.region){const B=RUN.M.bld.find(b=>b.loc===k&&b.label);if(B)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5)}
   if(M.home)dot(M.home.x,M.home.y,'#ffcf4a',4);
   if(RUN.dest){const d=navPoint();if(d)dot(d.x,d.y,'#ff5fa2',5)}
-  if(M.exits&&M.exits.e&&REGIONS[RUN.region].next)dot(M.exits.e.x-8,M.exits.e.y,'#fff',3.5);
-  if(M.exits&&M.exits.w&&REGIONS[RUN.region].prev)dot(M.exits.w.x+8,M.exits.w.y,'#fff',3.5);
-  if(RUN.car)dot(RUN.car.x,RUN.car.y,'#4fb3a6',3.5);else if(M.exit)dot(M.exit.x,M.exit.y,M.exit.van?'#4fb3a6':'#e8573f',4);
+  for(const g of M.gates||[])dot(g.x,g.y,'#cfe4ff',4);if(M.gate)dot(M.gate.x+8,M.gate.y,'#cfe4ff',4);
+  if(RUN.car&&!RUN.car.away)dot(RUN.car.x,RUN.car.y,'#4fb3a6',3.5);else if(M.exit)dot(M.exit.x,M.exit.y,M.exit.van?'#4fb3a6':'#e8573f',4);
   for(const k2 of M.conts)if(!k2.searched&&hyp(k2.x-o.x,k2.y-o.y)<18*T)dot(k2.x,k2.y,'#fff6e6',1.6);if(!RUN.inVan)dot(RUN.P.x,RUN.P.y,'#ff9a3c',3.5);
   c.restore();
 }
@@ -3055,6 +3162,8 @@ function draw3D(t,dt){
   for(const g2 of RUN.gas)disc(g2.x,g2.y,g2.r,r=>{c.fillStyle=`rgba(170,210,80,${.25*Math.min(1,g2.t)})`;c.beginPath();c.arc(0,0,r,0,6.3);c.fill()});
   for(const r2 of RUN.rings)disc(r2.x,r2.y,r2.r,r=>{c.strokeStyle=r2.c||'rgba(255,255,255,.5)';c.globalAlpha=Math.min(1,r2.t*1.5)*.6;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,6.3);c.stroke()});
   if(M.home&&RUN.mode!=='quick'){const [a,b]=P3(M.home.x,M.home.y,40);if(on(a,b))bubble(c,a,b,'Home',t,'#ffcf4a')}
+  for(const g of M.gates||[]){const [a,b]=P3(g.x,g.y,60);if(on(a,b))bubble(c,a,b,REGIONS[g.r].n,t,'#cfe4ff')}
+  if(M.gate){const [a,b]=P3(M.gate.x+40,M.gate.y,50);if(on(a,b))bubble(c,a,b,'To the valley',t,'#cfe4ff')}
   if(P.swing>0&&!RUN.inVan){const g=MELEE[RUN.who.gear.melee],[a,b,k]=P3(P.x,P.y,14);c.save();c.translate(a,b);c.scale(k,k*KY);c.strokeStyle=`rgba(255,255,255,${P.swing*3})`;c.lineWidth=6;c.lineCap='round';c.beginPath();c.arc(0,0,g.reach*.9,P.swingA-1,P.swingA+1);c.stroke();c.restore()}
   // the dead under a roof show through it
   for(const z of ghosts){const [a,b,k]=P3(z.x,z.y,16),f=M.bld[M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)]].fade,r=z.r*k;if(!on(a,b))continue;c.globalAlpha=.55*f;c.fillStyle='#6f8a5c';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.ellipse(a,b+r*.5,r*.8,r,0,0,6.3);c.fill();c.stroke();c.beginPath();c.arc(a,b-r*.9,r*.75,0,6.3);c.fill();c.stroke();c.fillStyle=z.elite?'#ffcf4a':'#ff4a3a';for(const sd of [-1,1]){c.beginPath();c.arc(a+sd*r*.28,b-r*.9,r*.14,0,6.3);c.fill()}c.globalAlpha=1}
@@ -3232,7 +3341,7 @@ function hud(dt){
   if(a){const k=a.t+(a.dis?1:0);if(k!==lastActT){B.innerHTML=ic(a.ic)+esc(a.t);lastActT=k}B.hidden=false;B.disabled=!!a.dis}else{B.hidden=true;lastActT=''}
   const M=$('#b-molo');M.hidden=RUN.inVan||RUN.molo<=0;M.innerHTML=ic('fire')+RUN.molo;
   const atk=$('#b-atk'),sh=$('#b-shoot');
-  const mode=RUN.inVan?'van':'foot';if(atk.dataset.m!==mode){atk.dataset.m=mode;atk.innerHTML=RUN.inVan?ic('horn')+'Horn':ic('strike')+'Strike';sh.innerHTML=RUN.inVan?ic('home')+'Home':ic('shoot')+'Shoot'}
+  const mode=RUN.inVan?'van':'foot';if(atk.dataset.m!==mode){atk.dataset.m=mode;atk.innerHTML=RUN.inVan?ic('horn')+'Horn':ic('strike')+'Strike';sh.hidden=RUN.inVan;sh.innerHTML=ic('shoot')+'Shoot'}
 }
 
 /* ---- touch and mouse ---- */
@@ -3253,7 +3362,7 @@ $('#run').addEventListener('pointerup',joyEnd);$('#run').addEventListener('point
 function holdBtn(id,on,off){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('held');on()});
   const up=e=>{b.classList.remove('held');off&&off()};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);b.addEventListener('contextmenu',e=>e.preventDefault())}
 holdBtn('#b-atk',()=>{if(!RUN)return;if(RUN.inVan)horn();else RUN.in.atk=true},()=>{if(RUN)RUN.in.atk=false});
-holdBtn('#b-shoot',()=>{if(!RUN)return;if(RUN.inVan)homeFromVan();else RUN.in.shoot=true},()=>{if(RUN)RUN.in.shoot=false});
+holdBtn('#b-shoot',()=>{if(!RUN||RUN.inVan)return;RUN.in.shoot=true},()=>{if(RUN)RUN.in.shoot=false});
 holdBtn('#b-molo',()=>{if(RUN)throwMolo()});
 holdBtn('#b-act',()=>{if(RUN&&RUN.act&&!RUN.act.dis&&RUN.act.f){RUN.act.f();hudT=0}});
 
@@ -3269,7 +3378,7 @@ addEventListener('keydown',e=>{
   KEYS.add(k);if(JOY.id==null){const v=KEYV();RUN.in.mx=v.x;RUN.in.my=v.y}
   if(k==='j'||k===' '){if(RUN.inVan){if(!e.repeat)horn()}else RUN.in.atk=true}
   if(k==='h'&&RUN.inVan)horn();
-  if(k==='k'){if(RUN.inVan){if(!e.repeat)homeFromVan()}else RUN.in.shoot=true}
+  if(k==='k'){if(!RUN.inVan)RUN.in.shoot=true}
   if(k==='q')throwMolo();
   if(k==='e'&&RUN.act&&!RUN.act.dis&&RUN.act.f){RUN.act.f();hudT=0}
   if(k==='i'||k==='tab')openBag();
@@ -3371,18 +3480,20 @@ document.addEventListener('click',e=>{const M=$('#modal');if(e.target!==M||MDOWN
 // the distance and the name, the minimap and screen-edge arrows mark the spot, and other regions route via the highway exits.
 function navPoint(){
   const k=RUN&&RUN.dest;if(!k||!LOCS[k])return null;const L=LOCS[k],M=RUN.M;
+  // after reaching the place, the arrow points the way home
+  if(RUN.arrived&&RUN.time-(RUN.arrivedT||0)>6){if(M.home)return {x:M.home.x,y:M.home.y,r:60,label:'Home',home:true};if(M.gate)return {x:M.gate.x,y:M.gate.y,r:60,label:'Home (leave town)',home:true};return null}
   if(L.r===RUN.region){const B=M.bld.find(b=>b.loc===k&&b.label)||M.bld.find(b=>b.loc===k);if(!B)return null;
     return {x:(B.x+B.w/2)*T,y:(B.y+B.h/2)*T,r:Math.max(B.w,B.h)*T/2+40,label:L.n,here:true}}
-  const east=REGION_ORDER.indexOf(L.r)>REGION_ORDER.indexOf(RUN.region),ex=M.exits&&M.exits[east?'e':'w'];if(!ex)return null;
-  const nx=REGIONS[RUN.region][east?'next':'prev'];
-  return {x:ex.x+(east?-8:8),y:ex.y,r:3*T,label:`${L.n} (via ${REGIONS[nx].sn||REGIONS[nx].n})`,here:false};
+  if(RUN.region==='valley'){const g=(M.gates||[]).find(q=>q.r===L.r);if(!g)return null;return {x:g.x,y:g.y,r:60,label:`${L.n} (${REGIONS[L.r].n} gate)`}}
+  if(M.gate)return {x:M.gate.x,y:M.gate.y,r:60,label:`${L.n} (leave ${REGIONS[RUN.region].n})`};
+  return null;
 }
 function navUpdate(){
   const el=$('#nav');if(!el)return;if(!RUN||!RUN.dest||RUN.done){el.hidden=true;$('#run').classList.remove('hasnav');return}
   const d=navPoint();if(!d){el.hidden=true;return}
   const o=RUN.inVan?RUN.car:RUN.P,dx=d.x-o.x,dy=d.y-o.y,dist=Math.hypot(dx,dy);
   $('#run').classList.add('hasnav');el.hidden=false;
-  if(d.here&&dist<d.r){if(!RUN.arrived){RUN.arrived=1;msg(`You reached ${LOCS[RUN.dest].n}. Search the buildings, then head home.`,3.5);sfx('pick')}
+  if(d.here&&dist<d.r){if(!RUN.arrived){RUN.arrived=1;RUN.arrivedT=RUN.time;msg(`You reached ${LOCS[RUN.dest].n}. Search the buildings, then head home.`,3.5);sfx('pick')}
     el.className='arrived';el.innerHTML=`${ic('flag')}<span>${esc(LOCS[RUN.dest].n)}</span><b>here</b>`;return}
   el.className='';
   const deg=Math.atan2(dy,dx)*180/Math.PI;
@@ -3392,11 +3503,10 @@ setInterval(()=>{try{if(RUN&&!$('#run').hidden)navUpdate()}catch(e){}},150);
 ACT.goto=g=>{
   const s=alive().find(x=>x.id===UI.runWho&&!x.ran)||alive().find(x=>!x.ran);if(!s||!UI.loc)return;const L=LOCS[UI.loc],van=g==='van';
   if(van&&(S.res.fuel<1||S.van.hp<=0))return toast('The van needs fuel and repairs first.');
-  if(!van&&L.r!=='ashfield')return toast('Too far to walk. Take the van.');
-  startRun({mode:'explore',who:s,van,region:'ashfield',dest:UI.loc});
+  startRun({mode:'explore',who:s,van,region:'valley',dest:UI.loc});
 };
 ACT.walk=()=>{const who=alive().filter(s=>!s.ran);if(!who.length){toast('Everyone has been out today.');return}
-  modal({t:'Who goes on foot?',tapOut:true,h:'<p>Walk out from the base and explore Ashfield on foot. Quieter than the van and no fuel, but you carry less. The van stays parked at home.</p>',btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:false,region:'ashfield'}),0)}})),{t:'Cancel',cls:'ghost'}]})};
+  modal({t:'Who goes on foot?',tapOut:true,h:'<p>Walk out from the base and explore the valley and its towns on foot. Quieter than the van and no fuel, but you carry less. The van stays parked at home.</p>',btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:false,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})};
 /* ================= base crafting: weapons, armour, bags ================= */
 // ws = workshop level needed; pw = needs a running generator. Crafted gear goes to the stash.
 // The bench makes one piece of gear a day (two with a Mechanic). Top-tier gear (rifle, SMG, plate, hazmat...) stays loot-only.

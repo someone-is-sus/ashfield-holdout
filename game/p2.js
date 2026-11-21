@@ -123,13 +123,12 @@ const RADIO_CALLS=[
 
 /* regions run west to east */
 const REGIONS={
-  ashfield:{n:'Ashfield',type:'town',w:96,h:74,dg:0,hf:0,next:'hwy1',prev:null,d:'Home town: farms, a river, houses and the rail yard'},
-  hwy1:{n:'Route 9 Highway',sn:'Route 9',type:'hwy',w:180,h:30,dg:1,hf:2,next:'bramwell',prev:'ashfield',d:'A long stretch of highway, wrecks and farmland',trees:'autumn'},
-  bramwell:{n:'Bramwell',type:'town',w:82,h:62,dg:1,hf:3,next:'hwy2',prev:'hwy1',d:'A river town, bigger and much more dangerous'},
-  hwy2:{n:'Pinecrest Pass',sn:'Pinecrest',type:'hwy',w:180,h:30,dg:2,hf:4,next:'cedar',prev:'bramwell',d:'A mountain road through pine forest',trees:'pine'},
-  cedar:{n:'Cedar Falls',type:'town',w:82,h:62,dg:2,hf:5,next:null,prev:'hwy2',d:'A logging town under the dam, where the rot began'},
+  valley:{n:'Ashfield Valley',sn:'The valley',type:'wild',dg:0,d:'Fields, forest and back roads between home and the towns'},
+  ashfield:{n:'Ashfield',type:'town',w:96,h:74,dg:0,d:'Home town: farms, a river, houses and the rail yard'},
+  bramwell:{n:'Bramwell',type:'town',w:82,h:62,dg:1,d:'A river town down Route 9, bigger and much more dangerous'},
+  cedar:{n:'Cedar Falls',type:'town',w:82,h:62,dg:2,d:'A logging town past Pinecrest Pass, under the dam where the rot began'},
 };
-const REGION_ORDER=['ashfield','hwy1','bramwell','hwy2','cedar'];
+const REGION_ORDER=['valley','ashfield','bramwell','cedar'];
 /* x,y are positions on a 100×80 region map (my own layout) */
 const LOCS={
   site:{r:'ashfield',n:'Delgado Construction Site',k:'Construction site',dg:2,fuel:1,sup:{mats:80,fuel:10,ammo:10},in:['crate','pallet','toolbox'],x:38,y:14},
@@ -143,14 +142,14 @@ const LOCS={
   rail:{r:'ashfield',n:'Ashfield Rail Yard',k:'Rail yard',dg:3,fuel:2,sup:{mats:57,fuel:43},in:['crate','locker','pallet','toolbox'],x:86,y:14},
   clinic:{r:'ashfield',n:'St. Brigid Clinic',k:'Clinic',dg:3,fuel:2,sup:{meds:86,food:14},in:['cabinet','desk','medcab'],x:72,y:70},
   motel:{r:'ashfield',n:'Pine Ridge Motel',k:'Motel',dg:2,fuel:2,sup:{food:25,meds:25,ammo:25,mats:12,fuel:12},in:['cabinet','desk','fridge'],x:56,y:10},
-  truckstop:{r:'hwy1',n:'Halfway Truck Stop',k:'Truck stop',dg:2,fuel:3,sup:{fuel:57,food:43},in:['fridge','shelf','toolbox'],x:50,y:30},
+  truckstop:{r:'valley',n:'Halfway Truck Stop',k:'Truck stop',dg:2,fuel:3,sup:{fuel:57,food:43},in:['fridge','shelf','toolbox'],x:44,y:42},
   hospital:{r:'bramwell',n:'Bramwell General Hospital',k:'Hospital',dg:3,fuel:4,sup:{meds:88,food:12},in:['cabinet','desk','fridge','medcab'],x:50,y:20},
   mall:{r:'bramwell',n:'Riverside Mall',k:'Mall',dg:2,fuel:4,sup:{food:50,mats:25,meds:12,ammo:12},in:['crate','desk','fridge','shelf'],x:20,y:60},
   policehq:{r:'bramwell',n:'Bramwell Police HQ',k:'Police',dg:3,fuel:4,sup:{ammo:88,meds:12},in:['desk','guncase','locker'],x:82,y:22},
   warehouse:{r:'bramwell',n:'Kovac Freight Warehouse',k:'Warehouse',dg:2,fuel:4,sup:{mats:60,fuel:20,food:20},in:['crate','pallet','toolbox'],x:82,y:60},
   apts:{r:'bramwell',n:'Elm Street Apartments',k:'Apartments',dg:2,fuel:4,sup:{food:43,meds:29,ammo:14,mats:14},in:['cabinet','desk','fridge'],x:20,y:22},
   church:{r:'bramwell',n:'St. Anselm Church',k:'Church',dg:1,fuel:4,sup:{food:67,meds:33},in:['cabinet','crate','shelf'],x:50,y:62},
-  lodge:{r:'hwy2',n:'Pinecrest Motor Lodge',k:'Motel',dg:2,fuel:5,sup:{food:50,meds:33,ammo:17},in:['cabinet','desk','fridge','locker'],x:50,y:30},
+  lodge:{r:'valley',n:'Pinecrest Motor Lodge',k:'Motel',dg:2,fuel:5,sup:{food:50,meds:33,ammo:17},in:['cabinet','desk','fridge','locker'],x:68,y:31},
   dam:{r:'cedar',n:'Cedar Falls Dam',k:'Dam',dg:3,fuel:6,sup:{fuel:62,mats:38},in:['crate','locker','toolbox'],x:82,y:16},
   lumber:{r:'cedar',n:'Hollis Lumber Mill',k:'Lumber mill',dg:2,fuel:6,sup:{mats:89,fuel:11},in:['pallet','toolbox'],x:18,y:22},
   checkpoint:{r:'cedar',n:'Army Checkpoint',k:'Military',dg:3,fuel:6,sup:{ammo:78,meds:22},in:['guncase','locker','medcab'],x:50,y:60},

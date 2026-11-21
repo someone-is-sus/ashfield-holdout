@@ -272,6 +272,8 @@ function draw3D(t,dt){
   for(const g2 of RUN.gas)disc(g2.x,g2.y,g2.r,r=>{c.fillStyle=`rgba(170,210,80,${.25*Math.min(1,g2.t)})`;c.beginPath();c.arc(0,0,r,0,6.3);c.fill()});
   for(const r2 of RUN.rings)disc(r2.x,r2.y,r2.r,r=>{c.strokeStyle=r2.c||'rgba(255,255,255,.5)';c.globalAlpha=Math.min(1,r2.t*1.5)*.6;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,6.3);c.stroke()});
   if(M.home&&RUN.mode!=='quick'){const [a,b]=P3(M.home.x,M.home.y,40);if(on(a,b))bubble(c,a,b,'Home',t,'#ffcf4a')}
+  for(const g of M.gates||[]){const [a,b]=P3(g.x,g.y,60);if(on(a,b))bubble(c,a,b,REGIONS[g.r].n,t,'#cfe4ff')}
+  if(M.gate){const [a,b]=P3(M.gate.x+40,M.gate.y,50);if(on(a,b))bubble(c,a,b,'To the valley',t,'#cfe4ff')}
   if(P.swing>0&&!RUN.inVan){const g=MELEE[RUN.who.gear.melee],[a,b,k]=P3(P.x,P.y,14);c.save();c.translate(a,b);c.scale(k,k*KY);c.strokeStyle=`rgba(255,255,255,${P.swing*3})`;c.lineWidth=6;c.lineCap='round';c.beginPath();c.arc(0,0,g.reach*.9,P.swingA-1,P.swingA+1);c.stroke();c.restore()}
   // the dead under a roof show through it
   for(const z of ghosts){const [a,b,k]=P3(z.x,z.y,16),f=M.bld[M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)]].fade,r=z.r*k;if(!on(a,b))continue;c.globalAlpha=.55*f;c.fillStyle='#6f8a5c';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.ellipse(a,b+r*.5,r*.8,r,0,0,6.3);c.fill();c.stroke();c.beginPath();c.arc(a,b-r*.9,r*.75,0,6.3);c.fill();c.stroke();c.fillStyle=z.elite?'#ffcf4a':'#ff4a3a';for(const sd of [-1,1]){c.beginPath();c.arc(a+sd*r*.28,b-r*.9,r*.14,0,6.3);c.fill()}c.globalAlpha=1}
