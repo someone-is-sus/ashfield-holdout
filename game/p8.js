@@ -90,7 +90,7 @@ let BAGC=null;
 function openBag(cont,keep){
   if(!RUN||RUN.done)return;if(!keep&&$('#modal').hidden){BSEL=null;BSWAP=false}BAGC=cont||BAGC;RUN.in.atk=RUN.in.shoot=false;RUN.paused='modal';
   if(!$('#modal').hidden)return renderBag();
-  modal({t:`${ic('bag')} Backpack`,h:'',btns:[{t:'Back to the run',cls:'pri',fn:()=>{BAGC=null}}],onshow:renderBag});
+  modal({t:`${ic('bag')} Backpack`,h:'',tapOut:true,btns:[{t:'Back to the run',cls:'pri',fn:()=>{BAGC=null}}],onshow:renderBag});
 }
 function nearVan(){return RUN.mode==='explore'&&RUN.car.hp>0&&(RUN.inVan||hyp(RUN.car.x-RUN.P.x,RUN.car.y-RUN.P.y)<90)}
 function nearDrops(){return RUN.drops.filter(d=>hyp(d.x-RUN.P.x,d.y-RUN.P.y)<90)}
@@ -101,7 +101,7 @@ function itemRow(it,btns,cur){
 /* ---- pause ---- */
 function openPause(){
   if(!RUN||RUN.done)return;RUN.in.atk=RUN.in.shoot=false;RUN.paused='modal';
-  modal({t:'Paused',h:`<p>${esc(fullName(RUN.who))} at ${esc(RUN.mode==='quick'?LOCS[RUN.loc].n:REGIONS[RUN.region].n)}. ${TODS[RUN.tod].n}${RUN.rain?', raining':''}. Threat: ${TIERN[RUN.tier]}.</p><p class="muted">${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')} so far.</p>`,
+  modal({t:'Paused',tapOut:true,h:`<p>${esc(fullName(RUN.who))} at ${esc(RUN.mode==='quick'?LOCS[RUN.loc].n:REGIONS[RUN.region].n)}. ${TODS[RUN.tod].n}${RUN.rain?', raining':''}. Threat: ${TIERN[RUN.tier]}.</p><p class="muted">${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')} so far.</p>`,
     btns:[{t:'Resume',cls:'pri'},{t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(openPause,0)}},
       {t:`View: ${gfx3()?'3D':'2D'}`,fn:()=>{PREFS.gfx=gfx3()?'2d':'3d';G3FAIL=false;savePrefs();resize();rendererInit();setTimeout(openPause,0)}},
       {t:`Graphics: ${PREFS.quality}`,fn:()=>{PREFS.quality=PREFS.quality==='full'?'light':'full';savePrefs();slowT=-30;resize();rendererInit();setTimeout(openPause,0)}},

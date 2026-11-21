@@ -1,0 +1,24 @@
+const { chromium } = require('playwright-core');
+(async () => {
+  const b = await chromium.launch({ headless: false, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--headless=new'] });
+  const c = await b.newContext({ viewport: { width: 832, height: 384 } });
+  const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://127.0.0.1:8765/assets/index.html'); await p.waitForTimeout(1000);
+  await p.evaluate(() => { localStorage.clear(); document.querySelector('[data-a=newgame]').click(); });
+  await p.waitForTimeout(500); await p.evaluate(() => closeModalNow());
+  await p.evaluate(() => { const L = Object.keys(LOCS).find(k => LOCS[k].r === 'ashfield'); startRun({ mode: 'quick', loc: L, who: alive()[0], van: false }); });
+  await p.waitForTimeout(1500); await p.evaluate(() => closeModalNow());
+  await p.evaluate(() => { RUN.bag.push({ k: 'gear', g: 'machete' }, { k: 'res', r: 'food', n: 3 }); openBag(); });
+  await p.waitForTimeout(500); await p.screenshot({ path: 'shots/bag1.png' });
+  const before = await p.evaluate(() => RUN.who.gear.melee);
+  const src = await p.locator('#m-body [data-zone=bag] .bslot[data-g^="sel:bag"]').first().boundingBox();
+  const dst = await p.locator('#m-body [data-zone=eq]').boundingBox();
+  await p.mouse.move(src.x + src.width / 2, src.y + src.height / 2); await p.mouse.down();
+  await p.mouse.move(src.x + 40, src.y - 10, { steps: 4 }); await p.mouse.move(dst.x + 40, dst.y + 30, { steps: 6 });
+  await p.screenshot({ path: 'shots/bag2_drag.png' }); await p.mouse.up(); await p.waitForTimeout(300);
+  const after = await p.evaluate(() => [RUN.who.gear.melee, RUN.bag.map(i => i.g || i.r)]);
+  await p.screenshot({ path: 'shots/bag3.png' });
+  await p.mouse.click(10, 370); await p.waitForTimeout(400);
+  console.log('melee', before, '->', after, 'modal hidden after side tap:', await p.evaluate(() => document.querySelector('#modal').hidden), 'paused:', await p.evaluate(() => RUN.paused), errs);
+  await b.close();
+})();

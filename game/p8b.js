@@ -41,14 +41,14 @@ function renderBag(){
   if(BSEL){const L=BSEL.src==='ground'?null:BSEL.src==='eq'?null:bagSrcList(BSEL.src);
     if(BSEL.src==='ground'&&!RUN.drops.includes(BSEL.d))BSEL=null;else if(L&&!L.includes(BSEL.it))BSEL=null;else if(BSEL&&BSEL.src==='eq')BSEL.it={k:'gear',g:s.gear[BSEL.sl]}}
   if(!BSEL||BSEL.src==='bag'||BSEL.src==='eq')BSWAP=false;
-  h+=`<div class="bsec"><div class="eyebrow">Equipped</div><div class="bgrid eqg">${SLOTS.map(([k,n])=>{const it={k:'gear',g:s.gear[k]};const sel=BSEL&&BSEL.src==='eq'&&BSEL.sl===k;return `<div class="eqc"><button class="bslot${sel?' sel':''}" data-a="bagop" data-g="sel:eq:${k}" style="--tc:#e9f3ff"><img src="${itemPic(it)}" alt="">${S.upg[it.g]?`<span class="q">+${S.upg[it.g]}</span>`:''}</button><small>${n}</small></div>`}).join('')}</div></div>`;
+  h+=`<div class="bsec"><div class="eyebrow">Equipped</div><div class="bgrid eqg" data-zone="eq">${SLOTS.map(([k,n])=>{const it={k:'gear',g:s.gear[k]};const sel=BSEL&&BSEL.src==='eq'&&BSEL.sl===k;return `<div class="eqc"><button class="bslot${sel?' sel':''}" data-a="bagop" data-g="sel:eq:${k}" style="--tc:#e9f3ff"><img src="${itemPic(it)}" alt="">${S.upg[it.g]?`<span class="q">+${S.upg[it.g]}</span>`:''}</button><small>${n}</small></div>`}).join('')}</div></div>`;
   const used=bagUsed(),free=Math.max(0,RUN.cap-used),sw=BSWAP?' swapt':'';
-  h+=`<div class="bsec"><div class="eyebrow">Backpack ${used}/${RUN.cap}${BSWAP?' · <b style="color:#c0412c">tap an item to swap</b>':''}</div><div class="bgrid">${RUN.bag.map((it,i)=>itemSlot(it)?tile(it,'bag',i,sw):'').join('')}${emptyTile(free)}${RUN.bag.map((it,i)=>itemSlot(it)?'':tile(it,'bag',i)).join('')}</div></div>`;
+  h+=`<div class="bsec"><div class="eyebrow">Backpack ${used}/${RUN.cap}${BSWAP?' · <b style="color:#c0412c">tap an item to swap</b>':''}</div><div class="bgrid" data-zone="bag">${RUN.bag.map((it,i)=>itemSlot(it)?tile(it,'bag',i,sw):'').join('')}${emptyTile(free)}${RUN.bag.map((it,i)=>itemSlot(it)?'':tile(it,'bag',i)).join('')}</div></div>`;
   const near=[];
-  if(BAGC&&BAGC.items&&BAGC.items.length&&hyp(BAGC.x-RUN.P.x,BAGC.y-RUN.P.y)<90)near.push(['In the '+CONT[BAGC.kind].n,BAGC.items.map((it,i)=>tile(it,'cont',i)).join(''),'takeall']);
-  const nd=nearDrops();if(nd.length)near.push(['On the ground',nd.map(d=>tile(d.it,'ground',RUN.drops.indexOf(d))).join(''),'pickall']);
-  if(nearVan())near.push([`Van trunk ${RUN.trunk.length}/12`,RUN.trunk.map((it,i)=>tile(it,'van',i)).join('')+emptyTile(Math.max(0,12-RUN.trunk.length)),null]);
-  for(const [t,g,all] of near)h+=`<div class="bsec"><div class="c-h"><div class="eyebrow">${t}</div>${all?`<button class="btn sm" data-a="bagop" data-g="${all}:0">Take all</button>`:''}</div><div class="bgrid">${g}</div></div>`;
+  if(BAGC&&BAGC.items&&BAGC.items.length&&hyp(BAGC.x-RUN.P.x,BAGC.y-RUN.P.y)<90)near.push(['In the '+CONT[BAGC.kind].n,BAGC.items.map((it,i)=>tile(it,'cont',i)).join(''),'takeall','cont']);
+  const nd=nearDrops();if(nd.length)near.push(['On the ground',nd.map(d=>tile(d.it,'ground',RUN.drops.indexOf(d))).join(''),'pickall','ground']);
+  if(nearVan())near.push([`Van trunk ${RUN.trunk.length}/12`,RUN.trunk.map((it,i)=>tile(it,'van',i)).join('')+emptyTile(Math.max(0,12-RUN.trunk.length)),null,'van']);
+  for(const [t,g,all,z] of near)h+=`<div class="bsec"><div class="c-h"><div class="eyebrow">${t}</div>${all?`<button class="btn sm" data-a="bagop" data-g="${all}:0">Take all</button>`:''}</div><div class="bgrid" data-zone="${z}">${g}</div></div>`;
   // details of the selected item
   if(BSEL){const it=BSEL.it,src=BSEL.src,full=bagUsed()>=RUN.cap,btn=(t,g,cls='')=>`<button class="btn sm ${cls}" data-a="bagop" data-g="${g}">${t}</button>`;let bt='';
     if(src==='bag'){if(it.k==='gear')bt+=btn('Equip','eq',isBetter(it.g)?'pri':'');if(nearVan()&&itemSlot(it))bt+=btn('To van','tovan');if(itemSlot(it))bt+=btn('Drop','drop','ghost')}
@@ -57,7 +57,7 @@ function renderBag(){
       if(itemSlot(it)&&RUN.bag.some(itemSlot))bt+=btn(BSWAP?'Cancel swap':'Swap with bag item','swap',full&&!BSWAP?'pri':'')}
     const where=src==='eq'?'Equipped':src==='bag'?'In your backpack':src==='ground'?'On the ground':src==='van'?'In the van':'In the '+CONT[BAGC.kind].n;
     h+=`<div class="bdet"><div class="bslot big" style="--tc:#fff6e6"><img src="${itemPic(it)}" alt=""></div><div class="bdi"><b>${esc(itemName(it))}</b> <small class="muted">${where}</small>${it.k==='gear'?`<div><small>${esc(GEAR(it.g).d)}</small></div>${statCmp(s,it.g)}`:''}${full&&src!=='bag'&&src!=='eq'&&itemSlot(it)&&!BSWAP?'<div><small style="color:#c0412c;font-weight:700">Backpack full: swap it for something.</small></div>':''}<div class="row" style="margin-top:6px;gap:6px">${bt}</div></div></div>`}
-  else h+=`<p class="muted" style="margin:6px 0">Tap any item to see its stats and options.</p>`;
+  else h+=`<p class="muted" style="margin:6px 0">Tap an item for its stats, or drag it: onto Equipped to wear it, into the backpack to take it, onto the van or the ground to leave it.</p>`;
   h+=`<div class="row" style="gap:6px;margin-top:4px"><span class="chip">${ic('pill')}Painkillers ×${RUN.pk}</span><button class="btn sm grn" data-a="bagop" data-g="pk:0" ${RUN.pk<=0||RUN.P.hp>=RUN.P.max?'disabled':''}>Use</button><span class="chip">${ic('fire')}Molotovs ×${RUN.molo}</span></div>`;
   h+=`<p class="muted" style="font-size:12px;margin:4px 0 0">Only what's in the backpack${RUN.mode==='explore'?' or the van':''} comes home.</p>`;
   b.innerHTML=h;

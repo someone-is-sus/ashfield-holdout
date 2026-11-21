@@ -224,6 +224,9 @@ details.j p{margin-top:6px;font-style:italic}
 .bslot .q{position:absolute;right:3px;bottom:1px;font:700 12px var(--f-d);color:var(--ink);background:rgba(255,255,255,.85);border-radius:6px;padding:0 3px;line-height:1.2}
 .bslot .bd{position:absolute;left:2px;top:0;font:800 13px var(--f-d)}.bslot .bd.up{color:#2f8a1c}.bslot .bd.dn{color:#c0412c}
 .eqc{display:flex;flex-direction:column;align-items:center;gap:2px}.eqc .bslot{width:100%}.eqc small{font-weight:700;font-size:11px;opacity:.75}
+.bdrag{position:fixed;left:0;top:0;z-index:80;pointer-events:none;border:2.5px solid var(--ink);border-radius:12px;background:#fff6e6;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px rgba(40,25,30,.35);opacity:.95}.bdrag img{width:82%;height:82%}.bdrag .q,.bdrag .bd{display:none}
+.bslot.dragging{opacity:.35}.bgrid.dz{outline:3px dashed var(--orange);outline-offset:3px;border-radius:12px;background:rgba(255,154,60,.12)}
+.bslot{touch-action:pan-y;-webkit-touch-callout:none}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
