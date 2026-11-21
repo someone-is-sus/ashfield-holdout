@@ -106,7 +106,7 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .sub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink-2);font-weight:700;margin-top:4px}
 .meter{display:grid;grid-template-columns:58px 1fr 62px;gap:8px;align-items:center;font-size:12px;font-weight:800}
 .meter .v{text-align:right;font-variant-numeric:tabular-nums}
-.meter.hp .bar i{background:var(--red)}.meter.bl .bar i{background:var(--rot)}.meter.xp .bar i{background:var(--gold)}
+.meter.hp .bar i{background:var(--red)}.meter.ft .bar i{background:#9b8cf0}.meter.ft .bar.hot i{background:#6d4fd8}.meter.bl .bar i{background:var(--rot)}.meter.xp .bar i{background:var(--gold)}
 .skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .skill{font-size:11.5px;font-weight:800;color:var(--ink-2);display:grid;gap:3px}
 .pips{display:flex;gap:3px}.pips i{width:14px;height:9px;border:2px solid var(--ink);border-radius:4px;background:#efe2cc}.pips i.on{background:var(--blue)}
@@ -194,7 +194,7 @@ details.j p{margin-top:6px;font-style:italic}
 .mb{display:grid;gap:3px;width:min(36vw,170px)}
 .mb div{height:9px;border:2px solid var(--ink);border-radius:6px;background:rgba(255,246,230,.85);overflow:hidden}
 .mb i{display:block;height:100%;width:100%}
-#m-hp i{background:var(--red)}#m-st i{background:#fff0a8}#m-bl i{background:var(--rot)}
+#m-hp i{background:var(--red)}#m-st i{background:#fff0a8}#m-bl i{background:var(--rot)}#m-ft i{background:#9b8cf0}#m-ft.hot i{background:#6d4fd8;animation:pulse 1s infinite}
 .hr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
 .hchip{display:inline-flex;align-items:center;gap:4px;font-family:var(--f-d);font-weight:600;font-size:14.5px;background:var(--paper);border:2.5px solid var(--ink);border-radius:20px;padding:3px 9px;white-space:nowrap}
 .hchip svg{width:16px;height:16px}
@@ -311,7 +311,7 @@ details.j p{margin-top:6px;font-style:italic}
 <section id="run" class="screen" hidden>
   <canvas id="cv"></canvas>
   <div class="hud">
-    <div class="who"><img id="h-face" alt=""><div><b id="h-name"></b><div class="mb"><div id="m-hp"><i></i></div><div id="m-st"><i></i></div><div id="m-bl"><i></i></div></div></div></div>
+    <div class="who"><img id="h-face" alt=""><div><b id="h-name"></b><div class="mb"><div id="m-hp"><i></i></div><div id="m-st"><i></i></div><div id="m-bl"><i></i></div><div id="m-ft"><i></i></div></div></div></div>
     <div class="hr"><span class="hchip" id="h-ammo"></span><span class="hchip" id="h-bag" data-a="bag"></span><button class="hbtn" data-a="bag" aria-label="Backpack" id="b-bag"></button><button class="hbtn" data-a="pause" aria-label="Pause" id="b-pause"></button></div>
   </div>
   <div id="nav" hidden></div><div id="rmsg" style="opacity:0"></div>

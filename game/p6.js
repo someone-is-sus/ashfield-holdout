@@ -14,7 +14,7 @@ function startRun(o){
   RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'valley'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
     zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,!!o.van),dest:o.dest||null,arrived:0,pk,molo:mo,
     kills:0,searches:0,nestXP:0,bossXP:0,pendInfl:0,recruits:[],reqDone:[],time:0,paused:null,shake:0,flash:0,fuelAcc:0,act:null,searching:null,inVan:false,car:null,
-    P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
+    P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,fat:s.fat||0,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
     in:{mx:0,my:0,atk:false,shoot:false},flowT:0,flow:null,lvl0:lvl(s),startXP:s.xp,sk0:{...s.sk}};
   RUN.quiet=hasT(s,'lightfoot')||s.spec==='scout';
   show('run');$('#loading').hidden=false;$('#ld-k').textContent=TODS[tod].n+(RUN.rain?', raining':'');
@@ -215,13 +215,13 @@ function takeItem(it,from){
 function updatePlayer(dt){
   const P=RUN.P,I=RUN.in,M=RUN.M,s=RUN.who;
   const m=Math.min(1,hyp(I.mx,I.my));P.moving=m>.12;
-  if(P.moving){const sp=P.spd*(RUN.searching?.0:1)*m;P.x+=I.mx/Math.max(1,hyp(I.mx,I.my))*sp*dt;P.y+=I.my/Math.max(1,hyp(I.mx,I.my))*sp*dt;P.walk+=dt*sp/22;if(RUN.searching&&m>.5)cancelSearch()}
+  if(P.moving){const sp=P.spd*(RUN.searching?.0:1)*m*fatSpd();P.x+=I.mx/Math.max(1,hyp(I.mx,I.my))*sp*dt;P.y+=I.my/Math.max(1,hyp(I.mx,I.my))*sp*dt;P.walk+=dt*sp/22;if(RUN.searching&&m>.5)cancelSearch()}
   resolveCircle(P,12,M);
   P.x=clamp(P.x,14,M.w*T-14);P.y=clamp(P.y,14,M.h*T-14);
   const tz=nearestZ(P.x,P.y,9*T,true);
   if(tz&&(I.atk||I.shoot)&&hyp(tz.x-P.x,tz.y-P.y)<(I.shoot?GUNS[s.gear.gun].range*T:MELEE[s.gear.melee].reach+90))P.face=Math.atan2(tz.y-P.y,tz.x-P.x);
   else if(P.moving)P.face=Math.atan2(I.my,I.mx);
-  P.st=Math.min(100,P.st+(hasT(s,'asthmatic')?13:22)*dt);
+  P.st=Math.min(fatStCap(),P.st+(hasT(s,'asthmatic')?13:22)*dt*(1-.4*fatK()));
   P.atkCd-=dt;P.shotCd-=dt;P.swing=Math.max(0,P.swing-dt);P.hurt=Math.max(0,P.hurt-dt);P.pkCd-=dt;
   if(I.atk&&P.atkCd<=0)swing();
   if(I.shoot&&P.shotCd<=0)shoot();
@@ -234,7 +234,7 @@ function nearestZ(x,y,maxD,needLos){let b=null,bd=maxD;for(const z of RUN.zs){co
 function swing(){
   const P=RUN.P,s=RUN.who,g=MELEE[s.gear.melee],cost=g.st*(s.spec==='brawler'?.75:1);
   if(P.st<cost*.5){if(!swing.w||RUN.time-swing.w>1){msg('Too tired to swing');swing.w=RUN.time}return}
-  P.st-=cost;P.atkCd=g.cd;P.swing=.22;P.swingA=P.face;sfx('swing');
+  P.st-=cost;P.fat=Math.min(100,(P.fat||0)+.25);P.atkCd=g.cd;P.swing=.22;P.swingA=P.face;sfx('swing');
   const dmg=meleeDmg()*(P.st<0?.6:1),reach=g.reach;let hits=0;
   const zs=RUN.zs.slice().sort((a,b)=>hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y));
   for(const z of zs){if(hits>=3)break;const d=hyp(z.x-P.x,z.y-P.y);if(d>reach+z.r)continue;if(d>z.r+6&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.face))>1.05)continue;
@@ -421,7 +421,7 @@ function endRun(how){
   if(!RUN||RUN.done)return;RUN.done=true;stopLoop();
   const s=RUN.who,P=RUN.P,place=RUN.mode==='quick'?LOCS[RUN.loc].n:REGIONS[RUN.region].n;
   if(RUN.car)S.van.hp=Math.max(0,RUN.car.hp);
-  S.stats.runs++;s.ran=true;
+  S.stats.runs++;s.ran=true;s.fat=Math.round(P.fat||0);
   let h='';
   if(how==='dead'){kill(s,`was killed at ${place}`);h=`<p class="bad-t">${esc(fullName(s))} died at ${esc(place)}. Everything they carried is lost.</p>`;if(RUN.recruits.length)h+='<p>The people they found wait at the gate anyway.</p>';S.recruits.push(...RUN.recruits)}
   else{

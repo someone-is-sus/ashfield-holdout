@@ -60,12 +60,13 @@ function survCard(s){
   return `<div class="card"><div class="s-top">${faceImg(s)}<div><div class="name">${esc(fullName(s))}</div><div class="sub"><span class="pill gold">Lv ${L} ${rank(s)}</span>${s.spec?`<span class="pill blue">${SPECS[s.spec].n}</span>`:''}${S.leader===s.id?`<span class="pill ok">${LEADERS[leaderType()].n}</span>`:''}${s.ran?'<span class="pill">Went out today</span>':''}</div></div></div>
   <div class="meter hp"><span>Health</span>${bar(s.hp,mh)}<span class="v">${Math.round(s.hp)}/${mh}</span></div>
   ${s.bl>0?`<div class="meter bl"><span>Blight</span>${bar(s.bl,100,s.bl>=60?'hot':'')}<span class="v">${Math.round(s.bl)}%</span></div>`:''}
+  <div class="meter ft"><span>Tired</span>${bar(s.fat||0,100,(s.fat||0)>=FAT_GO?'hot':'')}<span class="v">${Math.round(s.fat||0)}%</span></div>
   <div class="meter xp"><span>Level</span>${bar(L>=10?1:s.xp-pv,L>=10?1:nx-pv)}<span class="v">${L>=10?'Max':`${s.xp}/${nx}`}</span></div>
   <div class="hstats"><span>${ic('strike')}Melee <b>${Math.round(meleeOf(s))}</b></span><span>${ic('shoot')}Gun <b>${Math.round(gunOf(s))}</b></span><span>${ic('shield')}Defence <b>${Math.round(totalDR(s)*100)}%</b></span><span>${ic('meds')}Health <b>${mh}</b></span></div>
   <div class="skills">${Object.keys(SKILLS).map(k=>`<div class="skill">${SKILLS[k]}${pips(s.sk[k])}</div>`).join('')}</div>
   <div class="traits">${s.traits.map(t=>`<span class="trait ${TRAITS[t].bad?'bad':''}">${TRAITS[t].n} <small>${TRAITS[t].d}</small></span>`).join('')}</div>
   <div class="gearline">${SLOTS.map(([k,,,,i])=>`<span>${ic(i)}${esc(GEAR(s.gear[k]).n)}${S.upg[s.gear[k]]?' +'+S.upg[s.gear[k]]:''}</span>`).join('')}</div>
-  <div class="row"><button class="btn sm pri" data-a="sendrun" data-g="${s.id}" ${s.ran?'disabled':''}>${ic('map')}Send on a run</button>
+  <div class="row"><button class="btn sm pri" data-a="sendrun" data-g="${s.id}" ${canGo(s)?'':'disabled'}>${ic('map')}${!s.ran&&(s.fat||0)>=FAT_GO?'Too tired, needs rest':'Send on a run'}</button>
   <button class="btn sm" data-a="gearof" data-g="${s.id}">${ic('gear')}Gear</button>
   ${s.bl>0?`<button class="btn sm grn" data-a="treat" data-g="${s.id}" ${S.res.meds<treatCost()?'disabled':''}>${ic('meds')}Treat blight (${treatCost()} meds)</button>`:''}
   ${!s.spec&&L>=3?`<button class="btn sm" data-a="spec" data-g="${s.id}">${ic('star')}Pick specialty</button>`:''}</div></div>`;
@@ -182,7 +183,7 @@ function mapSvg(r){
   return s+'</svg>';
 }
 function locCard(k){
-  const L=LOCS[k],st=S.locs[k],who=alive().filter(s=>!s.ran),sel=who.find(s=>s.id===UI.runWho)||who[0];if(sel)UI.runWho=sel.id;
+  const L=LOCS[k],st=S.locs[k],who=alive().filter(canGo),sel=who.find(s=>s.id===UI.runWho)||who[0];if(sel)UI.runWho=sel.id;
   const far=L.r==='bramwell'||L.r==='cedar',fuel=L.fuel;
   const finds=L.in.map(c=>CONT[c].n).join(', ');
   const spec=k==='clinic'&&S.chapter===1&&!S.story.notes?'Dr. Okoro\'s notes are somewhere inside.':k==='hospital'&&S.chapter===5&&!S.story.records?'Dr. Varga\'s records are in the lab safe.':k==='rail'&&S.chapter>=4&&!S.story.mother?'The mother nest has swallowed the yard.':k==='dam'&&S.chapter>=6&&!S.story.source?'The source hive is inside the dam.':'';
@@ -305,8 +306,8 @@ const ACT={
   runwho(g){UI.runWho=g;render()},
   outpost(g){claimOutpost(g);afterChanges();render()},
   quick(g){const s=alive().find(x=>x.id===UI.runWho);if(!s||s.ran)return;const L=LOCS[UI.loc];if(g==='van'){if(S.res.fuel<L.fuel)return;S.res.fuel-=L.fuel}startRun({mode:'quick',loc:UI.loc,who:s,van:g==='van'})},
-  explore(){const who=alive().filter(s=>!s.ran);if(!who.length){toast('Everyone has been out today.');return}
-    modal({t:'Who drives?',h:`<p>The van has ${Math.round(S.van.hp)}% health and you have ${S.res.fuel} fuel. Carry ${'capacity depends on the driver'}; the trunk holds 12 more.</p>`,btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:true,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})},
+  explore(){const who=alive().filter(canGo);if(!who.length){toast('Everyone is out or too tired today.');return}
+    modal({t:'Who drives?',h:`<p>The van has ${Math.round(S.van.hp)}% health and you have ${S.res.fuel} fuel. Carry ${'capacity depends on the driver'}; the trunk holds 12 more.</p>`,btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp · ${Math.round(s.fat||0)}% tired`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:true,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})},
   bag(){if(window.RUN)openBag()},
   pause(){if(window.RUN)openPause()},
 };

@@ -18,7 +18,7 @@ function stopLoop(){cancelAnimationFrame(LOOP)}
 function tick(dt,t){
   if(!RUN.paused&&$('#modal').hidden){
     RUN.time+=dt;
-    if(RUN.inVan)updateCar(dt);else if(!RUN.ending)updatePlayer(dt);
+    if(RUN.inVan)updateCar(dt);else if(!RUN.ending)updatePlayer(dt);fatTick(dt);
     RUN.flowT-=dt;if(RUN.flowT<=0){RUN.flowT=.25;buildFlow()}
     updateZ(dt);updateNests(dt);updateFx(dt);
   }
@@ -30,7 +30,7 @@ let hudT=0,lastActT='';
 function hud(dt){
   hudT-=dt;if(hudT>0)return;hudT=.08;
   const P=RUN.P,s=RUN.who;
-  $('#m-hp i').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('#m-st i').style.width=clamp(P.st,0,100)+'%';$('#m-bl i').style.width=clamp(P.bl,0,100)+'%';
+  $('#m-hp i').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('#m-st i').style.width=clamp(P.st,0,100)+'%';$('#m-bl i').style.width=clamp(P.bl,0,100)+'%';$('#m-ft i').style.width=clamp(P.fat||0,0,100)+'%';$('#m-ft').classList.toggle('hot',(P.fat||0)>=70);
   $('#h-ammo').innerHTML=RUN.inVan?`${ic('fuel')}${S.res.fuel} · ${Math.round(RUN.car.hp)}%`:`${ic('ammo')}${S.res.ammo}`;
   $('#h-bag').innerHTML=`${ic('bag')}${bagUsed()}/${RUN.cap}${RUN.mode==='explore'&&RUN.van?` · ${RUN.trunk.length}/12`:''}`;
   const a=computeAct();RUN.act=a;const B=$('#b-act');

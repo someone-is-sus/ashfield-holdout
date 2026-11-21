@@ -24,9 +24,9 @@ function navUpdate(){
 }
 setInterval(()=>{try{if(RUN&&!$('#run').hidden)navUpdate()}catch(e){}},150);
 ACT.goto=g=>{
-  const s=alive().find(x=>x.id===UI.runWho&&!x.ran)||alive().find(x=>!x.ran);if(!s||!UI.loc)return;const L=LOCS[UI.loc],van=g==='van';
+  const s=alive().find(x=>x.id===UI.runWho&&canGo(x))||alive().find(canGo);if(!s||!UI.loc)return;const L=LOCS[UI.loc],van=g==='van';
   if(van&&(S.res.fuel<1||S.van.hp<=0))return toast('The van needs fuel and repairs first.');
   startRun({mode:'explore',who:s,van,region:'valley',dest:UI.loc});
 };
-ACT.walk=()=>{const who=alive().filter(s=>!s.ran);if(!who.length){toast('Everyone has been out today.');return}
-  modal({t:'Who goes on foot?',tapOut:true,h:'<p>Walk out from the base and explore the valley and its towns on foot. Quieter than the van and no fuel, but you carry less. The van stays parked at home.</p>',btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:false,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})};
+ACT.walk=()=>{const who=alive().filter(canGo);if(!who.length){toast('Everyone is out or too tired today.');return}
+  modal({t:'Who goes on foot?',tapOut:true,h:'<p>Walk out from the base and explore the valley and its towns on foot. Quieter than the van and no fuel, but you carry less. The van stays parked at home.</p>',btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp · ${Math.round(s.fat||0)}% tired`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:false,region:'valley'}),0)}})),{t:'Cancel',cls:'ghost'}]})};

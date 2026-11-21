@@ -225,7 +225,7 @@ function endDay(){
   // new nests late game
   if(S.won&&Math.random()<.15)seedNests(pick(Object.keys(S.visited).filter(r=>REGIONS[r].type==='town')),1);
   S.day++;
-  for(const s of alive())s.ran=false;
+  for(const s of alive()){s.fat=Math.max(0,(s.fat||0)-restOf(s));s.ran=false}
   // recruits who meet you at home
   for(const r of S.recruits.splice(0)){if(alive().length<beds()){S.surv.push(r);R.push(`${fullName(r)} joined the community.`);log(`${fullName(r)} joined.`)}else R.push(`${r.first} came to the gate, but there was no free bed.`)}
   const diff=RES.map(r=>{const d=S.res[r]-res0[r];return d?`<span class="chip" style="--c:${RES_C[r]}">${ic(r)}${d>0?'+':''}${d}</span>`:''}).join('');
