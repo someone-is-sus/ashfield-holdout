@@ -161,12 +161,12 @@ function hurtNest(N,dmg){
     if(N.mother==='mother'){S.story.mother=1;RUN.nestXP+=80;addMorale(15);addInfl(100);S.horde=Math.max(0,S.horde-40);msg('The mother nest is burning!',4);log('The mother nest at the rail yard was destroyed.')}
     else if(N.mother==='source'){S.story.source=1;RUN.nestXP+=80;addMorale(20);addInfl(150);S.horde=0;msg('The source hive is burning!',4);log('The source hive at Cedar Falls Dam was destroyed.')}
     else{S.locs[N.loc].nest=Math.max(0,S.locs[N.loc].nest-1);S.horde=Math.max(0,S.horde-25);addMorale(10);addInfl(40);RUN.nestXP+=20;msg('Rot nest destroyed! Horde −25, +40 influence',3);log(`Burned a rot nest at ${LOCS[N.loc].n}.`)}
-    S.nestsBurned++;S.stats.nests++;sfx('boom');save()}
+    S.nestsBurned++;S.stats.nests++;sfx('boom');hap('heavy');save()}
 }
 function hurtP(dmg,blr,sx,sy){
   const P=RUN.P,ar=ARMOR[RUN.who.gear.armor];
   if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22);if(RUN.car.hp<=0)wreckVan();return}
-  dmg*=1-totalDR(RUN.who);P.hp-=dmg;P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
+  dmg*=1-totalDR(RUN.who);P.hp-=dmg;hap(dmg>15?'heavy':'medium');P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
   if(blr){P.bl=Math.min(100,P.bl+R(blr[0],blr[1])*(1-ar.bl))}
   part(P.x,P.y,'#c43b3b',6);sfx('hurt');
   if(sx!=null){const a=Math.atan2(P.y-sy,P.x-sx);P.x+=Math.cos(a)*6;P.y+=Math.sin(a)*6;resolveCircle(P,12,RUN.M)}
@@ -238,7 +238,7 @@ function swing(){
   const dmg=meleeDmg()*(P.st<0?.6:1),reach=g.reach;let hits=0;
   const zs=RUN.zs.slice().sort((a,b)=>hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y));
   for(const z of zs){if(hits>=3)break;const d=hyp(z.x-P.x,z.y-P.y);if(d>reach+z.r)continue;if(d>z.r+6&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.face))>1.05)continue;
-    hurtZ(z,dmg*R(.9,1.1),{front:frontHit(z,P.x,P.y)&&!g.ap,ap:g.ap,kb:240*g.kb,stun:g.stun&&ZT[z.type].heavy?1.2:.22});hits++}
+    hurtZ(z,dmg*R(.9,1.1),{front:frontHit(z,P.x,P.y)&&!g.ap,ap:g.ap,kb:240*g.kb,stun:g.stun&&ZT[z.type].heavy?1.2:.22});hits++;hap('light')}
   for(const N of RUN.nests){if(hyp(N.x-P.x,N.y-P.y)<reach+18*N.s+6){hurtNest(N,dmg);hits++}}
   if(hits){skillXP(s,'fight',1);RUN.shake=Math.max(RUN.shake,2.5);noise(P.x,P.y,150,false);sfx('hit')}
 }
@@ -380,11 +380,12 @@ function updateFx(dt){
 }
 
 /* ---- context action ---- */
+function gateAct(g){if(g.r!=='ashfield'&&!fullGame())return {t:REGIONS[g.r].n+': full game',ic:'star',f:()=>{RUN.paused='modal';paywall()}};return {t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)}}
 function computeAct(){
   const P=RUN.P,o=tgt();let best=null,bd=1e9;const cand=(d,a)=>{if(d<bd){bd=d;best=a}};
   if(RUN.inVan){
     const M=RUN.M,c=RUN.car;
-    for(const g of M.gates||[])if(hyp(c.x-g.x,c.y-g.y)<3.2*T)return {t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)};
+    for(const g of M.gates||[])if(hyp(c.x-g.x,c.y-g.y)<3.2*T)return gateAct(g);
     if(M.gate&&hyp(c.x-M.gate.x,c.y-M.gate.y)<3.5*T)return {t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')};
     if(M.home&&hyp(c.x-M.home.x,c.y-M.home.y)<3*T)return {t:'Drive home',ic:'home',f:()=>endRun('home')};
     if(Math.abs(c.spd)<40)return {t:'Get out',ic:'move',f:()=>getOut()};
@@ -396,7 +397,7 @@ function computeAct(){
   for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
   else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
-    for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,{t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)})}
+    for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
     if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
     if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
   return best;

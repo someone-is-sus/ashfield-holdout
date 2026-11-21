@@ -52,6 +52,7 @@ function render(){
 
 /* ---- crew ---- */
 function storyCard(){
+  if(storyGated())return lockedCard();
   if(S.chapter>=STORY.length)return `<div class="card story"><div class="eyebrow">Story complete</div><div class="c-t">The valley is ${S.won?'free':'almost free'}</div><p>${S.won?'Every nest is ash. Keep going as long as you like.':`Burn the last ${plural(totalNests(),'rot nest')} in the valley to free it.`}</p></div>`;
   const C=STORY[S.chapter];
   return `<div class="card story"><div class="c-h"><div><div class="eyebrow">Chapter ${S.chapter+1} of 7</div><div class="c-t">${esc(C.t)}</div></div><button class="btn sm" data-a="intro">Story</button></div>
@@ -143,7 +144,7 @@ function tabBase(){
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
   <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
   h+=`<div class="sec"><h3>Move base</h3></div><div class="card">${BASE_ORDER.map(k=>{const B=BASES[k],i=BASE_ORDER.indexOf(k),cur=BASE_ORDER.indexOf(S.base);
-    return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`}</div>`}).join('')}</div>`;
+    return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':(B.ch&&!fullGame()?`<button class="btn sm" data-a="paywall">${ic('star')}Full game</button>`:`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`)}</div>`}).join('')}</div>`;
   return h;
 }
 
@@ -203,7 +204,7 @@ function tabLog(){
   h+=S.journal.radio.length?S.journal.radio.map(i=>`<details class="j"><summary>${ic('radio')}${esc(RADIO_LOGS[i][1])}</summary><p>${esc(RADIO_LOGS[i][2])}</p></details>`).join(''):'<p class="muted">Nothing heard yet.</p>';
   h+=`<div class="eyebrow">Notes found</div>`+(S.journal.notes.length?S.journal.notes.map(i=>`<details class="j"><summary>${ic('log')}${esc(NOTES[i][0])}</summary><p>${esc(NOTES[i][1])}</p></details>`).join(''):'<p class="muted">Search containers to find notes people left behind.</p>')+'</div>';
   h+=`<div class="sec"><h3>Community log</h3><span>${S.stats.kills} kills · ${S.stats.nests} nests · ${S.stats.runs} runs</span></div><div class="card"><ul class="log">${S.log.slice(0,60).map(l=>`<li><b>Day ${l.d}</b><span>${esc(l.t)}</span></li>`).join('')}</ul></div>`;
-  h+=`<button class="btn ghost" style="color:#fff4dc" data-a="howto">How to play</button><button class="btn red" data-a="quit">Back to title</button>`;
+  h+=`<button class="btn ghost" style="color:#fff4dc" data-a="howto">How to play</button><button class="btn" data-a="credits">Credits and support</button>${fullGame()?'':`<button class="btn" data-a="paywall">${ic('star')}Full game · ${esc(IAP.price)}</button><button class="btn sm" data-a="restore">Restore purchase</button>`}<button class="btn red" data-a="quit">Back to title</button>`;
   return h;
 }
 
@@ -268,7 +269,7 @@ function doEndDay(){
   save();render();
 }
 function afterChanges(){
-  for(const m of storyTick())modal({t:m.t,h:m.h,cut:m.cut});
+  for(const m of storyTick()){if(m.paywall){paywall();continue}modal({t:m.t,h:m.h,cut:m.cut})}
   for(const id of S.pendingSpec.slice()){const s=alive().find(x=>x.id===id);if(!s){S.pendingSpec=S.pendingSpec.filter(x=>x!==id);continue}specModal(s);break}
   if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame();UI.tab='crew';intro()}}]});
 }

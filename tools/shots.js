@@ -15,7 +15,7 @@ const only = process.argv[2] ? process.argv[2].split(',') : Object.keys(sizes);
     const modalOpen = () => p.evaluate(() => !document.querySelector('#modal').hidden);
     await shot('title');
     await click('[data-a=howto]'); await shot('howto'); await click('#m-btns button');
-    await click('[data-a=newgame]');
+    await click('[data-a=newgame]'); await p.evaluate(() => { if (CUT.on) cutEnd() }); await p.waitForTimeout(300);
     for (let i = 0; i < 6 && await modalOpen(); i++) { await shot('modal' + i); await click('#m-btns button'); }
     for (const t of ['home', 'crew', 'gear', 'base', 'map', 'log']) { await click(`[data-a=tab][data-g=${t}]`); await shot('tab_' + t); }
     await click('[data-a=tab][data-g=crew]'); await click('[data-a=sendrun]'); await shot('sendrun'); await click('[data-a=explore]'); await shot('drive');

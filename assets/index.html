@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Ashfield Holdout</title>
 <meta name="theme-color" content="#2b2340">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +26,8 @@
 :root[data-theme="dark"]{--paper:#fffaf1}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}img,canvas{-webkit-user-drag:none}
 body{background:var(--sky-1);color:var(--ink);font-family:var(--f-b);font-size:15px;line-height:1.38;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,h3,h4,p{margin:0}
@@ -239,6 +240,8 @@ details.j p{margin-top:6px;font-style:italic}
 #cut .cut-cap{position:absolute;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);width:min(760px,calc(100% - 40px));min-height:3.2em;background:rgba(255,246,230,.94);border:2.5px solid var(--ink);border-radius:16px;padding:10px 16px;font-family:var(--f-d);font-weight:600;font-size:clamp(15px,2.4vw,20px);line-height:1.3;box-shadow:0 4px 0 var(--ink);text-align:center}
 #cut .cut-skip{position:absolute;top:calc(10px + var(--st));right:var(--gr);appearance:none;border:2px solid rgba(255,246,230,.7);background:rgba(20,12,24,.5);color:#fff6e6;border-radius:18px;padding:5px 14px;font:600 14px var(--f-d)}
 #cut .cut-dots{position:absolute;top:calc(18px + var(--st));left:50%;transform:translateX(-50%);display:flex;gap:6px}#cut .cut-dots i{width:22px;height:5px;border-radius:3px;background:rgba(255,246,230,.3)}#cut .cut-dots i.on{background:rgba(255,246,230,.8)}#cut .cut-dots i.cur{background:#ffbe5c}
+.pw{display:grid;gap:10px}.pw-lead{font-size:16px;font-weight:700}.pw-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}.pw-list li{display:flex;gap:9px;align-items:center;font-weight:700;background:var(--cream-2);border-radius:12px;padding:7px 10px}.pw-list svg{width:20px;height:20px;flex:none;color:var(--orange)}.pw-note{font-size:13px}
+.pwcard{background:linear-gradient(180deg,#fff2c4,#ffe1a8)}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
@@ -329,6 +332,38 @@ details.j p{margin-top:6px;font-style:italic}
 <div id="loading" hidden><div><span id="ld-k">Heading out</span><b id="ld-t"></b></div></div>
 <div id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title"><h2 id="m-title"></h2><div id="m-body"></div><div id="m-btns"></div></div></div>
 <script>
+/* ================= platform layer: storage, haptics, app info ================= */
+// Saves live in native device storage (Capacitor Preferences) inside the app. localStorage is only a fast
+// synchronous copy for the game code: every write goes to both, and at start-up the native copy wins, so a save survives
+// the WebView's storage being cleared, app updates, and moving from the old build (its localStorage save is copied over once).
+const APP_VERSION='1.1';
+const APP_INFO={developer:'',support:'',site:''}; // fill in the public developer name, support email and site before release
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const PLATFORM=NATIVE?Capacitor.getPlatform():'web';
+const NPrefs=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.Preferences:null;
+const KV={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}if(NPrefs)NPrefs.set({key:k,value:v}).catch(()=>{})},
+  del(k){try{localStorage.removeItem(k)}catch(e){}if(NPrefs)NPrefs.remove({key:k}).catch(()=>{})},
+  // pull the native copies into the fast copy; returns the keys that changed
+  async sync(keys){const changed=[];if(!NPrefs)return changed;
+    for(const k of keys){try{const r=await NPrefs.get({key:k}),nv=r&&r.value,lv=KV.get(k);
+      if(nv!=null&&nv!==lv){try{localStorage.setItem(k,nv)}catch(e){}changed.push(k)}
+      else if(nv==null&&lv!=null)await NPrefs.set({key:k,value:lv})}catch(e){}}
+    return changed}
+};
+/* haptics: a short buzz on hits; native haptics in the app, vibration in a browser that allows it */
+const NHap=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.Haptics:null;let hapT=0;
+function hap(k){if(typeof PREFS!=='undefined'&&PREFS.haptics===false)return;const now=performance.now();if(k==='light'&&now-hapT<70)return;hapT=now;
+  try{if(NHap)NHap.impact({style:k==='heavy'?'HEAVY':k==='medium'?'MEDIUM':'LIGHT'});else if(navigator.vibrate)navigator.vibrate(k==='heavy'?40:k==='medium'?22:10)}catch(e){}}
+/* no browser behaviour: long-press menus, pinch zoom, double-tap zoom, text selection, scroll bounce */
+document.addEventListener('contextmenu',e=>e.preventDefault());
+for(const ev of ['gesturestart','gesturechange','gestureend'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('selectstart',e=>e.preventDefault());
+document.addEventListener('dragstart',e=>e.preventDefault());
+/* a crash shows a calm message instead of a blank page */
+window.addEventListener('error',e=>{try{if(typeof toast==='function')toast('Something went wrong. Your progress is saved.')}catch(x){}});
 'use strict';
 /* ================= utilities ================= */
 const $=s=>document.querySelector(s);
@@ -631,9 +666,9 @@ const HOWTO=`<p><b>At the base.</b> Each survivor can make one run a day. Pick a
 /* ================= state, survivors and community rules ================= */
 const SAVE_KEY='ashfield-scratch-v1',PREF_KEY='ashfield-scratch-prefs';
 let S=null;
-let PREFS={sound:true,quality:'full'};
-try{Object.assign(PREFS,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){}
-function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS))}catch(e){}}
+let PREFS={sound:true,quality:'full',haptics:true};
+function loadPrefs(){try{Object.assign(PREFS,JSON.parse(KV.get(PREF_KEY)||'{}'))}catch(e){}}loadPrefs();
+function savePrefs(){KV.set(PREF_KEY,JSON.stringify(PREFS))}
 
 function genSurvivor(o={}){
   const t1=pick(GOOD);let t2;
@@ -703,8 +738,8 @@ function seedNests(r,n){
   const ks=shuffle(regionLocs(r).filter(k=>!S.locs[k].outpost&&k!=='grain'));
   for(let i=0;i<Math.min(n,ks.length);i++)S.locs[ks[i]].nest++;
 }
-function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){return null}}
+function save(){if(!S)return;KV.set(SAVE_KEY,JSON.stringify(S))}
+function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){return null}}
 function migrate(d){
   if(!d||!d.surv)return null;
   const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0}};
@@ -777,7 +812,7 @@ function radioCall(i){
   if(i===3){save();knockModal(genSurvivor({lv:RI(1,3)}),'A survivor answers your call on the radio.');return}
   save();render();
 }
-function moveBase(k){const B=BASES[k];if(S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
+function moveBase(k){const B=BASES[k];if((B.ch&&!fullGame())||S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
 function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outposts().length>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
 function setLeader(s){if(lvl(s)<7)return;S.leader=s.id;log(`${fullName(s)} now leads the community as ${LEADERS[leaderType()].n}.`);save()}
 function chooseSpec(s,k){s.spec=k;S.pendingSpec=S.pendingSpec.filter(i=>i!==s.id);log(`${fullName(s)} became the community's ${SPECS[k].n.toLowerCase()}.`);save()}
@@ -890,10 +925,11 @@ function hordeAttack(){
 function chapterDone(){const C=STORY[S.chapter];return C&&C.goals.every(g=>{try{return g[1]()}catch(e){return false}})}
 function storyTick(){
   const out=[];
-  while(S.chapter<STORY.length&&chapterDone()){
+  while(S.chapter<STORY.length&&!storyGated()&&chapterDone()){
     const C=STORY[S.chapter];addInfl(C.reward);addMorale(10);log(`Chapter ${S.chapter+1} complete: ${C.t}.`);
     out.push({cut:'out'+S.chapter,t:`Chapter ${S.chapter+1} complete`,h:C.outro+`<p class="muted">+${C.reward} influence, +10 morale.</p>`});
     S.chapter++;
+    if(storyGated()){out.push({paywall:1});break}
     if(S.chapter<STORY.length){startChapter(S.chapter);const N=STORY[S.chapter];out.push({cut:'in'+S.chapter,t:`Chapter ${S.chapter+1}: ${N.t}`,h:N.intro})}
   }
   if(S.chapter>=STORY.length&&!S.won&&totalNests()===0){S.won=true;out.push({t:'The valley is free',h:'<p>Every rot nest in the valley is ash. You did it.</p><p class="muted">You can keep playing. New nests may take root over time.</p>',win:true})}
@@ -958,6 +994,7 @@ function render(){
 
 /* ---- crew ---- */
 function storyCard(){
+  if(storyGated())return lockedCard();
   if(S.chapter>=STORY.length)return `<div class="card story"><div class="eyebrow">Story complete</div><div class="c-t">The valley is ${S.won?'free':'almost free'}</div><p>${S.won?'Every nest is ash. Keep going as long as you like.':`Burn the last ${plural(totalNests(),'rot nest')} in the valley to free it.`}</p></div>`;
   const C=STORY[S.chapter];
   return `<div class="card story"><div class="c-h"><div><div class="eyebrow">Chapter ${S.chapter+1} of 7</div><div class="c-t">${esc(C.t)}</div></div><button class="btn sm" data-a="intro">Story</button></div>
@@ -1049,7 +1086,7 @@ function tabBase(){
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
   <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
   h+=`<div class="sec"><h3>Move base</h3></div><div class="card">${BASE_ORDER.map(k=>{const B=BASES[k],i=BASE_ORDER.indexOf(k),cur=BASE_ORDER.indexOf(S.base);
-    return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`}</div>`}).join('')}</div>`;
+    return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':(B.ch&&!fullGame()?`<button class="btn sm" data-a="paywall">${ic('star')}Full game</button>`:`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`)}</div>`}).join('')}</div>`;
   return h;
 }
 
@@ -1109,7 +1146,7 @@ function tabLog(){
   h+=S.journal.radio.length?S.journal.radio.map(i=>`<details class="j"><summary>${ic('radio')}${esc(RADIO_LOGS[i][1])}</summary><p>${esc(RADIO_LOGS[i][2])}</p></details>`).join(''):'<p class="muted">Nothing heard yet.</p>';
   h+=`<div class="eyebrow">Notes found</div>`+(S.journal.notes.length?S.journal.notes.map(i=>`<details class="j"><summary>${ic('log')}${esc(NOTES[i][0])}</summary><p>${esc(NOTES[i][1])}</p></details>`).join(''):'<p class="muted">Search containers to find notes people left behind.</p>')+'</div>';
   h+=`<div class="sec"><h3>Community log</h3><span>${S.stats.kills} kills · ${S.stats.nests} nests · ${S.stats.runs} runs</span></div><div class="card"><ul class="log">${S.log.slice(0,60).map(l=>`<li><b>Day ${l.d}</b><span>${esc(l.t)}</span></li>`).join('')}</ul></div>`;
-  h+=`<button class="btn ghost" style="color:#fff4dc" data-a="howto">How to play</button><button class="btn red" data-a="quit">Back to title</button>`;
+  h+=`<button class="btn ghost" style="color:#fff4dc" data-a="howto">How to play</button><button class="btn" data-a="credits">Credits and support</button>${fullGame()?'':`<button class="btn" data-a="paywall">${ic('star')}Full game · ${esc(IAP.price)}</button><button class="btn sm" data-a="restore">Restore purchase</button>`}<button class="btn red" data-a="quit">Back to title</button>`;
   return h;
 }
 
@@ -1174,7 +1211,7 @@ function doEndDay(){
   save();render();
 }
 function afterChanges(){
-  for(const m of storyTick())modal({t:m.t,h:m.h,cut:m.cut});
+  for(const m of storyTick()){if(m.paywall){paywall();continue}modal({t:m.t,h:m.h,cut:m.cut})}
   for(const id of S.pendingSpec.slice()){const s=alive().find(x=>x.id===id);if(!s){S.pendingSpec=S.pendingSpec.filter(x=>x!==id);continue}specModal(s);break}
   if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame();UI.tab='crew';intro()}}]});
 }
@@ -1845,12 +1882,12 @@ function hurtNest(N,dmg){
     if(N.mother==='mother'){S.story.mother=1;RUN.nestXP+=80;addMorale(15);addInfl(100);S.horde=Math.max(0,S.horde-40);msg('The mother nest is burning!',4);log('The mother nest at the rail yard was destroyed.')}
     else if(N.mother==='source'){S.story.source=1;RUN.nestXP+=80;addMorale(20);addInfl(150);S.horde=0;msg('The source hive is burning!',4);log('The source hive at Cedar Falls Dam was destroyed.')}
     else{S.locs[N.loc].nest=Math.max(0,S.locs[N.loc].nest-1);S.horde=Math.max(0,S.horde-25);addMorale(10);addInfl(40);RUN.nestXP+=20;msg('Rot nest destroyed! Horde −25, +40 influence',3);log(`Burned a rot nest at ${LOCS[N.loc].n}.`)}
-    S.nestsBurned++;S.stats.nests++;sfx('boom');save()}
+    S.nestsBurned++;S.stats.nests++;sfx('boom');hap('heavy');save()}
 }
 function hurtP(dmg,blr,sx,sy){
   const P=RUN.P,ar=ARMOR[RUN.who.gear.armor];
   if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22);if(RUN.car.hp<=0)wreckVan();return}
-  dmg*=1-totalDR(RUN.who);P.hp-=dmg;P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
+  dmg*=1-totalDR(RUN.who);P.hp-=dmg;hap(dmg>15?'heavy':'medium');P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
   if(blr){P.bl=Math.min(100,P.bl+R(blr[0],blr[1])*(1-ar.bl))}
   part(P.x,P.y,'#c43b3b',6);sfx('hurt');
   if(sx!=null){const a=Math.atan2(P.y-sy,P.x-sx);P.x+=Math.cos(a)*6;P.y+=Math.sin(a)*6;resolveCircle(P,12,RUN.M)}
@@ -1922,7 +1959,7 @@ function swing(){
   const dmg=meleeDmg()*(P.st<0?.6:1),reach=g.reach;let hits=0;
   const zs=RUN.zs.slice().sort((a,b)=>hyp(a.x-P.x,a.y-P.y)-hyp(b.x-P.x,b.y-P.y));
   for(const z of zs){if(hits>=3)break;const d=hyp(z.x-P.x,z.y-P.y);if(d>reach+z.r)continue;if(d>z.r+6&&Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.face))>1.05)continue;
-    hurtZ(z,dmg*R(.9,1.1),{front:frontHit(z,P.x,P.y)&&!g.ap,ap:g.ap,kb:240*g.kb,stun:g.stun&&ZT[z.type].heavy?1.2:.22});hits++}
+    hurtZ(z,dmg*R(.9,1.1),{front:frontHit(z,P.x,P.y)&&!g.ap,ap:g.ap,kb:240*g.kb,stun:g.stun&&ZT[z.type].heavy?1.2:.22});hits++;hap('light')}
   for(const N of RUN.nests){if(hyp(N.x-P.x,N.y-P.y)<reach+18*N.s+6){hurtNest(N,dmg);hits++}}
   if(hits){skillXP(s,'fight',1);RUN.shake=Math.max(RUN.shake,2.5);noise(P.x,P.y,150,false);sfx('hit')}
 }
@@ -2064,11 +2101,12 @@ function updateFx(dt){
 }
 
 /* ---- context action ---- */
+function gateAct(g){if(g.r!=='ashfield'&&!fullGame())return {t:REGIONS[g.r].n+': full game',ic:'star',f:()=>{RUN.paused='modal';paywall()}};return {t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)}}
 function computeAct(){
   const P=RUN.P,o=tgt();let best=null,bd=1e9;const cand=(d,a)=>{if(d<bd){bd=d;best=a}};
   if(RUN.inVan){
     const M=RUN.M,c=RUN.car;
-    for(const g of M.gates||[])if(hyp(c.x-g.x,c.y-g.y)<3.2*T)return {t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)};
+    for(const g of M.gates||[])if(hyp(c.x-g.x,c.y-g.y)<3.2*T)return gateAct(g);
     if(M.gate&&hyp(c.x-M.gate.x,c.y-M.gate.y)<3.5*T)return {t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')};
     if(M.home&&hyp(c.x-M.home.x,c.y-M.home.y)<3*T)return {t:'Drive home',ic:'home',f:()=>endRun('home')};
     if(Math.abs(c.spd)<40)return {t:'Get out',ic:'move',f:()=>getOut()};
@@ -2080,7 +2118,7 @@ function computeAct(){
   for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
   else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
-    for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,{t:'Enter '+REGIONS[g.r].n,ic:'map',f:()=>goArea(g.r)})}
+    for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
     if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
     if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
   return best;
@@ -2744,6 +2782,7 @@ function plotLayout(){
 }
 function tabHome(){
   const C=STORY[S.chapter];
+  if(storyGated())return lockedCard()+`<div class="yard" style="position:relative;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 5px 0 rgba(58,42,34,.9);background:#9fd870;touch-action:manipulation"><canvas id="ycv" style="display:block;width:100%" aria-label="Your base. Tap a survivor or a building."></canvas></div>`;
   return `<div class="card story" style="padding:10px 13px"><div class="c-h"><div><div class="eyebrow">Chapter ${Math.min(7,S.chapter+1)} of 7${C?' · '+esc(C.t)+` · ${goalsDone(C)}/${C.goals.length} goals`:''}</div><b>${C?esc(C.goals.find(g=>{try{return !g[1]()}catch(e){return true}})?.[0]||'All goals done. End the day to continue.'):'The story is complete.'}</b></div><button class="btn sm" data-a="tab" data-g="crew">Goals</button></div></div>
   <div class="yard" style="position:relative;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 5px 0 rgba(58,42,34,.9);background:#9fd870;touch-action:manipulation"><canvas id="ycv" style="display:block;width:100%;aspect-ratio:${YW}/${YH}" aria-label="Your base. Tap a survivor or a building."></canvas></div>
   <p style="color:#fff8ea;font-weight:800;text-shadow:0 1px 0 #3a2a22;text-align:center">Tap a survivor, a building, or an empty plot.</p>
@@ -3036,6 +3075,61 @@ function cutFrame(dt){
   if(CUT.t>=sh0.d+Math.max(0,sh0.cap.length/42-sh0.d+1.6)){CUT.i++;CUT.t=0;CUT.typed=0;if(CUT.i>=CUT.shots.length)cutEnd()}
 }
 addEventListener('resize',()=>{if(CUT.on)cutSize()});
+/* ================= the full game: one-time purchase, Chapter 1 paywall, restore ================= */
+// Chapter 1 is free. Finishing it plays its closing scene and then offers "Full game" (one non-consumable product,
+// id full_game, on Google Play and the App Store). Players who decline keep their base, the valley and the town of Ashfield,
+// but chapters 2 to 7, Bramwell, Cedar Falls and the bigger bases stay locked until they buy or restore.
+const IAP={id:'full_game',price:'$6.99',ready:false,busy:false,store:null};
+const FULL_KEY='ashfield-full';
+function fullGame(){return KV.get(FULL_KEY)==='1'}
+function storyGated(){return S&&S.chapter>=1&&!fullGame()}
+function unlockFull(how){if(fullGame())return;KV.set(FULL_KEY,'1');log('Unlocked the full game.');save();
+  toast('The full game is unlocked. Thank you!');hap('heavy');
+  // carry on with the story right away: chapter 2 begins
+  if(S&&S.chapter>=1&&S.chapter<STORY.length&&!$('#base').hidden){startChapter(S.chapter);const N=STORY[S.chapter];setTimeout(()=>modal({cut:'in'+S.chapter,t:`Chapter ${S.chapter+1}: ${N.t}`,h:N.intro}),how==='restore'?400:200)}
+  if(typeof render==='function')render()}
+function iapInit(){
+  const C=window.CdvPurchase;if(!C||!NATIVE)return;const {store,ProductType,Platform}=C;IAP.store=store;
+  const plat=PLATFORM==='ios'?Platform.APPLE_APPSTORE:Platform.GOOGLE_PLAY;
+  store.register([{id:IAP.id,type:ProductType.NON_CONSUMABLE,platform:plat}]);
+  store.when().productUpdated(p=>{if(p.id===IAP.id){const o=p.pricing;if(o&&o.price)IAP.price=o.price;if(p.owned)unlockFull('restore')}})
+    .approved(t=>t.finish()).finished(t=>{if(t.products&&t.products.some(x=>x.id===IAP.id))unlockFull('buy');IAP.busy=false;closeModalNow()});
+  store.error(e=>{IAP.busy=false;if(e&&e.code!==C.ErrorCode.PAYMENT_CANCELLED)toast('The store could not finish that. Please try again.')});
+  store.initialize([plat]).then(()=>{IAP.ready=true;if(store.owned(IAP.id))unlockFull('restore')}).catch(()=>{});
+}
+document.addEventListener('deviceready',iapInit,false);
+function iapBuy(){
+  if(fullGame())return;
+  if(!NATIVE){// browser and test builds: no store, so a test unlock
+    modal({t:'Test build',h:'<p>There is no app store here, so this unlocks the full game for testing.</p>',btns:[{t:'Unlock for testing',cls:'pri',fn:()=>{setTimeout(()=>unlockFull('buy'),0)}},{t:'Cancel',cls:'ghost'}]});return}
+  const st=IAP.store;if(!st||!IAP.ready){toast('The store is not ready yet. Check your connection and try again.');return}
+  const p=st.get(IAP.id),o=p&&p.getOffer();if(!o){toast('The full game is not available in the store yet.');return}
+  IAP.busy=true;st.order(o).then(r=>{if(r&&r.isError)IAP.busy=false})}
+function iapRestore(){
+  if(fullGame()){toast('The full game is already unlocked.');return}
+  if(!NATIVE){toast('Nothing to restore in this test build.');return}
+  const st=IAP.store;if(!st){toast('The store is not ready yet.');return}
+  toast('Checking your purchases…');st.restorePurchases().then(()=>{setTimeout(()=>{if(st.owned(IAP.id))unlockFull('restore');else toast('No purchase found for this account.')},1200)})}
+function paywall(after){
+  if(fullGame())return;
+  modal({t:'Keep going: the full game',tapOut:false,h:`<div class="pw"><p class="pw-lead">Dr. Okoro is waiting on the radio. The rest of her story is in the full game.</p>
+    <ul class="pw-list"><li>${ic('flag')}<span><b>6 more chapters</b> of the story, to the source of the rot</span></li><li>${ic('map')}<span><b>Bramwell and Cedar Falls</b>, two bigger, deadlier towns</span></li><li>${ic('base')}<span><b>The grain warehouse and Pine Ridge Motel</b>, bases with up to 8 plots</span></li><li>${ic('star')}<span>About <b>18 more hours</b> of play</span></li></ul>
+    <p class="muted pw-note">One purchase, no ads, no subscriptions. Your community and progress carry on.</p></div>`,
+    btns:[{t:`Unlock the full game · ${IAP.price}`,cls:'pri',fn:()=>{setTimeout(iapBuy,0)}},{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}},{t:'Not now: keep playing Ashfield',cls:'ghost',fn:()=>{toast('Your base, the valley and Ashfield stay open.')}}]});
+}
+function lockedCard(){return `<div class="card lead pwcard"><div class="eyebrow">Chapter 2 of 7 · The voice on the radio</div><div class="c-t">The story continues in the full game</div>
+  <p>Chapter 1 is done. Your base, the valley and Ashfield stay open, so keep scavenging and building. Bramwell, Cedar Falls and chapters 2 to 7 unlock with the full game.</p>
+  <div class="row"><button class="btn pri" data-a="paywall">${ic('star')}Unlock · ${esc(IAP.price)}</button><button class="btn sm" data-a="restore">Restore purchase</button></div></div>`}
+ACT.paywall=()=>paywall();
+ACT.restore=()=>iapRestore();
+function creditsModal(){
+  const sup=APP_INFO.support?`<a href="mailto:${esc(APP_INFO.support)}">${esc(APP_INFO.support)}</a>`:'<i>coming soon</i>';
+  modal({t:'Credits and support',tapOut:true,h:`<p><b>Ashfield Holdout</b> · version ${APP_VERSION}${fullGame()?' · full game':''}</p>
+  ${APP_INFO.developer?`<p>Made by ${esc(APP_INFO.developer)}.</p>`:""}<p>Support: ${sup}${APP_INFO.site?` · <a href="${esc(APP_INFO.site)}">${esc(APP_INFO.site)}</a>`:''}</p>
+  <p class="muted">No ads, no tracking. Your saves stay on this device.</p>
+  <p class="muted" style="font-size:12.5px">Built with three.js (MIT licence). Fonts: Fredoka and Nunito (SIL Open Font License).</p>`,
+  btns:[{t:'Close',cls:'pri'},...(fullGame()?[]:[{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}])]})}
+ACT.credits=()=>creditsModal();
 /* ================= 3D renderer (three.js) =================
    World x → three x, world y → three z, up is three y. Units are the same pixels the 2D game uses.
    The 3D scene holds the world and the characters; effects, labels and the minimap are drawn on the 2D canvas on top. */
@@ -3554,7 +3648,7 @@ function itemRow(it,btns,cur){
 function openPause(){
   if(!RUN||RUN.done)return;RUN.in.atk=RUN.in.shoot=false;RUN.paused='modal';
   modal({t:'Paused',tapOut:true,h:`<p>${esc(fullName(RUN.who))} at ${esc(RUN.mode==='quick'?LOCS[RUN.loc].n:REGIONS[RUN.region].n)}. ${TODS[RUN.tod].n}${RUN.rain?', raining':''}. Threat: ${TIERN[RUN.tier]}.</p><p class="muted">${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')} so far.</p>`,
-    btns:[{t:'Resume',cls:'pri'},{t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(openPause,0)}},
+    btns:[{t:'Resume',cls:'pri'},{t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(openPause,0)}},{t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(openPause,0)}},
       {t:`View: ${gfx3()?'3D':'2D'}`,fn:()=>{PREFS.gfx=gfx3()?'2d':'3d';G3FAIL=false;savePrefs();resize();rendererInit();setTimeout(openPause,0)}},
       {t:`Graphics: ${PREFS.quality}`,fn:()=>{PREFS.quality=PREFS.quality==='full'?'light':'full';savePrefs();slowT=-30;resize();rendererInit();setTimeout(openPause,0)}},
       {t:'How to play',fn:()=>{setTimeout(()=>{RUN.paused='modal';modal({t:'How to play',h:HOWTO})},0)}},
@@ -3570,6 +3664,8 @@ function titleRefresh(){
 }
 joyIdle();
 titleRefresh();
+// native storage is the real copy: pull it in, and redraw the title if it differed (an older build's save is copied over)
+KV.sync([SAVE_KEY,PREF_KEY,FULL_KEY]).then(ch=>{if(ch.includes(PREF_KEY))loadPrefs();if(ch.length&&!$('#title').hidden)titleRefresh()});
 /* ================= backpack: drag and drop, tap outside to close ================= */
 // Drag any tile onto another section: Equipped (wear it), Backpack (take it, or swap onto a bag item when full),
 // Van trunk (stow it) or On the ground (drop it). Touch: hold briefly, then drag, so the sheet still scrolls.

@@ -2,9 +2,9 @@
 /* ================= state, survivors and community rules ================= */
 const SAVE_KEY='ashfield-scratch-v1',PREF_KEY='ashfield-scratch-prefs';
 let S=null;
-let PREFS={sound:true,quality:'full'};
-try{Object.assign(PREFS,JSON.parse(localStorage.getItem(PREF_KEY)||'{}'))}catch(e){}
-function savePrefs(){try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS))}catch(e){}}
+let PREFS={sound:true,quality:'full',haptics:true};
+function loadPrefs(){try{Object.assign(PREFS,JSON.parse(KV.get(PREF_KEY)||'{}'))}catch(e){}}loadPrefs();
+function savePrefs(){KV.set(PREF_KEY,JSON.stringify(PREFS))}
 
 function genSurvivor(o={}){
   const t1=pick(GOOD);let t2;
@@ -74,8 +74,8 @@ function seedNests(r,n){
   const ks=shuffle(regionLocs(r).filter(k=>!S.locs[k].outpost&&k!=='grain'));
   for(let i=0;i<Math.min(n,ks.length);i++)S.locs[ks[i]].nest++;
 }
-function save(){if(!S)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const t=localStorage.getItem(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){return null}}
+function save(){if(!S)return;KV.set(SAVE_KEY,JSON.stringify(S))}
+function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){return null}}
 function migrate(d){
   if(!d||!d.surv)return null;
   const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0}};
@@ -148,7 +148,7 @@ function radioCall(i){
   if(i===3){save();knockModal(genSurvivor({lv:RI(1,3)}),'A survivor answers your call on the radio.');return}
   save();render();
 }
-function moveBase(k){const B=BASES[k];if(S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
+function moveBase(k){const B=BASES[k];if((B.ch&&!fullGame())||S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
 function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outposts().length>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
 function setLeader(s){if(lvl(s)<7)return;S.leader=s.id;log(`${fullName(s)} now leads the community as ${LEADERS[leaderType()].n}.`);save()}
 function chooseSpec(s,k){s.spec=k;S.pendingSpec=S.pendingSpec.filter(i=>i!==s.id);log(`${fullName(s)} became the community's ${SPECS[k].n.toLowerCase()}.`);save()}
@@ -261,10 +261,11 @@ function hordeAttack(){
 function chapterDone(){const C=STORY[S.chapter];return C&&C.goals.every(g=>{try{return g[1]()}catch(e){return false}})}
 function storyTick(){
   const out=[];
-  while(S.chapter<STORY.length&&chapterDone()){
+  while(S.chapter<STORY.length&&!storyGated()&&chapterDone()){
     const C=STORY[S.chapter];addInfl(C.reward);addMorale(10);log(`Chapter ${S.chapter+1} complete: ${C.t}.`);
     out.push({cut:'out'+S.chapter,t:`Chapter ${S.chapter+1} complete`,h:C.outro+`<p class="muted">+${C.reward} influence, +10 morale.</p>`});
     S.chapter++;
+    if(storyGated()){out.push({paywall:1});break}
     if(S.chapter<STORY.length){startChapter(S.chapter);const N=STORY[S.chapter];out.push({cut:'in'+S.chapter,t:`Chapter ${S.chapter+1}: ${N.t}`,h:N.intro})}
   }
   if(S.chapter>=STORY.length&&!S.won&&totalNests()===0){S.won=true;out.push({t:'The valley is free',h:'<p>Every rot nest in the valley is ash. You did it.</p><p class="muted">You can keep playing. New nests may take root over time.</p>',win:true})}
