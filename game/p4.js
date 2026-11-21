@@ -60,6 +60,7 @@ function survCard(s){
   <div class="meter hp"><span>Health</span>${bar(s.hp,mh)}<span class="v">${Math.round(s.hp)}/${mh}</span></div>
   ${s.bl>0?`<div class="meter bl"><span>Blight</span>${bar(s.bl,100,s.bl>=60?'hot':'')}<span class="v">${Math.round(s.bl)}%</span></div>`:''}
   <div class="meter xp"><span>Level</span>${bar(L>=10?1:s.xp-pv,L>=10?1:nx-pv)}<span class="v">${L>=10?'Max':`${s.xp}/${nx}`}</span></div>
+  <div class="hstats"><span>${ic('strike')}Melee <b>${Math.round(meleeOf(s))}</b></span><span>${ic('shoot')}Gun <b>${Math.round(gunOf(s))}</b></span><span>${ic('shield')}Defence <b>${Math.round(totalDR(s)*100)}%</b></span><span>${ic('meds')}Health <b>${mh}</b></span></div>
   <div class="skills">${Object.keys(SKILLS).map(k=>`<div class="skill">${SKILLS[k]}${pips(s.sk[k])}</div>`).join('')}</div>
   <div class="traits">${s.traits.map(t=>`<span class="trait ${TRAITS[t].bad?'bad':''}">${TRAITS[t].n} <small>${TRAITS[t].d}</small></span>`).join('')}</div>
   <div class="gearline">${SLOTS.map(([k,,,,i])=>`<span>${ic(i)}${esc(GEAR(s.gear[k]).n)}${S.upg[s.gear[k]]?' +'+S.upg[s.gear[k]]:''}</span>`).join('')}</div>
@@ -92,8 +93,6 @@ function statRows(k){
 }
 function gearScore(k){const g=GEAR(k),sl=slotOf(k);return sl==='melee'?g.dmg/g.cd*upgMul(k):sl==='gun'?g.dmg*(g.pel||1)/g.cd*upgMul(k)+g.range*.05:sl==='armor'?g.dr+g.bl*.5-(1-g.spd):g.cap-(1-g.spd)*20}
 function cmp(k,cur){const a=gearScore(k),b=gearScore(cur);return a>b+1e-6?'<span class="up">▲</span>':a<b-1e-6?'<span class="down">▼</span>':''}
-function meleeOf(s,k){const g=MELEE[k];return (16+4*s.sk.fight+1.5*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.35:1)*(leaderType()==='fight'?1.1:1)}
-function gunOf(s,k){const g=GUNS[k];return (28+6*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.35:1)}
 function accOf(s,k){return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+GUNS[k].acc)}
 /* stat chips with ▲/▼ against what the survivor wears now */
 function gearStats(s,k){const g=GEAR(k),sl=slotOf(k),pc=v=>Math.round(v*100)+'%';

@@ -82,7 +82,7 @@ const TRAITS={
 };
 const GOOD=Object.keys(TRAITS).filter(k=>!TRAITS[k].bad),BAD=Object.keys(TRAITS).filter(k=>TRAITS[k].bad);
 const SKILLS={fight:'Fighting',shoot:'Shooting',scav:'Scavenging'};
-const LVXP=[0,15,40,80,130,190,260,340,430,530];
+const LVXP=[0,20,55,110,190,300,440,620,850,1150];
 const RANKS=['Recruit','Recruit','Citizen','Citizen','Veteran','Veteran','Hero','Hero','Legend','Legend'];
 const SPECS={
   medic:{n:'Medic',ic:'meds',d:'Heals everyone +6 a day. Treating blight costs 1 meds. Needed for a level 2 infirmary.'},
@@ -178,30 +178,30 @@ const CONT={
 
 const MELEE={
   pipe:{n:'Lead pipe',dmg:1,cd:.42,st:14,kb:1,reach:56,d:'Reliable and light.'},
-  bat:{n:'Baseball bat',dmg:1.1,cd:.46,st:13,kb:1.5,reach:60,rar:5,d:'Knocks the dead back further.'},
-  crowbar:{n:'Crowbar',dmg:1.15,cd:.4,st:12,kb:1.1,reach:56,rar:5,pry:.75,d:'Pries containers open 25% faster.'},
-  machete:{n:'Machete',dmg:1.3,cd:.34,st:11,kb:.6,reach:54,rar:4,d:'Fast, cheap swings.'},
-  axe:{n:'Fire axe',dmg:1.75,cd:.6,st:19,kb:1.4,reach:60,rar:3,ap:1,d:'Heavy hits that cut through armor. Armor-piercing.'},
-  sledge:{n:'Sledgehammer',dmg:2.3,cd:.86,st:27,kb:2.6,reach:66,rar:2,ap:1,stun:1,d:'Huge knockback, flattens brutes. Armor-piercing.'},
+  bat:{n:'Baseball bat',dmg:1.2,cd:.46,st:13,kb:1.5,reach:60,rar:5,d:'Knocks the dead back further.'},
+  crowbar:{n:'Crowbar',dmg:1.05,cd:.4,st:12,kb:1.1,reach:56,rar:5,pry:.75,d:'Pries containers open 25% faster.'},
+  machete:{n:'Machete',dmg:1.05,cd:.35,st:11,kb:.6,reach:54,rar:4,d:'Fast, cheap swings.'},
+  axe:{n:'Fire axe',dmg:1.85,cd:.6,st:19,kb:1.4,reach:60,rar:3,ap:1,d:'Heavy hits that cut through armor. Armor-piercing.'},
+  sledge:{n:'Sledgehammer',dmg:2.2,cd:.86,st:27,kb:2.6,reach:66,rar:2,ap:1,stun:1,d:'Huge knockback, flattens brutes. Armor-piercing.'},
 };
 const GUNS={
   pistol:{n:'Pistol',dmg:1,cd:.4,am:1,range:11,noise:560,acc:0,d:'Standard sidearm.'},
-  revolver:{n:'Revolver',dmg:1.75,cd:.7,am:1,range:12,noise:620,acc:.05,rar:4,d:'Slow, but hits hard.'},
+  revolver:{n:'Revolver',dmg:1.85,cd:.7,am:1,range:12,noise:620,acc:.05,rar:4,d:'Slow, but hits hard.'},
   shotgun:{n:'Shotgun',dmg:.8,cd:.9,am:2,range:7,noise:720,acc:.15,pel:4,rar:3,d:'Hits up to 4 close targets. Uses 2 ammo.'},
   smg:{n:'SMG',dmg:.55,cd:.13,am:1,range:9,noise:600,acc:-.08,rar:2,d:'Hold to spray. Eats ammo.'},
-  rifle:{n:'Hunting rifle',dmg:2.8,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
-  crossbow:{n:'Crossbow',dmg:1.6,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
+  rifle:{n:'Hunting rifle',dmg:2.6,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
+  crossbow:{n:'Crossbow',dmg:1.8,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
 };
 const ARMOR={
   clothes:{n:'Street clothes',dr:0,bl:0,spd:1,d:'No protection at all.'},
-  hoodie:{n:'Padded hoodie',dr:.07,bl:.05,spd:1,rar:7,col:'#7f93b0',d:'Thick cotton. Better than a T-shirt.'},
-  leather:{n:'Leather jacket',dr:.12,bl:.1,spd:1,rar:6,col:'#7a4a2e',d:'Light. Turns aside the odd scratch.'},
-  moto:{n:'Motorcycle jacket',dr:.17,bl:.1,spd:1,rar:4,col:'#2c2c34',d:'Armored elbows and shoulders, no weight penalty.'},
-  hazmat:{n:'Hazmat suit',dr:.1,bl:.6,spd:.94,rar:2,col:'#f2d33a',d:'Thin, but the blight barely gets through.'},
-  firecoat:{n:'Firefighter coat',dr:.18,bl:.35,spd:.96,rar:3,col:'#d9a531',d:'Thick and sealed. Very good against the blight.'},
-  riot:{n:'Riot vest',dr:.28,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
-  tactical:{n:'Tactical armor',dr:.33,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
-  plate:{n:'Army plate carrier',dr:.38,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
+  hoodie:{n:'Padded hoodie',dr:.06,bl:.05,spd:1,rar:7,col:'#7f93b0',d:'Thick cotton. Better than a T-shirt.'},
+  leather:{n:'Leather jacket',dr:.1,bl:.1,spd:1,rar:6,col:'#7a4a2e',d:'Light. Turns aside the odd scratch.'},
+  moto:{n:'Motorcycle jacket',dr:.15,bl:.1,spd:1,rar:4,col:'#2c2c34',d:'Armored elbows and shoulders, no weight penalty.'},
+  hazmat:{n:'Hazmat suit',dr:.08,bl:.6,spd:.94,rar:2,col:'#f2d33a',d:'Thin, but the blight barely gets through.'},
+  firecoat:{n:'Firefighter coat',dr:.16,bl:.35,spd:.96,rar:3,col:'#d9a531',d:'Thick and sealed. Very good against the blight.'},
+  riot:{n:'Riot vest',dr:.22,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
+  tactical:{n:'Tactical armor',dr:.27,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
+  plate:{n:'Army plate carrier',dr:.32,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
 };
 const BAGS={
   satchel:{n:'Old satchel',cap:0,spd:1,col:'#8a6a44',d:'Better than nothing.'},

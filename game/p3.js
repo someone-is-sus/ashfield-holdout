@@ -23,7 +23,14 @@ const fullName=s=>s.first+' '+s.last;
 function lvl(s){let l=1;for(let i=0;i<LVXP.length;i++)if(s.xp>=LVXP[i])l=i+1;return l}
 const rank=s=>RANKS[lvl(s)-1];
 const hasT=(s,t)=>s.traits.includes(t);
-function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+4*(lvl(s)-1)}
+function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+6*(lvl(s)-1)}
+/* hero stats: what level and skills add on top of gear */
+function heroDR(s){return .015*(lvl(s)-1)+.012*s.sk.fight}
+function totalDR(s){return Math.min(.6,ARMOR[s.gear.armor].dr+heroDR(s))}
+function meleeOf(s,k=s.gear.melee){const g=MELEE[k];return (14+2.5*s.sk.fight+1.8*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.3:1)*(leaderType()==='fight'?1.1:1)}
+function gunOf(s,k=s.gear.gun){const g=GUNS[k];return (26+4*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.3:1)}
+/* the dead get a little tougher with the hero who meets them (sub-linear) */
+function zLvlMul(L,k){return 1+k*Math.pow(Math.max(0,L-1),.85)}
 const alive=()=>S?S.surv:[];
 const hasSpec=k=>alive().some(s=>s.spec===k);
 const countSpec=k=>alive().filter(s=>s.spec===k).length;
@@ -89,7 +96,7 @@ function giveXP(s,n){
   return 0;
 }
 function skillXP(s,k,n){
-  if(s.sk[k]>=5)return;s.skx[k]+=n;const need=10+8*s.sk[k];
+  if(s.sk[k]>=5)return;s.skx[k]+=n;const need=14+12*s.sk[k];
   if(s.skx[k]>=need){s.skx[k]-=need;s.sk[k]++;log(`${s.first} got better at ${SKILLS[k].toLowerCase()} (${s.sk[k]}/5).`)}
 }
 
@@ -101,7 +108,7 @@ function rollGear(kind){
   const tbl=kind==='melee'?MELEE:kind==='gun'?GUNS:kind==='armor'?ARMOR:BAGS;
   const w={};for(const k in tbl)if(tbl[k].rar)w[k]=tbl[k].rar;return weighted(w)}
 function upgCost(k){const l=S.upg[k]||0;return l>=3?null:6*(l+1)}
-function upgMul(k){return 1+.15*(S.upg[k]||0)}
+function upgMul(k){return 1+.1*(S.upg[k]||0)}
 function carryCap(s,van){return (van?8:5)+(hasT(s,'packrat')?3:0)+(s.spec==='scout'?2:0)+BAGS[s.gear.bag].cap}
 
 /* ---- facilities ---- */

@@ -235,6 +235,7 @@ details.j p{margin-top:6px;font-style:italic}
 .radio.craft .btn{min-height:64px;gap:3px}.cr-h{display:flex;align-items:center;gap:8px}.cr-h img{width:34px;height:34px;flex:none}.cr-h>span{display:grid;line-height:1.1}
 .gprog{position:relative;height:18px;border:2px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}.gprog i{position:absolute;inset:0 auto 0 0;background:var(--green)}.gprog span{position:relative;display:block;text-align:center;font-size:11.5px;font-weight:800;line-height:14px}
 .goals .gp{font-family:var(--f-d);font-weight:600;color:var(--ink-2);margin-left:4px}
+.hstats{display:flex;flex-wrap:wrap;gap:5px}.hstats span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:10px;background:var(--cream-2);color:var(--ink-2)}.hstats svg{width:14px;height:14px}.hstats b{font-family:var(--f-d);color:var(--ink);font-size:14px}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
@@ -406,7 +407,7 @@ const TRAITS={
 };
 const GOOD=Object.keys(TRAITS).filter(k=>!TRAITS[k].bad),BAD=Object.keys(TRAITS).filter(k=>TRAITS[k].bad);
 const SKILLS={fight:'Fighting',shoot:'Shooting',scav:'Scavenging'};
-const LVXP=[0,15,40,80,130,190,260,340,430,530];
+const LVXP=[0,20,55,110,190,300,440,620,850,1150];
 const RANKS=['Recruit','Recruit','Citizen','Citizen','Veteran','Veteran','Hero','Hero','Legend','Legend'];
 const SPECS={
   medic:{n:'Medic',ic:'meds',d:'Heals everyone +6 a day. Treating blight costs 1 meds. Needed for a level 2 infirmary.'},
@@ -502,30 +503,30 @@ const CONT={
 
 const MELEE={
   pipe:{n:'Lead pipe',dmg:1,cd:.42,st:14,kb:1,reach:56,d:'Reliable and light.'},
-  bat:{n:'Baseball bat',dmg:1.1,cd:.46,st:13,kb:1.5,reach:60,rar:5,d:'Knocks the dead back further.'},
-  crowbar:{n:'Crowbar',dmg:1.15,cd:.4,st:12,kb:1.1,reach:56,rar:5,pry:.75,d:'Pries containers open 25% faster.'},
-  machete:{n:'Machete',dmg:1.3,cd:.34,st:11,kb:.6,reach:54,rar:4,d:'Fast, cheap swings.'},
-  axe:{n:'Fire axe',dmg:1.75,cd:.6,st:19,kb:1.4,reach:60,rar:3,ap:1,d:'Heavy hits that cut through armor. Armor-piercing.'},
-  sledge:{n:'Sledgehammer',dmg:2.3,cd:.86,st:27,kb:2.6,reach:66,rar:2,ap:1,stun:1,d:'Huge knockback, flattens brutes. Armor-piercing.'},
+  bat:{n:'Baseball bat',dmg:1.2,cd:.46,st:13,kb:1.5,reach:60,rar:5,d:'Knocks the dead back further.'},
+  crowbar:{n:'Crowbar',dmg:1.05,cd:.4,st:12,kb:1.1,reach:56,rar:5,pry:.75,d:'Pries containers open 25% faster.'},
+  machete:{n:'Machete',dmg:1.05,cd:.35,st:11,kb:.6,reach:54,rar:4,d:'Fast, cheap swings.'},
+  axe:{n:'Fire axe',dmg:1.85,cd:.6,st:19,kb:1.4,reach:60,rar:3,ap:1,d:'Heavy hits that cut through armor. Armor-piercing.'},
+  sledge:{n:'Sledgehammer',dmg:2.2,cd:.86,st:27,kb:2.6,reach:66,rar:2,ap:1,stun:1,d:'Huge knockback, flattens brutes. Armor-piercing.'},
 };
 const GUNS={
   pistol:{n:'Pistol',dmg:1,cd:.4,am:1,range:11,noise:560,acc:0,d:'Standard sidearm.'},
-  revolver:{n:'Revolver',dmg:1.75,cd:.7,am:1,range:12,noise:620,acc:.05,rar:4,d:'Slow, but hits hard.'},
+  revolver:{n:'Revolver',dmg:1.85,cd:.7,am:1,range:12,noise:620,acc:.05,rar:4,d:'Slow, but hits hard.'},
   shotgun:{n:'Shotgun',dmg:.8,cd:.9,am:2,range:7,noise:720,acc:.15,pel:4,rar:3,d:'Hits up to 4 close targets. Uses 2 ammo.'},
   smg:{n:'SMG',dmg:.55,cd:.13,am:1,range:9,noise:600,acc:-.08,rar:2,d:'Hold to spray. Eats ammo.'},
-  rifle:{n:'Hunting rifle',dmg:2.8,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
-  crossbow:{n:'Crossbow',dmg:1.6,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
+  rifle:{n:'Hunting rifle',dmg:2.6,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
+  crossbow:{n:'Crossbow',dmg:1.8,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
 };
 const ARMOR={
   clothes:{n:'Street clothes',dr:0,bl:0,spd:1,d:'No protection at all.'},
-  hoodie:{n:'Padded hoodie',dr:.07,bl:.05,spd:1,rar:7,col:'#7f93b0',d:'Thick cotton. Better than a T-shirt.'},
-  leather:{n:'Leather jacket',dr:.12,bl:.1,spd:1,rar:6,col:'#7a4a2e',d:'Light. Turns aside the odd scratch.'},
-  moto:{n:'Motorcycle jacket',dr:.17,bl:.1,spd:1,rar:4,col:'#2c2c34',d:'Armored elbows and shoulders, no weight penalty.'},
-  hazmat:{n:'Hazmat suit',dr:.1,bl:.6,spd:.94,rar:2,col:'#f2d33a',d:'Thin, but the blight barely gets through.'},
-  firecoat:{n:'Firefighter coat',dr:.18,bl:.35,spd:.96,rar:3,col:'#d9a531',d:'Thick and sealed. Very good against the blight.'},
-  riot:{n:'Riot vest',dr:.28,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
-  tactical:{n:'Tactical armor',dr:.33,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
-  plate:{n:'Army plate carrier',dr:.38,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
+  hoodie:{n:'Padded hoodie',dr:.06,bl:.05,spd:1,rar:7,col:'#7f93b0',d:'Thick cotton. Better than a T-shirt.'},
+  leather:{n:'Leather jacket',dr:.1,bl:.1,spd:1,rar:6,col:'#7a4a2e',d:'Light. Turns aside the odd scratch.'},
+  moto:{n:'Motorcycle jacket',dr:.15,bl:.1,spd:1,rar:4,col:'#2c2c34',d:'Armored elbows and shoulders, no weight penalty.'},
+  hazmat:{n:'Hazmat suit',dr:.08,bl:.6,spd:.94,rar:2,col:'#f2d33a',d:'Thin, but the blight barely gets through.'},
+  firecoat:{n:'Firefighter coat',dr:.16,bl:.35,spd:.96,rar:3,col:'#d9a531',d:'Thick and sealed. Very good against the blight.'},
+  riot:{n:'Riot vest',dr:.22,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
+  tactical:{n:'Tactical armor',dr:.27,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
+  plate:{n:'Army plate carrier',dr:.32,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
 };
 const BAGS={
   satchel:{n:'Old satchel',cap:0,spd:1,col:'#8a6a44',d:'Better than nothing.'},
@@ -646,7 +647,14 @@ const fullName=s=>s.first+' '+s.last;
 function lvl(s){let l=1;for(let i=0;i<LVXP.length;i++)if(s.xp>=LVXP[i])l=i+1;return l}
 const rank=s=>RANKS[lvl(s)-1];
 const hasT=(s,t)=>s.traits.includes(t);
-function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+4*(lvl(s)-1)}
+function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+6*(lvl(s)-1)}
+/* hero stats: what level and skills add on top of gear */
+function heroDR(s){return .015*(lvl(s)-1)+.012*s.sk.fight}
+function totalDR(s){return Math.min(.6,ARMOR[s.gear.armor].dr+heroDR(s))}
+function meleeOf(s,k=s.gear.melee){const g=MELEE[k];return (14+2.5*s.sk.fight+1.8*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.3:1)*(leaderType()==='fight'?1.1:1)}
+function gunOf(s,k=s.gear.gun){const g=GUNS[k];return (26+4*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.3:1)}
+/* the dead get a little tougher with the hero who meets them (sub-linear) */
+function zLvlMul(L,k){return 1+k*Math.pow(Math.max(0,L-1),.85)}
 const alive=()=>S?S.surv:[];
 const hasSpec=k=>alive().some(s=>s.spec===k);
 const countSpec=k=>alive().filter(s=>s.spec===k).length;
@@ -712,7 +720,7 @@ function giveXP(s,n){
   return 0;
 }
 function skillXP(s,k,n){
-  if(s.sk[k]>=5)return;s.skx[k]+=n;const need=10+8*s.sk[k];
+  if(s.sk[k]>=5)return;s.skx[k]+=n;const need=14+12*s.sk[k];
   if(s.skx[k]>=need){s.skx[k]-=need;s.sk[k]++;log(`${s.first} got better at ${SKILLS[k].toLowerCase()} (${s.sk[k]}/5).`)}
 }
 
@@ -724,7 +732,7 @@ function rollGear(kind){
   const tbl=kind==='melee'?MELEE:kind==='gun'?GUNS:kind==='armor'?ARMOR:BAGS;
   const w={};for(const k in tbl)if(tbl[k].rar)w[k]=tbl[k].rar;return weighted(w)}
 function upgCost(k){const l=S.upg[k]||0;return l>=3?null:6*(l+1)}
-function upgMul(k){return 1+.15*(S.upg[k]||0)}
+function upgMul(k){return 1+.1*(S.upg[k]||0)}
 function carryCap(s,van){return (van?8:5)+(hasT(s,'packrat')?3:0)+(s.spec==='scout'?2:0)+BAGS[s.gear.bag].cap}
 
 /* ---- facilities ---- */
@@ -952,6 +960,7 @@ function survCard(s){
   <div class="meter hp"><span>Health</span>${bar(s.hp,mh)}<span class="v">${Math.round(s.hp)}/${mh}</span></div>
   ${s.bl>0?`<div class="meter bl"><span>Blight</span>${bar(s.bl,100,s.bl>=60?'hot':'')}<span class="v">${Math.round(s.bl)}%</span></div>`:''}
   <div class="meter xp"><span>Level</span>${bar(L>=10?1:s.xp-pv,L>=10?1:nx-pv)}<span class="v">${L>=10?'Max':`${s.xp}/${nx}`}</span></div>
+  <div class="hstats"><span>${ic('strike')}Melee <b>${Math.round(meleeOf(s))}</b></span><span>${ic('shoot')}Gun <b>${Math.round(gunOf(s))}</b></span><span>${ic('shield')}Defence <b>${Math.round(totalDR(s)*100)}%</b></span><span>${ic('meds')}Health <b>${mh}</b></span></div>
   <div class="skills">${Object.keys(SKILLS).map(k=>`<div class="skill">${SKILLS[k]}${pips(s.sk[k])}</div>`).join('')}</div>
   <div class="traits">${s.traits.map(t=>`<span class="trait ${TRAITS[t].bad?'bad':''}">${TRAITS[t].n} <small>${TRAITS[t].d}</small></span>`).join('')}</div>
   <div class="gearline">${SLOTS.map(([k,,,,i])=>`<span>${ic(i)}${esc(GEAR(s.gear[k]).n)}${S.upg[s.gear[k]]?' +'+S.upg[s.gear[k]]:''}</span>`).join('')}</div>
@@ -984,8 +993,6 @@ function statRows(k){
 }
 function gearScore(k){const g=GEAR(k),sl=slotOf(k);return sl==='melee'?g.dmg/g.cd*upgMul(k):sl==='gun'?g.dmg*(g.pel||1)/g.cd*upgMul(k)+g.range*.05:sl==='armor'?g.dr+g.bl*.5-(1-g.spd):g.cap-(1-g.spd)*20}
 function cmp(k,cur){const a=gearScore(k),b=gearScore(cur);return a>b+1e-6?'<span class="up">▲</span>':a<b-1e-6?'<span class="down">▼</span>':''}
-function meleeOf(s,k){const g=MELEE[k];return (16+4*s.sk.fight+1.5*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.35:1)*(leaderType()==='fight'?1.1:1)}
-function gunOf(s,k){const g=GUNS[k];return (28+6*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.35:1)}
 function accOf(s,k){return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+GUNS[k].acc)}
 /* stat chips with ▲/▼ against what the survivor wears now */
 function gearStats(s,k){const g=GEAR(k),sl=slotOf(k),pc=v=>Math.round(v*100)+'%';
@@ -1350,8 +1357,9 @@ function zWeights(tier){
 }
 function makeZ(type,x,y,tier,o={}){
   const Z=ZT[type],elite=o.elite??(tier>=2&&type!=='plague'&&Math.random()<.06+.03*tier);
-  const hp=Z.hp*(1+.15*tier)*(elite?1.8:1)*(o.hpMul||1);
-  return {type,x,y,vx:0,vy:0,hp,max:hp,r:Z.r*(o.boss?1.15:1),spd:Z.spd*R(.9,1.1),dmg:Z.dmg*(1+.1*tier)*(elite?1.3:1),elite,boss:!!o.boss,
+  const L=RUN&&RUN.who?lvl(RUN.who):1;
+  const hp=Z.hp*(1+.15*tier)*zLvlMul(L,.12)*(elite?1.8:1)*(o.hpMul||1);
+  return {type,x,y,vx:0,vy:0,hp,max:hp,r:Z.r*(o.boss?1.15:1),spd:Z.spd*R(.9,1.1),dmg:Z.dmg*(1+.1*tier)*zLvlMul(L,.05)*(elite?1.3:1),elite,boss:!!o.boss,
     st:o.st||'idle',tx:x,ty:y,wt:R(0,3),atk:0,ht:0,stun:0,face:R(0,6.28),cd:R(1,3),lose:0,spec:0,dash:0,src:o.src||null,id:uid(),sleep:type==='creeper'&&Math.random()<.6,bob:R(0,6)};
 }
 function spawnZ(type,x,y,o){if(!RUN)return null;const z=makeZ(type,x,y,RUN.tier,o);RUN.zs.push(z);return z}
@@ -1682,8 +1690,8 @@ function flowDir(z){
 }
 
 /* ---- combat numbers ---- */
-function meleeDmg(){const s=RUN.who,g=MELEE[s.gear.melee];return (16+4*s.sk.fight+1.5*(lvl(s)-1))*g.dmg*upgMul(s.gear.melee)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.35:1)*(leaderType()==='fight'?1.1:1)}
-function gunDmg(){const s=RUN.who,g=GUNS[s.gear.gun];return (28+6*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(s.gear.gun)*(s.spec==='marksman'?1.35:1)}
+function meleeDmg(){return meleeOf(RUN.who)}
+function gunDmg(){return gunOf(RUN.who)}
 function gunAcc(){const s=RUN.who,g=GUNS[s.gear.gun];return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+g.acc)}
 function frontHit(z,fx,fy){return z.type==='plated'&&Math.abs(angDiff(z.face,Math.atan2(fy-z.y,fx-z.x)))<1.25}
 function hurtZ(z,dmg,o={}){
@@ -1707,13 +1715,13 @@ function killZ(z){
   const items=[];
   if(z.boss){items.push(randGearItem(),randDrop(),randDrop())}
   else if(z.elite){for(let i=0;i<RI(1,2);i++)items.push(randDrop())}
-  else if(heavy?Math.random()<.45:Math.random()<.08)items.push(randDrop());
+  else if(heavy?Math.random()<.35:Math.random()<.05)items.push(randDrop());
   if(Math.random()<armorCh)items.push({k:'gear',g:rollGear('armor')});
   items.forEach((it,i)=>RUN.drops.push({x:z.x+R(-14,14)+i*10,y:z.y+R(-10,10),it,bob:R(0,6)}));
   if(z.src&&z.src.kids)z.src.kids--;
 }
 function randGearItem(){return {k:'gear',g:rollGear(pick(['melee','gun','bag','armor']))}}
-function randDrop(){const r=Math.random();if(r<.3)return randGearItem();if(r<.5)return {k:'pk'};if(r<.65)return {k:'molo'};const res=pick(RES);return {k:'res',r:res,n:RI(2,4)+(REGIONS[RUN.region].dg||0)}}
+function randDrop(){const r=Math.random();if(r<.3)return randGearItem();if(r<.5)return {k:'pk'};if(r<.65)return {k:'molo'};const res=pick(RES);return {k:'res',r:res,n:RI(1,3)+(REGIONS[RUN.region].dg||0)}}
 function hurtNest(N,dmg){
   if(N.dead)return;N.hp-=dmg;N.awake=true;N.hit=.15;ftext(N.x,N.y-30*N.s,Math.round(dmg),'#d6ff7a');part(N.x,N.y,'#b24ad1',6);
   if(!N.noised||RUN.time-N.noised>3){N.noised=RUN.time;noise(N.x,N.y,420,false)}
@@ -1727,7 +1735,7 @@ function hurtNest(N,dmg){
 function hurtP(dmg,blr,sx,sy){
   const P=RUN.P,ar=ARMOR[RUN.who.gear.armor];
   if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22);if(RUN.car.hp<=0)wreckVan();return}
-  dmg*=1-ar.dr;P.hp-=dmg;P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
+  dmg*=1-totalDR(RUN.who);P.hp-=dmg;P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
   if(blr){P.bl=Math.min(100,P.bl+R(blr[0],blr[1])*(1-ar.bl))}
   part(P.x,P.y,'#c43b3b',6);sfx('hurt');
   if(sx!=null){const a=Math.atan2(P.y-sy,P.x-sx);P.x+=Math.cos(a)*6;P.y+=Math.sin(a)*6;resolveCircle(P,12,RUN.M)}
@@ -1743,12 +1751,12 @@ function rollLoot(c){
   const mix={};if(L)for(const r in L.sup)mix[r]=(mix[r]||0)+L.sup[r]*(C.main?.3:1);
   if(C.main)for(const r in C.main)mix[r]=(mix[r]||0)+C.main[r]*.7;
   const stock=c.loc?S.locs[c.loc].stock:80;
-  let n=weighted({0:2,1:5,2:3});n=+n;if(stock<35&&n>0&&Math.random()<.5)n--;
+  let n=weighted({0:3,1:6,2:2});n=+n;if(stock<35&&n>0&&Math.random()<.5)n--;
   const bonus=REGIONS[RUN.region].dg;
-  for(let i=0;i<n;i++){const r=weighted(mix);out.push({k:'res',r,n:RI(2,4)+bonus+(c.kind==='pallet'&&r==='mats'?2:0)})}
+  for(let i=0;i<n;i++){const r=weighted(mix);out.push({k:'res',r,n:RI(1,3)+bonus+(c.kind==='pallet'&&r==='mats'?2:0)})}
   if(c.loc)S.locs[c.loc].stock=Math.max(0,S.locs[c.loc].stock-5);
   const ax=c.loc&&ARMOR_X2.includes(c.loc)?2:1;
-  for(const k in C.sp){let p=C.sp[k];if(k==='armor')p*=ax;if(Math.random()>=p)continue;
+  for(const k in C.sp){let p=C.sp[k]*.75;if(k==='armor')p*=ax;if(Math.random()>=p)continue;
     if(k==='pk')out.push({k:'pk'});else if(k==='molo')out.push({k:'molo'});else out.push({k:'gear',g:rollGear(k)})}
   if(Math.random()<.05){const left=NOTES.map((_,i)=>i).filter(i=>!S.journal.notes.includes(i)&&!RUN.bag.some(b=>b.k==='note'&&b.i===i));if(left.length)out.push({k:'note',i:pick(left)})}
   return out;
@@ -1930,7 +1938,7 @@ function updateFx(dt){
       if(!RUN.inVan&&hyp(P.x-f.x,P.y-f.y)<f.r)hurtP(6,null)}
     if(f.t<=0)RUN.fires=RUN.fires.filter(x=>x!==f)}
   for(const g of RUN.gas.slice()){g.t-=dt;if(Math.random()<.4)part(g.x+R(-g.r,g.r)*.6,g.y+R(-g.r,g.r)*.6,'#b6d957',1,{k:'smoke',g:-10,v1:20,size:2.2,life:1.6});
-    if(!RUN.inVan&&hyp(P.x-g.x,P.y-g.y)<g.r){P.hp-=6*dt*(1-ARMOR[RUN.who.gear.armor].dr);P.bl=Math.min(100,P.bl+3*dt*(1-ARMOR[RUN.who.gear.armor].bl));if(P.hp<=0)die()}
+    if(!RUN.inVan&&hyp(P.x-g.x,P.y-g.y)<g.r){P.hp-=6*dt*(1-totalDR(RUN.who));P.bl=Math.min(100,P.bl+3*dt*(1-ARMOR[RUN.who.gear.armor].bl));if(P.hp<=0)die()}
     if(g.t<=0)RUN.gas=RUN.gas.filter(x=>x!==g)}
   for(const p of RUN.parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;p.vx*=.96;if(p.k!=='fire'&&p.k!=='smoke')p.vy*=.96}
   RUN.parts=RUN.parts.filter(p=>p.t<p.max);
@@ -1996,7 +2004,7 @@ function endRun(how){
       for(const id of RUN.reqDone){const q=S.reqs.find(x=>x.id===id);if(!q)continue;S.reqs=S.reqs.filter(x=>x!==q);if(q.t==='stranded')addInfl(15);addMorale(4)}
       if(RUN.pendInfl)addInfl(RUN.pendInfl)}
     const infl=addInfl(RUN.kills+hauled*3);
-    const xp=(how==='abandon'?0:6)+RUN.kills+RUN.searches+RUN.nestXP+RUN.bossXP;
+    const xp=(how==='abandon'?0:4)+Math.round(RUN.kills*.5)+Math.round(RUN.searches*.5)+RUN.nestXP+RUN.bossXP;
     if(alive().includes(s))giveXP(s,xp);
     for(const r of RUN.recruits){if(alive().length<beds()){S.surv.push(r);addInfl(5);log(`${fullName(r)} joined the community.`)}else S.recruits.push(r)}
     h+=how==='abandon'?'<p>You dropped everything and ran. −10 health.</p>':'';
