@@ -13,7 +13,9 @@ function show(id){for(const s of ['title','base','run'])$('#'+s).hidden=s!==id}
 const MQ=[];let mOpen=null;
 function modal(o){MQ.push(o);if(!mOpen)nextModal()}
 function nextModal(){
-  const o=MQ.shift();mOpen=o||null;const M=$('#modal');
+  const o=MQ.shift();
+  if(o&&o.cut&&!o.cutDone&&typeof playCut==='function'){o.cutDone=1;mOpen=o;$('#modal').hidden=true;playCut(o.cut,()=>{MQ.unshift(o);mOpen=null;nextModal()});return}
+  mOpen=o||null;const M=$('#modal');
   if(!o){M.hidden=true;if(window.RUN&&RUN.paused==='modal'){RUN.paused=null}render();return}
   $('#m-title').innerHTML=o.t;$('#m-body').innerHTML=o.h||'';
   const B=$('#m-btns');B.innerHTML='';
@@ -266,7 +268,7 @@ function doEndDay(){
   save();render();
 }
 function afterChanges(){
-  for(const m of storyTick())modal({t:m.t,h:m.h});
+  for(const m of storyTick())modal({t:m.t,h:m.h,cut:m.cut});
   for(const id of S.pendingSpec.slice()){const s=alive().find(x=>x.id===id);if(!s){S.pendingSpec=S.pendingSpec.filter(x=>x!==id);continue}specModal(s);break}
   if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame();UI.tab='crew';intro()}}]});
 }
@@ -274,7 +276,7 @@ function specModal(s){
   modal({t:`${esc(s.first)} can specialize`,h:`<p>${esc(fullName(s))} reached Citizen rank. Pick a specialty. It is permanent.</p>`,
     btns:[...Object.keys(SPECS).map(k=>({t:`${SPECS[k].n}<small style="display:block;font-family:var(--f-b);font-size:12px;font-weight:700;color:var(--ink-2)">${SPECS[k].d}</small>`,fn:()=>{chooseSpec(s,k)}})),{t:'Decide later',cls:'ghost',fn:()=>{S.pendingSpec=S.pendingSpec.filter(i=>i!==s.id)}}]});
 }
-function intro(){const C=STORY[S.chapter];if(C)modal({t:`Chapter ${S.chapter+1}: ${C.t}`,h:C.intro})}
+function intro(){const C=STORY[S.chapter];if(C)modal({cut:'in'+S.chapter,t:`Chapter ${S.chapter+1}: ${C.t}`,h:C.intro})}
 
 /* ---- actions ---- */
 const ACT={

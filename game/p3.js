@@ -263,9 +263,9 @@ function storyTick(){
   const out=[];
   while(S.chapter<STORY.length&&chapterDone()){
     const C=STORY[S.chapter];addInfl(C.reward);addMorale(10);log(`Chapter ${S.chapter+1} complete: ${C.t}.`);
-    out.push({t:`Chapter ${S.chapter+1} complete`,h:C.outro+`<p class="muted">+${C.reward} influence, +10 morale.</p>`});
+    out.push({cut:'out'+S.chapter,t:`Chapter ${S.chapter+1} complete`,h:C.outro+`<p class="muted">+${C.reward} influence, +10 morale.</p>`});
     S.chapter++;
-    if(S.chapter<STORY.length){startChapter(S.chapter);const N=STORY[S.chapter];out.push({t:`Chapter ${S.chapter+1}: ${N.t}`,h:N.intro})}
+    if(S.chapter<STORY.length){startChapter(S.chapter);const N=STORY[S.chapter];out.push({cut:'in'+S.chapter,t:`Chapter ${S.chapter+1}: ${N.t}`,h:N.intro})}
   }
   if(S.chapter>=STORY.length&&!S.won&&totalNests()===0){S.won=true;out.push({t:'The valley is free',h:'<p>Every rot nest in the valley is ash. You did it.</p><p class="muted">You can keep playing. New nests may take root over time.</p>',win:true})}
   return out;
