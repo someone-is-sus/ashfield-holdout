@@ -10,7 +10,7 @@ function plotLayout(){
 }
 function tabHome(){
   const C=STORY[S.chapter];
-  return `<div class="card story" style="padding:10px 13px"><div class="c-h"><div><div class="eyebrow">Chapter ${Math.min(7,S.chapter+1)} of 7${C?' · '+esc(C.t):''}</div><b>${C?esc(C.goals.find(g=>{try{return !g[1]()}catch(e){return true}})?.[0]||'All goals done. End the day to continue.'):'The story is complete.'}</b></div><button class="btn sm" data-a="tab" data-g="crew">Goals</button></div></div>
+  return `<div class="card story" style="padding:10px 13px"><div class="c-h"><div><div class="eyebrow">Chapter ${Math.min(7,S.chapter+1)} of 7${C?' · '+esc(C.t)+` · ${goalsDone(C)}/${C.goals.length} goals`:''}</div><b>${C?esc(C.goals.find(g=>{try{return !g[1]()}catch(e){return true}})?.[0]||'All goals done. End the day to continue.'):'The story is complete.'}</b></div><button class="btn sm" data-a="tab" data-g="crew">Goals</button></div></div>
   <div class="yard" style="position:relative;border:3px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 5px 0 rgba(58,42,34,.9);background:#9fd870;touch-action:manipulation"><canvas id="ycv" style="display:block;width:100%;aspect-ratio:${YW}/${YH}" aria-label="Your base. Tap a survivor or a building."></canvas></div>
   <p style="color:#fff8ea;font-weight:800;text-shadow:0 1px 0 #3a2a22;text-align:center">Tap a survivor, a building, or an empty plot.</p>
   <div class="row" style="justify-content:center"><span class="chip">${ic('shield')}Defense ${defense()} vs horde ${hordeStrength()}</span><span class="chip">${ic('bed')}${alive().length}/${beds()} beds</span><span class="chip">${ic('base')}${plotsUsed()}/${plots()} plots</span></div>`;

@@ -52,7 +52,7 @@ function storyCard(){
   if(S.chapter>=STORY.length)return `<div class="card story"><div class="eyebrow">Story complete</div><div class="c-t">The valley is ${S.won?'free':'almost free'}</div><p>${S.won?'Every nest is ash. Keep going as long as you like.':`Burn the last ${plural(totalNests(),'rot nest')} in the valley to free it.`}</p></div>`;
   const C=STORY[S.chapter];
   return `<div class="card story"><div class="c-h"><div><div class="eyebrow">Chapter ${S.chapter+1} of 7</div><div class="c-t">${esc(C.t)}</div></div><button class="btn sm" data-a="intro">Story</button></div>
-  <ul class="goals">${C.goals.map(g=>{let ok=false;try{ok=g[1]()}catch(e){}return `<li class="${ok?'ok':''}">${esc(g[0])}${g[0].startsWith('Burn 3')?` (${Math.max(0,S.nestsBurned-S.story.n0)}/3)`:''}</li>`}).join('')}</ul><div class="muted" style="font-weight:700">Reward: ${C.reward} influence</div></div>`;
+  <div class="gprog"><i style="width:${Math.round(goalsDone(C)/C.goals.length*100)}%"></i><span>${goalsDone(C)} of ${C.goals.length} goals</span></div><ul class="goals">${C.goals.map(g=>{let ok=false;try{ok=g[1]()}catch(e){}let pr='';if(!ok&&g[2]){try{const [a,b]=g[2]();pr=` <span class="gp">${Math.max(0,Math.min(a,b))}/${b}</span>`}catch(e){}}return `<li class="${ok?'ok':''}">${esc(g[0])}${pr}</li>`}).join('')}</ul><div class="muted" style="font-weight:700">Reward: ${C.reward} influence</div></div>`;
 }
 function survCard(s){
   const mh=maxHp(s),L=lvl(s),nx=LVXP[L]||LVXP[LVXP.length-1],pv=LVXP[L-1];
@@ -140,7 +140,7 @@ function tabBase(){
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
   <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
   h+=`<div class="sec"><h3>Move base</h3></div><div class="card">${BASE_ORDER.map(k=>{const B=BASES[k],i=BASE_ORDER.indexOf(k),cur=BASE_ORDER.indexOf(S.base);
-    return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} plots, +${B.beds} beds, +${B.def} defense</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost?'disabled':''}>${B.cost} influence</button>`}</div>`}).join('')}</div>`;
+    return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`}</div>`}).join('')}</div>`;
   return h;
 }
 

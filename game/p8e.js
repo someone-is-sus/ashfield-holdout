@@ -26,3 +26,7 @@ function craftCard(){
 }
 ACT.gcraft=g=>{const R=RECIPES.find(r=>r.g===g);if(!R||craftBlock(R))return;const c=craftCost(R);for(const r in c)S.res[r]-=c[r];
   S.crafted=(S.crafted||0)+1;stashAdd(g);S.stats.crafted=(S.stats.crafted||0)+1;log(`Crafted a ${GEAR(g).n.toLowerCase()} at the workshop.`);sfx('pick');toast(`${GEAR(g).n} is in the stash`);save();afterChanges();render()};
+
+/* ---- story helpers: progress counted since the current chapter began ---- */
+function cs(k){return (S.stats[k]||0)-((S.story.c0&&S.story.c0[k])||0)}
+function goalsDone(C){return C.goals.filter(g=>{try{return g[1]()}catch(e){return false}}).length}

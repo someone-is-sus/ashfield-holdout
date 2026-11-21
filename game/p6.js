@@ -269,7 +269,7 @@ function startSearch(c){if(RUN.searching)return;const s=RUN.who,g=MELEE[s.gear.m
 function cancelSearch(){RUN.searching=null;msg('Search stopped',1)}
 function searchTick(dt){const S2=RUN.searching,P=RUN.P;if(hyp(S2.c.x-P.x,S2.c.y-P.y)>70){cancelSearch();return}
   S2.t+=dt;S2.nt-=dt;if(S2.nt<=0){S2.nt=.8;noise(S2.c.x,S2.c.y,hasT(RUN.who,'clumsy')?300:150,false)}
-  if(S2.t>=S2.dur){const c=S2.c;RUN.searching=null;$('#rmsg').style.opacity=0;c.searched=true;c.items=rollLoot(c);RUN.searches++;skillXP(RUN.who,'scav',2);sfx('open');
+  if(S2.t>=S2.dur){const c=S2.c;RUN.searching=null;$('#rmsg').style.opacity=0;c.searched=true;c.items=rollLoot(c);RUN.searches++;S.stats.searches=(S.stats.searches||0)+1;skillXP(RUN.who,'scav',2);sfx('open');
     for(const it of c.items.filter(x=>!itemSlot(x)))takeItem(it,c.items);
     if(!c.items.length)msg('Nothing useful in the '+CONT[c.kind].n+'.');else openBag(c)}
 }

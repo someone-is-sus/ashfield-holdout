@@ -140,7 +140,7 @@ function radioCall(i){
   if(i===3){save();knockModal(genSurvivor({lv:RI(1,3)}),'A survivor answers your call on the radio.');return}
   save();render();
 }
-function moveBase(k){const B=BASES[k];if(S.infl<B.cost||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
+function moveBase(k){const B=BASES[k];if(S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
 function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outposts().length>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
 function setLeader(s){if(lvl(s)<7)return;S.leader=s.id;log(`${fullName(s)} now leads the community as ${LEADERS[leaderType()].n}.`);save()}
 function chooseSpec(s,k){s.spec=k;S.pendingSpec=S.pendingSpec.filter(i=>i!==s.id);log(`${fullName(s)} became the community's ${SPECS[k].n.toLowerCase()}.`);save()}
@@ -263,6 +263,7 @@ function storyTick(){
   return out;
 }
 function startChapter(c){
+  S.story.c0={...S.stats};
   if(c===2&&!S.reqs.some(q=>q.story)){S.reqs.push({id:uid(),t:'bounty',story:1,days:99,loc:pick(['school','hardware','motel','houses','site'])})}
   if(c===3){S.story.n0=S.nestsBurned;seedNests('ashfield',3)}
 }
