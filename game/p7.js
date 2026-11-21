@@ -390,6 +390,8 @@ function drawIndicators(c,t,z){
   const marks=[];
   if(RUN.mode==='quick')marks.push([RUN.M.exit.x,RUN.M.exit.y,RUN.M.exit.van?'#4fb3a6':'#e8573f',RUN.M.exit.van?'car':'flag']);
   else{if(!RUN.inVan&&RUN.car.hp>0)marks.push([RUN.car.x,RUN.car.y,'#4fb3a6','car']);if(RUN.car.hp<=0&&RUN.M.home)marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home'])}
+  if(RUN.dest&&!RUN.arrived){const d=navPoint();if(d)marks.push([d.x,d.y,'#ff5fa2','flag'])}
+  if(!RUN.van&&!RUN.inVan&&RUN.M.home&&RUN.region==='ashfield')marks.push([RUN.M.home.x,RUN.M.home.y,'#ffcf4a','home']);
   const o=tgt();for(const N of RUN.nests)if(hyp(N.x-o.x,N.y-o.y)<22*T)marks.push([N.x,N.y,'#b24ad1','rot']);
   for(const [x,y,col] of marks){const [sx,sy]=w2s(x,y);if(sx>20&&sx<VW-20&&sy>70&&sy<VH-20)continue;
     const a=Math.atan2(sy-VH/2,sx-VW/2),m=34;const ex=clamp(VW/2+Math.cos(a)*VW,m,VW-m),ey=clamp(VH/2+Math.sin(a)*VH,m+70,VH-m);
@@ -407,6 +409,7 @@ function drawMinimap(c){
   for(const n of RUN.npcs||[])dot(n.x,n.y,'#5aa8e6',3);
   for(const k of outposts())if(LOCS[k].r===RUN.region){const B=RUN.M.bld.find(b=>b.loc===k&&b.label);if(B)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5)}
   if(M.home)dot(M.home.x,M.home.y,'#ffcf4a',4);
+  if(RUN.dest){const d=navPoint();if(d)dot(d.x,d.y,'#ff5fa2',5)}
   if(M.exits&&M.exits.e&&REGIONS[RUN.region].next)dot(M.exits.e.x-8,M.exits.e.y,'#fff',3.5);
   if(M.exits&&M.exits.w&&REGIONS[RUN.region].prev)dot(M.exits.w.x+8,M.exits.w.y,'#fff',3.5);
   if(RUN.car)dot(RUN.car.x,RUN.car.y,'#4fb3a6',3.5);else if(M.exit)dot(M.exit.x,M.exit.y,M.exit.van?'#4fb3a6':'#e8573f',4);

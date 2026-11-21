@@ -227,6 +227,11 @@ details.j p{margin-top:6px;font-style:italic}
 .bdrag{position:fixed;left:0;top:0;z-index:80;pointer-events:none;border:2.5px solid var(--ink);border-radius:12px;background:#fff6e6;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 16px rgba(40,25,30,.35);opacity:.95}.bdrag img{width:82%;height:82%}.bdrag .q,.bdrag .bd{display:none}
 .bslot.dragging{opacity:.35}.bgrid.dz{outline:3px dashed var(--orange);outline-offset:3px;border-radius:12px;background:rgba(255,154,60,.12)}
 .bslot{touch-action:pan-y;-webkit-touch-callout:none}
+#nav{position:absolute;left:50%;top:calc(var(--st) + 62px);transform:translateX(-50%);display:flex;align-items:center;gap:7px;max-width:calc(100% - 32px);background:var(--paper);border:2.5px solid var(--ink);border-radius:20px;padding:3px 12px 3px 4px;font-weight:800;font-size:13.5px;box-shadow:0 3px 0 var(--ink);pointer-events:none;white-space:nowrap}
+#nav i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ff5fa2;border:2px solid var(--ink);flex:none}#nav i svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#nav span{overflow:hidden;text-overflow:ellipsis}#nav b{font-family:var(--f-d);color:#c2346f}#nav.arrived{padding-left:10px;background:#c7ef9e}#nav.arrived b{color:#3d8a22}
+#run.hasnav #rmsg{top:calc(var(--st) + 104px)}
+@media (min-width:640px){#nav{top:calc(var(--st) + 10px);max-width:42%}#run.hasnav #rmsg{top:calc(var(--st) + 54px)}}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
@@ -300,7 +305,7 @@ details.j p{margin-top:6px;font-style:italic}
     <div class="who"><img id="h-face" alt=""><div><b id="h-name"></b><div class="mb"><div id="m-hp"><i></i></div><div id="m-st"><i></i></div><div id="m-bl"><i></i></div></div></div></div>
     <div class="hr"><span class="hchip" id="h-ammo"></span><span class="hchip" id="h-bag" data-a="bag"></span><button class="hbtn" data-a="bag" aria-label="Backpack" id="b-bag"></button><button class="hbtn" data-a="pause" aria-label="Pause" id="b-pause"></button></div>
   </div>
-  <div id="rmsg" style="opacity:0"></div>
+  <div id="nav" hidden></div><div id="rmsg" style="opacity:0"></div>
   <div id="joy" class="idle"><i></i></div>
   <div class="pad">
     <button class="pb" id="b-act" hidden></button>

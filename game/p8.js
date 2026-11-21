@@ -32,7 +32,7 @@ function hud(dt){
   const P=RUN.P,s=RUN.who;
   $('#m-hp i').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('#m-st i').style.width=clamp(P.st,0,100)+'%';$('#m-bl i').style.width=clamp(P.bl,0,100)+'%';
   $('#h-ammo').innerHTML=RUN.inVan?`${ic('fuel')}${S.res.fuel} · ${Math.round(RUN.car.hp)}%`:`${ic('ammo')}${S.res.ammo}`;
-  $('#h-bag').innerHTML=`${ic('bag')}${bagUsed()}/${RUN.cap}${RUN.mode==='explore'?` · ${RUN.trunk.length}/12`:''}`;
+  $('#h-bag').innerHTML=`${ic('bag')}${bagUsed()}/${RUN.cap}${RUN.mode==='explore'&&RUN.van?` · ${RUN.trunk.length}/12`:''}`;
   const a=computeAct();RUN.act=a;const B=$('#b-act');
   if(a){const k=a.t+(a.dis?1:0);if(k!==lastActT){B.innerHTML=ic(a.ic)+esc(a.t);lastActT=k}B.hidden=false;B.disabled=!!a.dis}else{B.hidden=true;lastActT=''}
   const M=$('#b-molo');M.hidden=RUN.inVan||RUN.molo<=0;M.innerHTML=ic('fire')+RUN.molo;

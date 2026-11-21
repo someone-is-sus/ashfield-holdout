@@ -12,20 +12,20 @@ function startRun(o){
   const pk=Math.min(S.pk,3),mo=Math.min(S.molo,3);S.pk-=pk;S.molo-=mo;
   const A=s.gear,ar=ARMOR[A.armor],bg=BAGS[A.bag];
   RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'ashfield'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
-    zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,o.mode==='quick'?o.van:true),pk,molo:mo,
+    zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,!!o.van),dest:o.dest||null,arrived:0,pk,molo:mo,
     kills:0,searches:0,nestXP:0,bossXP:0,pendInfl:0,recruits:[],reqDone:[],time:0,paused:null,shake:0,flash:0,fuelAcc:0,act:null,searching:null,inVan:false,car:null,
     P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
     in:{mx:0,my:0,atk:false,shoot:false},flowT:0,flow:null,lvl0:lvl(s),startXP:s.xp,sk0:{...s.sk}};
   RUN.quiet=hasT(s,'lightfoot')||s.spec==='scout';
   show('run');$('#loading').hidden=false;$('#ld-k').textContent=TODS[tod].n+(RUN.rain?', raining':'');
-  $('#ld-t').textContent=o.mode==='quick'?LOCS[o.loc].n:'Exploring '+REGIONS[RUN.region].n;
+  $('#ld-t').textContent=o.mode==='quick'?LOCS[o.loc].n:o.dest?(o.van?'Driving to ':'Walking to ')+LOCS[o.dest].n:'Exploring '+REGIONS[RUN.region].n;
   setTimeout(()=>{try{
-    if(o.mode==='quick')setupQuick(o.loc);else loadArea(RUN.region,'home');
+    if(o.mode==='quick')setupQuick(o.loc);else{loadArea(RUN.region,'home');if(!o.van){RUN.inVan=false;const h=RUN.M.home;RUN.P.x=h.x;RUN.P.y=h.y+40;resolveCircle(RUN.P,12,RUN.M)}}
     runBegin();
   }catch(e){console.error(e);$('#loading').hidden=true;abortRun()}},60);
 }
 function abortRun(){if(RUN){S.pk+=RUN.pk;S.molo+=RUN.molo}RUN=null;show('base');render();toast('The run could not start.')}
-function runBegin(){$("#loading").hidden=true;rendererInit();joyIdle();$("#h-face").src=face(RUN.who.look);$("#h-name").textContent=RUN.who.first;$("#b-bag").innerHTML=ic("bag");$("#b-pause").innerHTML=ic("pause");msg(RUN.mode==='quick'?`${LOCS[RUN.loc].n}. ${TODS[RUN.tod].n}.`:`${REGIONS[RUN.region].n}. ${TODS[RUN.tod].n}.`,3);startLoop()}
+function runBegin(){$("#loading").hidden=true;rendererInit();joyIdle();$("#h-face").src=face(RUN.who.look);$("#h-name").textContent=RUN.who.first;$("#b-bag").innerHTML=ic("bag");$("#b-pause").innerHTML=ic("pause");msg(RUN.mode==='quick'?`${LOCS[RUN.loc].n}. ${TODS[RUN.tod].n}.`:RUN.dest?`${TODS[RUN.tod].n}. Follow the arrow to ${LOCS[RUN.dest].n}.`:`${REGIONS[RUN.region].n}. ${TODS[RUN.tod].n}.`,3.5);startLoop()}
 
 function setupQuick(k){
   RUN.tier=tierFor(LOCS[k].r);
@@ -190,7 +190,7 @@ function bagUsed(){return RUN.bag.filter(itemSlot).length}
 function isBetter(g){return gearScore(g)>gearScore(RUN.who.gear[slotOf(g)])+1e-6}
 function runEquip(g){
   const s=RUN.who,P=RUN.P,sl=slotOf(g),old=s.gear[sl];s.gear[sl]=g;
-  P.spd=128*(hasT(s,'marathoner')?1.15:1)*ARMOR[s.gear.armor].spd*BAGS[s.gear.bag].spd;RUN.cap=carryCap(s,RUN.mode==='quick'?RUN.van:true);
+  P.spd=128*(hasT(s,'marathoner')?1.15:1)*ARMOR[s.gear.armor].spd*BAGS[s.gear.bag].spd;RUN.cap=carryCap(s,RUN.van);
   if(STARTER[sl]!==old){const it={k:'gear',g:old};if(bagUsed()<RUN.cap)RUN.bag.push(it);else RUN.drops.push({x:P.x+R(-16,16),y:P.y+R(8,18),it,bob:R(0,6),noauto:1})}
   while(bagUsed()>RUN.cap){const j=RUN.bag.map(itemSlot).lastIndexOf(true);const x=RUN.bag.splice(j,1)[0];RUN.drops.push({x:P.x+R(-16,16),y:P.y+R(6,16),it:x,bob:R(0,6),noauto:1})}
   sfx('pick');return old;
@@ -390,7 +390,7 @@ function computeAct(){
   for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
   else{const c=RUN.car;if(c.hp>0){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
-    if(c.hp<=0&&RUN.M.home){const e=hyp(RUN.M.home.x-P.x,RUN.M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
+    if((c.hp<=0||!RUN.van)&&RUN.region==='ashfield'&&RUN.M.home){const e=hyp(RUN.M.home.x-P.x,RUN.M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}

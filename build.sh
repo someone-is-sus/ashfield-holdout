@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 G=game
-{ cat $G/p1.html; echo '<script>'; cat $G/p2.js $G/p3.js $G/p4.js $G/p5.js $G/p5b.js $G/p6.js $G/p7.js $G/p7b.js $G/p9.js $G/p7c.js $G/p8b.js $G/p8.js $G/p8c.js; echo '</script></body></html>'; } > ashfield-holdout.html
+{ cat $G/p1.html; echo '<script>'; cat $G/p2.js $G/p3.js $G/p4.js $G/p5.js $G/p5b.js $G/p6.js $G/p7.js $G/p7b.js $G/p9.js $G/p7c.js $G/p8b.js $G/p8.js $G/p8c.js $G/p8d.js; echo '</script></body></html>'; } > ashfield-holdout.html
 sed -n '/^<script>$/,/<\/script>/p' ashfield-holdout.html | sed '1d;$d' > build_chk.js && node --check build_chk.js && rm build_chk.js && echo "JS OK"
 sed 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' ashfield-holdout.html > assets/index.html
 cp dl/three.min.js assets/three.min.js

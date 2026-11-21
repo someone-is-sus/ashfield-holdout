@@ -59,7 +59,7 @@ function renderBag(){
     h+=`<div class="bdet"><div class="bslot big" style="--tc:#fff6e6"><img src="${itemPic(it)}" alt=""></div><div class="bdi"><b>${esc(itemName(it))}</b> <small class="muted">${where}</small>${it.k==='gear'?`<div><small>${esc(GEAR(it.g).d)}</small></div>${statCmp(s,it.g)}`:''}${full&&src!=='bag'&&src!=='eq'&&itemSlot(it)&&!BSWAP?'<div><small style="color:#c0412c;font-weight:700">Backpack full: swap it for something.</small></div>':''}<div class="row" style="margin-top:6px;gap:6px">${bt}</div></div></div>`}
   else h+=`<p class="muted" style="margin:6px 0">Tap an item for its stats, or drag it: onto Equipped to wear it, into the backpack to take it, onto the van or the ground to leave it.</p>`;
   h+=`<div class="row" style="gap:6px;margin-top:4px"><span class="chip">${ic('pill')}Painkillers ×${RUN.pk}</span><button class="btn sm grn" data-a="bagop" data-g="pk:0" ${RUN.pk<=0||RUN.P.hp>=RUN.P.max?'disabled':''}>Use</button><span class="chip">${ic('fire')}Molotovs ×${RUN.molo}</span></div>`;
-  h+=`<p class="muted" style="font-size:12px;margin:4px 0 0">Only what's in the backpack${RUN.mode==='explore'?' or the van':''} comes home.</p>`;
+  h+=`<p class="muted" style="font-size:12px;margin:4px 0 0">Only what's in the backpack${RUN.mode==='explore'&&RUN.van?' or the van':''} comes home.</p>`;
   b.innerHTML=h;
 }
 function openBagSel(sel){BSEL=sel;BSWAP=!!sel.swap;openBag(null,true);renderBag()}
