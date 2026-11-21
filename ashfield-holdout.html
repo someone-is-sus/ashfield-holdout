@@ -232,6 +232,7 @@ details.j p{margin-top:6px;font-style:italic}
 #nav span{overflow:hidden;text-overflow:ellipsis}#nav b{font-family:var(--f-d);color:#c2346f}#nav.arrived{padding-left:10px;background:#c7ef9e}#nav.arrived b{color:#3d8a22}
 #run.hasnav #rmsg{top:calc(var(--st) + 104px)}
 @media (min-width:640px){#nav{top:calc(var(--st) + 10px);max-width:42%}#run.hasnav #rmsg{top:calc(var(--st) + 54px)}}
+.radio.craft .btn{min-height:64px;gap:3px}.cr-h{display:flex;align-items:center;gap:8px}.cr-h img{width:34px;height:34px;flex:none}.cr-h>span{display:grid;line-height:1.1}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
@@ -274,6 +275,7 @@ details.j p{margin-top:6px;font-style:italic}
   #joy{width:110px;height:110px;margin:-55px 0 0 -55px}
   .bgrid{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}.bgrid.eqg{grid-template-columns:repeat(4,minmax(0,76px))}
   .bdet .bslot.big{width:52px}
+  .radio{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1022,6 +1024,7 @@ function tabBase(){
   <button class="btn" data-a="craft" data-g="molo" ${!S.fac.workshop||S.res.fuel<2||S.res.mats<1?'disabled':''}>${ic('fire')} Molotovs<small>2 fuel + 1 mats → 2</small></button>
   <button class="btn" data-a="craft" data-g="pk" ${!S.fac.infirmary||S.res.meds<2?'disabled':''}>${ic('pill')} Painkillers<small>2 meds → 3${S.fac.infirmary?'':' (infirmary)'}</small></button></div>
   ${S.fac.workshop?'':'<p class="muted">Build a workshop to craft and upgrade weapons.</p>'}</div>`;
+  h+=craftCard();
   h+=`<div class="sec"><h3>Radio</h3><span>${S.infl} influence</span></div><div class="card">${S.fac.radio?`<div class="radio">${RADIO_CALLS.map((c,i)=>`<button class="btn" data-a="radio" data-g="${i}" ${S.infl<c.cost?'disabled':''}>${esc(c.n)}<small>${c.cost} influence · ${esc(c.d)}</small></button>`).join('')}</div>`:'<p class="muted">Build a radio station to spend influence on calls.</p>'}</div>`;
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
   <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
@@ -3380,4 +3383,32 @@ ACT.goto=g=>{
 };
 ACT.walk=()=>{const who=alive().filter(s=>!s.ran);if(!who.length){toast('Everyone has been out today.');return}
   modal({t:'Who goes on foot?',tapOut:true,h:'<p>Walk out from the base and explore Ashfield on foot. Quieter than the van and no fuel, but you carry less. The van stays parked at home.</p>',btns:[...who.map(s=>({t:`${esc(fullName(s))} · ${Math.round(s.hp)} hp`,fn:()=>{setTimeout(()=>startRun({mode:'explore',who:s,van:false,region:'ashfield'}),0)}})),{t:'Cancel',cls:'ghost'}]})};
+/* ================= base crafting: weapons, armour, bags ================= */
+// ws = workshop level needed; pw = needs a running generator. Crafted gear goes to the stash.
+// The bench makes one piece of gear a day (two with a Mechanic). Top-tier gear (rifle, SMG, plate, hazmat...) stays loot-only.
+const RECIPES=[
+  {g:'bat',ws:1,c:{mats:6}},{g:'crowbar',ws:1,c:{mats:8}},{g:'hoodie',ws:1,c:{mats:5,food:2}},{g:'school',ws:1,c:{mats:6}},
+  {g:'machete',ws:2,c:{mats:12}},{g:'axe',ws:2,c:{mats:16,fuel:1}},{g:'leather',ws:2,c:{mats:12,food:3}},{g:'moto',ws:2,c:{mats:18}},
+  {g:'hiking',ws:2,c:{mats:14}},{g:'revolver',ws:2,c:{mats:20,ammo:6}},{g:'shotgun',ws:2,c:{mats:24,ammo:8}},{g:'crossbow',ws:2,c:{mats:18}},
+  {g:'sledge',ws:2,pw:1,c:{mats:22}},{g:'firecoat',ws:2,pw:1,c:{mats:20,meds:2}},{g:'riot',ws:2,pw:1,c:{mats:28}},{g:'duffel',ws:2,pw:1,c:{mats:20}},
+];
+function craftCost(R){const c={...R.c};if(hasSpec('mechanic')&&c.mats)c.mats=Math.ceil(c.mats*.8);return c}
+function craftPerDay(){return hasSpec('mechanic')?2:1}
+function craftsLeft(){if(S.craftDay!==S.day){S.craftDay=S.day;S.crafted=0}return craftPerDay()-(S.crafted||0)}
+function craftBlock(R){
+  if((S.fac.workshop||0)<R.ws)return R.ws>1?'Needs workshop level 2':'Needs a workshop';
+  if(R.pw&&!hasPower())return 'Needs a running generator';
+  if(craftsLeft()<=0)return 'Bench busy until tomorrow';
+  if(!canPay(craftCost(R)))return 'Not enough supplies';
+  return null;
+}
+function craftCard(){
+  const left=craftsLeft();
+  let h=`<div class="sec"><h3>Craft gear</h3><span>${S.fac.workshop?`${left>0?plural(left,'craft'):'no crafts'} left today`:'needs a workshop'}</span></div><div class="card"><div class="radio craft">`;
+  for(const R of RECIPES){const G=GEAR(R.g),sl=slotOf(R.g),blk=craftBlock(R),have=S.stash[R.g]||0;
+    h+=`<button class="btn" data-a="gcraft" data-g="${R.g}" ${blk?'disabled':''}><span class="cr-h"><img src="${itemPic({k:'gear',g:R.g})}" alt=""><span>${esc(G.n)}<small>${SLOT_N[sl]}${have?` · have ${have}`:''}</small></span></span><small>${costTxt(craftCost(R))}${blk&&blk!=='Not enough supplies'?` · ${blk}`:''}</small></button>`}
+  return h+`</div><p class="muted" style="font-size:12.5px;font-weight:700">Crafted gear goes to the stash. Equip it on the Gear tab. ${hasSpec('mechanic')?'Your Mechanic saves materials and doubles the bench.':'A Mechanic makes crafting cheaper and faster.'}</p></div>`;
+}
+ACT.gcraft=g=>{const R=RECIPES.find(r=>r.g===g);if(!R||craftBlock(R))return;const c=craftCost(R);for(const r in c)S.res[r]-=c[r];
+  S.crafted=(S.crafted||0)+1;stashAdd(g);S.stats.crafted=(S.stats.crafted||0)+1;log(`Crafted a ${GEAR(g).n.toLowerCase()} at the workshop.`);sfx('pick');toast(`${GEAR(g).n} is in the stash`);save();afterChanges();render()};
 </script></body></html>

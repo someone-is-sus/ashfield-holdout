@@ -135,6 +135,7 @@ function tabBase(){
   <button class="btn" data-a="craft" data-g="molo" ${!S.fac.workshop||S.res.fuel<2||S.res.mats<1?'disabled':''}>${ic('fire')} Molotovs<small>2 fuel + 1 mats → 2</small></button>
   <button class="btn" data-a="craft" data-g="pk" ${!S.fac.infirmary||S.res.meds<2?'disabled':''}>${ic('pill')} Painkillers<small>2 meds → 3${S.fac.infirmary?'':' (infirmary)'}</small></button></div>
   ${S.fac.workshop?'':'<p class="muted">Build a workshop to craft and upgrade weapons.</p>'}</div>`;
+  h+=craftCard();
   h+=`<div class="sec"><h3>Radio</h3><span>${S.infl} influence</span></div><div class="card">${S.fac.radio?`<div class="radio">${RADIO_CALLS.map((c,i)=>`<button class="btn" data-a="radio" data-g="${i}" ${S.infl<c.cost?'disabled':''}>${esc(c.n)}<small>${c.cost} influence · ${esc(c.d)}</small></button>`).join('')}</div>`:'<p class="muted">Build a radio station to spend influence on calls.</p>'}</div>`;
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
   <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
