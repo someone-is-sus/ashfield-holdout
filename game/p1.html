@@ -260,7 +260,7 @@ details.j p{margin-top:6px;font-style:italic}
   .s-in>:not(.card){grid-column:1/-1}
   .s-in>.card:has(.slots),.s-in>.card:has(.fac),.s-in>.card:has(.radio),.s-in>.card:has(.log){grid-column:1/-1}
   .hp-row>span:first-child{display:none}.hp-row{grid-template-columns:minmax(40px,1fr) auto}
-  .s-in>.map{grid-column:1/-1;max-width:640px;width:100%;justify-self:center}
+  .s-in>.map{grid-column:1/-1;max-width:min(640px,calc((100dvh - 120px) * 1.25));width:100%;justify-self:center}
   .sec h2{font-size:21px}
   .card{padding:11px;gap:8px;border-radius:16px}
   .c-t{font-size:19px}
