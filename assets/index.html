@@ -242,6 +242,7 @@ details.j p{margin-top:6px;font-style:italic}
 #cut .cut-dots{position:absolute;top:calc(18px + var(--st));left:50%;transform:translateX(-50%);display:flex;gap:6px}#cut .cut-dots i{width:22px;height:5px;border-radius:3px;background:rgba(255,246,230,.3)}#cut .cut-dots i.on{background:rgba(255,246,230,.8)}#cut .cut-dots i.cur{background:#ffbe5c}
 .pw{display:grid;gap:10px}.pw-lead{font-size:16px;font-weight:700}.pw-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}.pw-list li{display:flex;gap:9px;align-items:center;font-weight:700;background:var(--cream-2);border-radius:12px;padding:7px 10px}.pw-list svg{width:20px;height:20px;flex:none;color:var(--orange)}.pw-note{font-size:13px}
 .pwcard{background:linear-gradient(180deg,#fff2c4,#ffe1a8)}
+.h-btns{display:flex;gap:6px;align-items:center}
 .bdet{display:flex;gap:10px;border:2.5px solid var(--ink);border-radius:14px;padding:8px;background:#fff;margin:4px 0 6px;align-items:flex-start}.bdet .bslot.big{width:64px;flex:none;box-shadow:none}.bdi{flex:1;min-width:0}
 
 /* ===== short landscape phones (e.g. 832x384): side tab rail, one-band header, two-column cards, centred dialogs ===== */
@@ -256,7 +257,7 @@ details.j p{margin-top:6px;font-style:italic}
   #hdr{grid-column:2;grid-row:1;padding:calc(5px + var(--st)) var(--gr) 6px 12px}
   #sheet{grid-column:2;grid-row:2}
   .h-in{max-width:none;grid-template-columns:auto minmax(0,2fr) minmax(0,1fr) auto;grid-template-areas:"day res res btn" "day chips hp hp";gap:5px 12px;align-items:center}
-  .h-top{display:contents}.h-top>div{grid-area:day}.h-top>.btn{grid-area:btn}
+  .h-top{display:contents}.h-top>div:first-child{grid-area:day}.h-top>.h-btns{grid-area:btn}
   .chips{grid-area:chips;flex-wrap:nowrap;overflow:hidden}.hp-row{grid-area:hp}.res{grid-area:res}
   .h-day{font-size:23px}.h-day small{display:block;margin:3px 0 0;font-size:12.5px}.h-where{font-size:10.5px}
   .chip{font-size:11.5px;padding:1px 7px;white-space:nowrap}.chip svg{width:13px;height:13px}
@@ -976,7 +977,7 @@ function renderHeader(){
   const h=S.horde;
   $('#hdr').innerHTML=`<div class="h-in">
   <div class="h-top"><div><div class="h-where">${esc(BASES[S.base].n)} · ${moraleLabel()}</div><div class="h-day">Day ${S.day}<small>${alive().length}/${beds()} people</small></div></div>
-  <button class="btn pri sm" data-a="endday">${ic('bed')}End day</button></div>
+  <div class="h-btns"><button class="btn sm" data-a="menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="btn pri sm" data-a="endday">${ic('bed')}End day</button></div></div>
   <div class="chips"><span class="chip">${ic('smile')}Morale ${S.morale}</span><span class="chip">${ic('star')}Influence ${S.infl}</span><span class="chip">${ic('rot')}${TIERN[baseTier()]}</span></div>
   <div class="hp-row"><span>Horde</span>${bar(h,100,h>=75?'hot':'')}<span>${h}% <span class="muted">+${hordeRise()}/day</span></span></div>
   <div class="res">${RES.map(r=>`<div class="r ${S.res[r]<=(r==='food'?alive().length:2)?'low':''}" style="--c:${RES_C[r]}"><span class="l">${ic(r)}${RES_S[r]}</span><b>${S.res[r]}</b></div>`).join('')}</div></div>`;
@@ -3130,6 +3131,17 @@ function creditsModal(){
   <p class="muted" style="font-size:12.5px">Built with three.js (MIT licence). Fonts: Fredoka and Nunito (SIL Open Font License).</p>`,
   btns:[{t:'Close',cls:'pri'},...(fullGame()?[]:[{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}])]})}
 ACT.credits=()=>creditsModal();
+
+/* the in-game Menu (base header): the store review notes point here for Unlock and Restore */
+function menuModal(){
+  modal({t:'Menu',tapOut:true,h:fullGame()?'<p class="muted">Full game unlocked. Thank you for supporting Ashfield Holdout.</p>':'<p class="muted">Chapter 1 is free. The full game unlocks chapters 2 to 7, Bramwell and Cedar Falls.</p>',
+    btns:[{t:'Back to the game',cls:'pri'},...(fullGame()?[]:[{t:`Unlock full game · ${IAP.price}`,cls:'grn',fn:()=>{setTimeout(paywall,0)}},{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}]),
+      {t:'How to play',fn:()=>{setTimeout(()=>modal({t:'How to play',h:HOWTO}),0)}},
+      {t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(menuModal,0)}},
+      {t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(menuModal,0)}},
+      {t:'Credits and support',fn:()=>{setTimeout(creditsModal,0)}},
+      {t:'Back to title',cls:'red',fn:()=>{setTimeout(()=>ACT.quit(),0)}}]})}
+ACT.menu=()=>menuModal();
 /* ================= 3D renderer (three.js) =================
    World x → three x, world y → three z, up is three y. Units are the same pixels the 2D game uses.
    The 3D scene holds the world and the characters; effects, labels and the minimap are drawn on the 2D canvas on top. */

@@ -1,5 +1,4 @@
 build/
-dl/
 *.png
 tools/node_modules/
 tools/shots/

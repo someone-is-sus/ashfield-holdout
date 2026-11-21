@@ -1,0 +1,86 @@
+# Cloud builds for Ashfield Holdout (Capacitor app in cap/).
+# iOS needs a Mac, so the iPhone build runs here. Before the first run:
+#  1. Push this repository to GitHub (private is fine) and add it in Codemagic.
+#  2. In Codemagic, Teams > Integrations > Developer Portal: add an App Store Connect API key (from App Store Connect >
+#     Users and Access > Integrations), and name the integration "ashfield_asc".
+#  3. In App Store Connect, create the app with bundle id com.ashfield.holdout and the in-app purchase "full_game"
+#     (non-consumable, $6.99 tier).
+#  4. For Android: in Codemagic > Code signing identities > Android keystores, upload the upload keystore with reference
+#     "ashfield_upload". Then the android workflow produces a signed .aab for Google Play.
+workflows:
+  ios-release:
+    name: iOS release (TestFlight)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: ashfield_asc
+    environment:
+      node: 20
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ashfield.holdout
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: 'ios-*'
+    scripts:
+      - name: Build the game into the app
+        script: |
+          bash build.sh web
+      - name: Install Capacitor and sync iOS
+        script: |
+          cd cap && npm ci && npx cap sync ios
+      - name: Install pods
+        script: |
+          cd cap/ios/App && pod install
+      - name: Signing
+        script: |
+          xcode-project use-profiles
+      - name: Build number
+        script: |
+          cd cap/ios/App && agvtool new-version -all $(($BUILD_NUMBER + 1))
+      - name: Build the .ipa
+        script: |
+          xcode-project build-ipa --workspace cap/ios/App/App.xcworkspace --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-release:
+    name: Android release (.aab for Google Play)
+    max_build_duration: 45
+    instance_type: linux_x2
+    environment:
+      node: 20
+      java: 21
+      android_signing:
+        - ashfield_upload
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: 'android-*'
+    scripts:
+      - name: Build the game into the app
+        script: |
+          bash build.sh web
+      - name: Sync Android
+        script: |
+          cd cap && npm ci && npx cap sync android
+      - name: Keystore properties for Gradle
+        script: |
+          cat > cap/android/keystore.properties <<EOF
+          storeFile=$CM_KEYSTORE_PATH
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+      - name: Build the .aab
+        script: |
+          cd cap/android && ./gradlew bundleRelease
+    artifacts:
+      - cap/android/app/build/outputs/bundle/release/*.aab

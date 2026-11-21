@@ -53,3 +53,14 @@ function creditsModal(){
   <p class="muted" style="font-size:12.5px">Built with three.js (MIT licence). Fonts: Fredoka and Nunito (SIL Open Font License).</p>`,
   btns:[{t:'Close',cls:'pri'},...(fullGame()?[]:[{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}])]})}
 ACT.credits=()=>creditsModal();
+
+/* the in-game Menu (base header): the store review notes point here for Unlock and Restore */
+function menuModal(){
+  modal({t:'Menu',tapOut:true,h:fullGame()?'<p class="muted">Full game unlocked. Thank you for supporting Ashfield Holdout.</p>':'<p class="muted">Chapter 1 is free. The full game unlocks chapters 2 to 7, Bramwell and Cedar Falls.</p>',
+    btns:[{t:'Back to the game',cls:'pri'},...(fullGame()?[]:[{t:`Unlock full game · ${IAP.price}`,cls:'grn',fn:()=>{setTimeout(paywall,0)}},{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}]),
+      {t:'How to play',fn:()=>{setTimeout(()=>modal({t:'How to play',h:HOWTO}),0)}},
+      {t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(menuModal,0)}},
+      {t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(menuModal,0)}},
+      {t:'Credits and support',fn:()=>{setTimeout(creditsModal,0)}},
+      {t:'Back to title',cls:'red',fn:()=>{setTimeout(()=>ACT.quit(),0)}}]})}
+ACT.menu=()=>menuModal();

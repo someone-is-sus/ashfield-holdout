@@ -1,5 +1,9 @@
 #!/bin/bash
-# Builds game/ashfield-holdout.html from the parts, then the Android APK (WebView wrapper) at AshfieldHTML.apk.
+# Builds the game from game/p*.js into one page, then the app.
+#   bash build.sh html    -> ashfield-holdout.html + assets/ (offline page, for testing in a browser)
+#   bash build.sh web     -> the above, copied into the Capacitor app (cap/www); used by the cloud builds
+#   bash build.sh         -> the above + Android debug APK from the Capacitor project (AshfieldHoldout-debug.apk)
+#   bash build.sh legacy  -> the old hand-built WebView APK (AshfieldHTML.apk)
 set -e
 cd "$(dirname "$0")"
 G=game
@@ -8,8 +12,17 @@ sed -n '/^<script>$/,/<\/script>/p' ashfield-holdout.html | sed '1d;$d' > build_
 sed 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' ashfield-holdout.html > assets/index.html
 cp dl/three.min.js assets/three.min.js
 mkdir -p assets/fonts && cp dl/fonts/*.woff2 assets/fonts/ && cp dl/fonts/fonts.css assets/fonts.css
-python tools/localize.py
+PY=$(command -v python || command -v python3); $PY tools/localize.py
 [ "$1" = "html" ] && exit 0
+rm -rf cap/www && mkdir -p cap/www && cp -r assets/* cap/www/
+[ "$1" = "web" ] && exit 0
+if [ "$1" != "legacy" ]; then
+  export JAVA_HOME="${JAVA_HOME:-C:/Users/Vikto/Desktop/AshfieldUE_tools/jdk-21.0.13.1+2}"
+  (cd cap && npx cap sync android >/dev/null && cd android && ./gradlew.bat assembleDebug --no-daemon -q)
+  cp cap/android/app/build/outputs/apk/debug/app-debug.apk AshfieldHoldout-debug.apk
+  echo "APK: $(pwd)/AshfieldHoldout-debug.apk"
+  exit 0
+fi
 BT=$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0; PJ=$LOCALAPPDATA/Android/Sdk/platforms/android-35/android.jar
 export JAVA_HOME="C:/Users/Vikto/Desktop/AshfieldUE_tools/jdk-21.0.13.1+2"; JH="/c/Users/Vikto/Desktop/AshfieldUE_tools/jdk-21.0.13.1+2/bin"; export PATH="$JH:$PATH"
 rm -rf build && mkdir -p build/cls build/dex

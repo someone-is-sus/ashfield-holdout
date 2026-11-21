@@ -34,7 +34,7 @@ function renderHeader(){
   const h=S.horde;
   $('#hdr').innerHTML=`<div class="h-in">
   <div class="h-top"><div><div class="h-where">${esc(BASES[S.base].n)} · ${moraleLabel()}</div><div class="h-day">Day ${S.day}<small>${alive().length}/${beds()} people</small></div></div>
-  <button class="btn pri sm" data-a="endday">${ic('bed')}End day</button></div>
+  <div class="h-btns"><button class="btn sm" data-a="menu" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="btn pri sm" data-a="endday">${ic('bed')}End day</button></div></div>
   <div class="chips"><span class="chip">${ic('smile')}Morale ${S.morale}</span><span class="chip">${ic('star')}Influence ${S.infl}</span><span class="chip">${ic('rot')}${TIERN[baseTier()]}</span></div>
   <div class="hp-row"><span>Horde</span>${bar(h,100,h>=75?'hot':'')}<span>${h}% <span class="muted">+${hordeRise()}/day</span></span></div>
   <div class="res">${RES.map(r=>`<div class="r ${S.res[r]<=(r==='food'?alive().length:2)?'low':''}" style="--c:${RES_C[r]}"><span class="l">${ic(r)}${RES_S[r]}</span><b>${S.res[r]}</b></div>`).join('')}</div></div>`;

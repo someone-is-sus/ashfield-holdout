@@ -1,0 +1,8 @@
+{
+  "appId": "com.ashfield.holdout",
+  "appName": "Ashfield Holdout",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false, "webContentsDebuggingEnabled": false, "backgroundColor": "#3b2f5c" },
+  "ios": { "scrollEnabled": false, "contentInset": "never", "backgroundColor": "#3b2f5c", "limitsNavigationsToAppBoundDomains": true }
+}
