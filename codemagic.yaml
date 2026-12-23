@@ -44,9 +44,15 @@ workflows:
           cd cap/ios/App && sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" App.xcodeproj/project.pbxproj
       - name: Build the .ipa
         script: |
-          xcode-project build-ipa --workspace cap/ios/App/App.xcworkspace --scheme App
+          # On failure, print the real compiler and signing errors (the full log is kept as an artifact)
+          xcode-project build-ipa --workspace cap/ios/App/App.xcworkspace --scheme App || {
+            echo "==== xcodebuild errors ===="
+            grep -h -E "error:|error \(|fatal|Signing for|requires a provisioning profile|No profiles" /tmp/xcodebuild_logs/*.log | sort -u | head -80
+            exit 1
+          }
     artifacts:
       - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
