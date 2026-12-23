@@ -35,6 +35,32 @@ workflows:
       - name: Install pods
         script: |
           cd cap/ios/App && pod install
+      - name: Launch check in the iPhone simulator
+        script: |
+          # Builds for the simulator, opens the app and fails the build if it has quit after 20 seconds,
+          # so a launch crash never reaches TestFlight. Takes a few minutes.
+          set -e
+          xcodebuild -workspace cap/ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphonesimulator -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO -quiet build
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys
+          d=json.load(sys.stdin)['devices']
+          ks=sorted([k for k in d if 'iOS' in k], key=lambda k: [int(x) for x in k.split('iOS-')[1].split('-')])
+          print(next(x['udid'] for x in d[ks[-1]] if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/sim/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$UDID" com.ashfield.holdout
+          sleep 20
+          mkdir -p build/sim/out
+          xcrun simctl io "$UDID" screenshot build/sim/out/launch.png || true
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -q "com.ashfield.holdout"; then
+            echo "==== The app quit after launch in the simulator ===="
+            find ~/Library/Logs/DiagnosticReports -name 'App*' -mmin -10 -exec cp {} build/sim/out/ \; -exec head -80 {} \; || true
+            xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "App"' | tail -60 || true
+            exit 1
+          fi
+          echo "App is running in the simulator"
+          xcrun simctl shutdown "$UDID" || true
       - name: Signing
         script: |
           xcode-project use-profiles
@@ -53,6 +79,7 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+      - build/sim/out/*
     publishing:
       app_store_connect:
         auth: integration
