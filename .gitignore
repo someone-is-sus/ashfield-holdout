@@ -1,6 +1,17 @@
 build/
-*.png
+# Screenshots in the project root (app icons, splash and art in subfolders are kept)
+/*.png
 tools/node_modules/
 tools/shots/
 *.apk
 *.aab
+*.idsig
+# Signing keys and passwords never go into the repository
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+keystore.properties
+key.properties
+.env
