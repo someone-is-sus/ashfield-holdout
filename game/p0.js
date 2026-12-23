@@ -3,7 +3,7 @@
 // synchronous copy for the game code: every write goes to both, and at start-up the native copy wins, so a save survives
 // the WebView's storage being cleared, app updates, and moving from the old build (its localStorage save is copied over once).
 const APP_VERSION='1.1';
-const APP_INFO={developer:'',support:'',site:''}; // fill in the public developer name, support email and site before release
+const APP_INFO={developer:'Viktor Vasyliev',support:'support@ashfieldvalley.com',site:''}; // site stays empty until ashfieldvalley.com is live
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
 const PLATFORM=NATIVE?Capacitor.getPlatform():'web';
 const NPrefs=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.Preferences:null;
