@@ -4,4 +4,4 @@ p = 'assets/index.html'
 s = open(p, encoding='utf-8').read()
 s = re.sub(r'<link rel="preconnect"[^>]*>\n?', '', s)
 s = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^"]*">', '<link rel="stylesheet" href="fonts.css">', s)
-open(p, 'w', encoding='utf-8').write(s)
+open(p, 'w', encoding='utf-8', newline='\n').write(s)
