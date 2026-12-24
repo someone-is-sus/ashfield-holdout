@@ -118,5 +118,9 @@ function titleRefresh(){
 }
 joyIdle();
 titleRefresh();
+// the title is drawn again once the whole page script has run, so a save is offered even if something it needs is defined
+// further down the page (that is how the Continue button went missing in 1.1)
+setTimeout(()=>{if(!$('#title').hidden)titleRefresh()},0);
 // native storage is the real copy: pull it in, and redraw the title if it differed (an older build's save is copied over)
-KV.sync([SAVE_KEY,PREF_KEY,FULL_KEY]).then(ch=>{if(ch.includes(PREF_KEY))loadPrefs();if(ch.length&&!$('#title').hidden)titleRefresh()});
+KV.sync([SAVE_KEY,PREF_KEY,FULL_KEY,ACH_KEY]).then(ch=>{if(ch.includes(PREF_KEY))loadPrefs();
+  if(ch.includes(ACH_KEY)&&typeof achReload==='function')achReload();if(ch.length&&!$('#title').hidden)titleRefresh()});

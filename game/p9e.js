@@ -1,12 +1,6 @@
 /* ================= stat points, difficulty, achievements ================= */
 // Stat points: a survivor gets one point for every level past 1 and the player spends it on the Crew tab, up to 5 in each
 // stat. Fighting, Shooting and Scavenging still grow by use. Survivors from older saves get points for the levels they have.
-const ATTR={
-  str:{n:'Strength',d:'Melee damage +8%',k:.08,ic:'strike'},
-  end:{n:'Endurance',d:'+8 health, +10 stamina',hp:8,st:10,reg:.06,ic:'meds'},
-  aim:{n:'Aim',d:'Gun damage +8%, steadier',k:.08,acc:.02,ic:'shoot'},
-  stl:{n:'Stealth',d:'The dead notice you later',k:.08,ic:'search'}};
-const ATTR_MAX=5;
 function att(s,k){return (s&&s.at&&s.at[k])||0}
 function stMax(s){return 100+ATTR.end.st*att(s,'end')}
 function stealthMul(s){return 1-ATTR.stl.k*att(s,'stl')}
@@ -24,10 +18,6 @@ function statUp(s,k){
 ACT.statup=g=>{const [id,k]=String(g).split('|');statUp(alive().find(x=>x.id===id),k);render()};
 
 /* ---- difficulty: picked for a new community, can be changed from the Menu ---- */
-const DIFF={
-  easy:{n:'Easy',d:'The dead hit softer and go down faster. The horde grows slowly and wounds heal quicker.',zhp:.8,zdmg:.65,sight:.85,horde:.6,heal:4},
-  normal:{n:'Normal',d:'The valley as it was meant to be played.',zhp:1,zdmg:1,sight:1,horde:1,heal:0},
-  hard:{n:'Hard',d:'The dead are tougher, hit harder and spot you sooner. The horde grows fast and wounds heal slowly.',zhp:1.3,zdmg:1.4,sight:1.15,horde:1.4,heal:-3}};
 function dif(){return DIFF[S&&S.diff]||DIFF.normal}
 function diffPick(cb,cur){
   modal({t:cur?'Difficulty':'Choose a difficulty',h:`<p>${cur?'The change starts right away. Your community and progress stay as they are.':'You can change it later from the Menu.'}</p>`,
@@ -36,8 +26,7 @@ function diffPick(cb,cur){
 ACT.difficulty=()=>diffPick(k=>{if(!S||k===S.diff)return;S.diff=k;log(`Difficulty set to ${DIFF[k].n}.`);save();toast(`Difficulty: ${DIFF[k].n}`);render()},S&&S.diff||'normal');
 
 /* ---- achievements: kept on the device across communities, work offline ---- */
-const ACH_KEY='ashfield-achievements';
-let ACH={};try{ACH=JSON.parse(KV.get(ACH_KEY)||'{}')||{}}catch(e){ACH={}}
+let ACH={};function achReload(){try{ACH=JSON.parse(KV.get(ACH_KEY)||'{}')||{}}catch(e){ACH={}}}achReload();
 const stc=k=>(S&&S.stats&&S.stats[k])||0;
 const facBuilt=()=>Object.keys(FAC).filter(k=>k!=='beds'&&S.fac[k]>0).length;
 const topStat=()=>Math.max(0,...alive().map(s=>Math.max(0,...Object.values(s.at||{}))));

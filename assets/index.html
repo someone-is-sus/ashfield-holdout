@@ -671,6 +671,19 @@ const HOWTO=`<p><b>At the base.</b> Each survivor can make one run a day. Pick a
 <p class="muted">Keyboard: WASD or arrows to move, J or Space to strike, K to shoot, Q for a molotov, E for the yellow button, I or Tab for the backpack, Esc to pause.</p>`;
 
 /* ================= state, survivors and community rules ================= */
+// stat point and difficulty tables live here, ahead of migrate() and the title screen, which read them while the page
+// is still loading (p9e.js has the rest of stat points, difficulty and achievements)
+const ATTR={
+  str:{n:'Strength',d:'Melee damage +8%',k:.08,ic:'strike'},
+  end:{n:'Endurance',d:'+8 health, +10 stamina',hp:8,st:10,reg:.06,ic:'meds'},
+  aim:{n:'Aim',d:'Gun damage +8%, steadier',k:.08,acc:.02,ic:'shoot'},
+  stl:{n:'Stealth',d:'The dead notice you later',k:.08,ic:'search'}};
+const ATTR_MAX=5;
+const DIFF={
+  easy:{n:'Easy',d:'The dead hit softer and go down faster. The horde grows slowly and wounds heal quicker.',zhp:.8,zdmg:.65,sight:.85,horde:.6,heal:4},
+  normal:{n:'Normal',d:'The valley as it was meant to be played.',zhp:1,zdmg:1,sight:1,horde:1,heal:0},
+  hard:{n:'Hard',d:'The dead are tougher, hit harder and spot you sooner. The horde grows fast and wounds heal slowly.',zhp:1.3,zdmg:1.4,sight:1.15,horde:1.4,heal:-3}};
+const ACH_KEY='ashfield-achievements';
 const SAVE_KEY='ashfield-scratch-v1',PREF_KEY='ashfield-scratch-prefs';
 let S=null;
 let PREFS={sound:true,quality:'full',haptics:true};
@@ -732,6 +745,8 @@ function fuelFor(k){const r=LOCS[k].r;return LOCS[k].fuel}
 function regionLocs(r){return Object.keys(LOCS).filter(k=>LOCS[k].r===r)}
 
 function newGame(diff){
+  // the community being replaced is kept as a backup copy, so a save is never lost to a new game
+  const old=KV.get(SAVE_KEY);if(old)KV.set(SAVE_KEY+'-prev',old);
   S={v:1,diff:DIFF[diff]?diff:'normal',day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
     upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
@@ -749,7 +764,7 @@ function seedNests(r,n){
   for(let i=0;i<Math.min(n,ks.length);i++)S.locs[ks[i]].nest++;
 }
 function save(){if(!S)return;KV.set(SAVE_KEY,JSON.stringify(S))}
-function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){return null}}
+function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){try{console.error('save could not be opened',e)}catch(x){}return null}}
 function migrate(d){
   if(!d||!d.surv)return null;
   const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0}};
@@ -1243,7 +1258,7 @@ function intro(){const C=STORY[S.chapter];if(C)modal({cut:'in'+S.chapter,t:`Chap
 const ACT={
   continue(){S=load();if(!S)return;UI.tab='home';show('base');render()},
   newgame(){const go=()=>diffPick(d=>{newGame(d);show('base');UI.tab='home';render();intro()});
-    if(load())modal({t:'Start over?',h:'<p>This replaces your current community. They will be gone for good.</p>',btns:[{t:'Start a new community',cls:'red',fn:go},{t:'Keep my community',cls:'ghost'}]});else go()},
+    if(load()||KV.get(SAVE_KEY))modal({t:'Start over?',h:'<p>This replaces your current community. They will be gone for good.</p>',btns:[{t:'Start a new community',cls:'red',fn:go},{t:'Keep my community',cls:'ghost'}]});else go()},
   howto(){modal({t:'How to play',h:HOWTO})},
   quit(){save();show('title');titleRefresh()},
   tab(g){UI.tab=g;$('#sheet').scrollTop=0;render()},
@@ -2820,7 +2835,7 @@ function drawTitle(t){
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b2350');g.addColorStop(.45,'#7a4f73');g.addColorStop(.75,'#e98a5f');g.addColorStop(1,'#f5b77a');c.fillStyle=g;c.fillRect(0,0,W,H);
   circ(c,W*.74,H*.3,Math.min(W,H)*.09,'#ffd98a',0);c.fillStyle='rgba(255,217,138,.25)';c.beginPath();c.arc(W*.74,H*.3,Math.min(W,H)*.14,0,6.3);c.fill();
   for(let i=0;i<30;i++){c.fillStyle=`rgba(255,250,220,${.4+.4*Math.sin(t*2+i)})`;c.fillRect((i*137)%W,(i*71)%(H*.35),2,2)}
-  const hill=(y,col,amp,f,o)=>{c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=12)c.lineTo(x,y+Math.sin(x*f+o)*amp);c.lineTo(W,H);c.closePath();fs(c,col,3)};
+  const hill=(y,col,amp,f,o)=>{c.beginPath();c.moveTo(-8,H+8);for(let x=-8;;x+=12){const X=Math.min(x,W+8);c.lineTo(X,y+Math.sin(X*f+o)*amp);if(X>=W+8)break}c.lineTo(W+8,H+8);c.closePath();fs(c,col,3)};
   hill(H*.52,'#5b4a7a',18,.008,1);hill(H*.6,'#4f6e5a',14,.011,2);
   // farmhouse
   const fx=W*.18,fy=H*.6;c.save();c.translate(fx,fy);const s=Math.min(1.4,W/600);c.scale(s,s);
@@ -3935,8 +3950,12 @@ function titleRefresh(){
 }
 joyIdle();
 titleRefresh();
+// the title is drawn again once the whole page script has run, so a save is offered even if something it needs is defined
+// further down the page (that is how the Continue button went missing in 1.1)
+setTimeout(()=>{if(!$('#title').hidden)titleRefresh()},0);
 // native storage is the real copy: pull it in, and redraw the title if it differed (an older build's save is copied over)
-KV.sync([SAVE_KEY,PREF_KEY,FULL_KEY]).then(ch=>{if(ch.includes(PREF_KEY))loadPrefs();if(ch.length&&!$('#title').hidden)titleRefresh()});
+KV.sync([SAVE_KEY,PREF_KEY,FULL_KEY,ACH_KEY]).then(ch=>{if(ch.includes(PREF_KEY))loadPrefs();
+  if(ch.includes(ACH_KEY)&&typeof achReload==='function')achReload();if(ch.length&&!$('#title').hidden)titleRefresh()});
 /* ================= backpack: drag and drop, tap outside to close ================= */
 // Drag any tile onto another section: Equipped (wear it), Backpack (take it, or swap onto a bag item when full),
 // Van trunk (stow it) or On the ground (drop it). Touch: hold briefly, then drag, so the sheet still scrolls.
@@ -4222,12 +4241,6 @@ if(/[?&]trailer/.test(location.search)||!/notrailer/.test(location.search)&&!nav
 /* ================= stat points, difficulty, achievements ================= */
 // Stat points: a survivor gets one point for every level past 1 and the player spends it on the Crew tab, up to 5 in each
 // stat. Fighting, Shooting and Scavenging still grow by use. Survivors from older saves get points for the levels they have.
-const ATTR={
-  str:{n:'Strength',d:'Melee damage +8%',k:.08,ic:'strike'},
-  end:{n:'Endurance',d:'+8 health, +10 stamina',hp:8,st:10,reg:.06,ic:'meds'},
-  aim:{n:'Aim',d:'Gun damage +8%, steadier',k:.08,acc:.02,ic:'shoot'},
-  stl:{n:'Stealth',d:'The dead notice you later',k:.08,ic:'search'}};
-const ATTR_MAX=5;
 function att(s,k){return (s&&s.at&&s.at[k])||0}
 function stMax(s){return 100+ATTR.end.st*att(s,'end')}
 function stealthMul(s){return 1-ATTR.stl.k*att(s,'stl')}
@@ -4245,10 +4258,6 @@ function statUp(s,k){
 ACT.statup=g=>{const [id,k]=String(g).split('|');statUp(alive().find(x=>x.id===id),k);render()};
 
 /* ---- difficulty: picked for a new community, can be changed from the Menu ---- */
-const DIFF={
-  easy:{n:'Easy',d:'The dead hit softer and go down faster. The horde grows slowly and wounds heal quicker.',zhp:.8,zdmg:.65,sight:.85,horde:.6,heal:4},
-  normal:{n:'Normal',d:'The valley as it was meant to be played.',zhp:1,zdmg:1,sight:1,horde:1,heal:0},
-  hard:{n:'Hard',d:'The dead are tougher, hit harder and spot you sooner. The horde grows fast and wounds heal slowly.',zhp:1.3,zdmg:1.4,sight:1.15,horde:1.4,heal:-3}};
 function dif(){return DIFF[S&&S.diff]||DIFF.normal}
 function diffPick(cb,cur){
   modal({t:cur?'Difficulty':'Choose a difficulty',h:`<p>${cur?'The change starts right away. Your community and progress stay as they are.':'You can change it later from the Menu.'}</p>`,
@@ -4257,8 +4266,7 @@ function diffPick(cb,cur){
 ACT.difficulty=()=>diffPick(k=>{if(!S||k===S.diff)return;S.diff=k;log(`Difficulty set to ${DIFF[k].n}.`);save();toast(`Difficulty: ${DIFF[k].n}`);render()},S&&S.diff||'normal');
 
 /* ---- achievements: kept on the device across communities, work offline ---- */
-const ACH_KEY='ashfield-achievements';
-let ACH={};try{ACH=JSON.parse(KV.get(ACH_KEY)||'{}')||{}}catch(e){ACH={}}
+let ACH={};function achReload(){try{ACH=JSON.parse(KV.get(ACH_KEY)||'{}')||{}}catch(e){ACH={}}}achReload();
 const stc=k=>(S&&S.stats&&S.stats[k])||0;
 const facBuilt=()=>Object.keys(FAC).filter(k=>k!=='beds'&&S.fac[k]>0).length;
 const topStat=()=>Math.max(0,...alive().map(s=>Math.max(0,...Object.values(s.at||{}))));

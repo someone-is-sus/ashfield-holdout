@@ -1,5 +1,18 @@
 
 /* ================= state, survivors and community rules ================= */
+// stat point and difficulty tables live here, ahead of migrate() and the title screen, which read them while the page
+// is still loading (p9e.js has the rest of stat points, difficulty and achievements)
+const ATTR={
+  str:{n:'Strength',d:'Melee damage +8%',k:.08,ic:'strike'},
+  end:{n:'Endurance',d:'+8 health, +10 stamina',hp:8,st:10,reg:.06,ic:'meds'},
+  aim:{n:'Aim',d:'Gun damage +8%, steadier',k:.08,acc:.02,ic:'shoot'},
+  stl:{n:'Stealth',d:'The dead notice you later',k:.08,ic:'search'}};
+const ATTR_MAX=5;
+const DIFF={
+  easy:{n:'Easy',d:'The dead hit softer and go down faster. The horde grows slowly and wounds heal quicker.',zhp:.8,zdmg:.65,sight:.85,horde:.6,heal:4},
+  normal:{n:'Normal',d:'The valley as it was meant to be played.',zhp:1,zdmg:1,sight:1,horde:1,heal:0},
+  hard:{n:'Hard',d:'The dead are tougher, hit harder and spot you sooner. The horde grows fast and wounds heal slowly.',zhp:1.3,zdmg:1.4,sight:1.15,horde:1.4,heal:-3}};
+const ACH_KEY='ashfield-achievements';
 const SAVE_KEY='ashfield-scratch-v1',PREF_KEY='ashfield-scratch-prefs';
 let S=null;
 let PREFS={sound:true,quality:'full',haptics:true};
@@ -61,6 +74,8 @@ function fuelFor(k){const r=LOCS[k].r;return LOCS[k].fuel}
 function regionLocs(r){return Object.keys(LOCS).filter(k=>LOCS[k].r===r)}
 
 function newGame(diff){
+  // the community being replaced is kept as a backup copy, so a save is never lost to a new game
+  const old=KV.get(SAVE_KEY);if(old)KV.set(SAVE_KEY+'-prev',old);
   S={v:1,diff:DIFF[diff]?diff:'normal',day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
     upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
@@ -78,7 +93,7 @@ function seedNests(r,n){
   for(let i=0;i<Math.min(n,ks.length);i++)S.locs[ks[i]].nest++;
 }
 function save(){if(!S)return;KV.set(SAVE_KEY,JSON.stringify(S))}
-function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){return null}}
+function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){try{console.error('save could not be opened',e)}catch(x){}return null}}
 function migrate(d){
   if(!d||!d.surv)return null;
   const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0}};

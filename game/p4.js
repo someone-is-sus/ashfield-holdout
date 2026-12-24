@@ -285,7 +285,7 @@ function intro(){const C=STORY[S.chapter];if(C)modal({cut:'in'+S.chapter,t:`Chap
 const ACT={
   continue(){S=load();if(!S)return;UI.tab='home';show('base');render()},
   newgame(){const go=()=>diffPick(d=>{newGame(d);show('base');UI.tab='home';render();intro()});
-    if(load())modal({t:'Start over?',h:'<p>This replaces your current community. They will be gone for good.</p>',btns:[{t:'Start a new community',cls:'red',fn:go},{t:'Keep my community',cls:'ghost'}]});else go()},
+    if(load()||KV.get(SAVE_KEY))modal({t:'Start over?',h:'<p>This replaces your current community. They will be gone for good.</p>',btns:[{t:'Start a new community',cls:'red',fn:go},{t:'Keep my community',cls:'ghost'}]});else go()},
   howto(){modal({t:'How to play',h:HOWTO})},
   quit(){save();show('title');titleRefresh()},
   tab(g){UI.tab=g;$('#sheet').scrollTop=0;render()},

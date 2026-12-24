@@ -454,7 +454,7 @@ function drawTitle(t){
   const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2b2350');g.addColorStop(.45,'#7a4f73');g.addColorStop(.75,'#e98a5f');g.addColorStop(1,'#f5b77a');c.fillStyle=g;c.fillRect(0,0,W,H);
   circ(c,W*.74,H*.3,Math.min(W,H)*.09,'#ffd98a',0);c.fillStyle='rgba(255,217,138,.25)';c.beginPath();c.arc(W*.74,H*.3,Math.min(W,H)*.14,0,6.3);c.fill();
   for(let i=0;i<30;i++){c.fillStyle=`rgba(255,250,220,${.4+.4*Math.sin(t*2+i)})`;c.fillRect((i*137)%W,(i*71)%(H*.35),2,2)}
-  const hill=(y,col,amp,f,o)=>{c.beginPath();c.moveTo(0,H);for(let x=0;x<=W;x+=12)c.lineTo(x,y+Math.sin(x*f+o)*amp);c.lineTo(W,H);c.closePath();fs(c,col,3)};
+  const hill=(y,col,amp,f,o)=>{c.beginPath();c.moveTo(-8,H+8);for(let x=-8;;x+=12){const X=Math.min(x,W+8);c.lineTo(X,y+Math.sin(X*f+o)*amp);if(X>=W+8)break}c.lineTo(W+8,H+8);c.closePath();fs(c,col,3)};
   hill(H*.52,'#5b4a7a',18,.008,1);hill(H*.6,'#4f6e5a',14,.011,2);
   // farmhouse
   const fx=W*.18,fy=H*.6;c.save();c.translate(fx,fy);const s=Math.min(1.4,W/600);c.scale(s,s);
