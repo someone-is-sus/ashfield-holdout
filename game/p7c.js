@@ -114,7 +114,7 @@ function init3D(){
     build3D();G3.on=true;G3.cv.style.display='block';resize();
   }catch(e){console.error(e);G3FAIL=true;if(G3){G3.on=false;G3.cv.style.display='none'}}
 }
-function dispose3D(){G3.scene.traverse(o=>{if(o.geometry&&!o.geometry.keep)o.geometry.dispose();if(o.material){const m=o.material;if(m.map)m.map.dispose();if(!m.keep)m.dispose()}});G3.scene=null}
+function dispose3D(){G3.scene.traverse(o=>{if(o.geometry&&!o.geometry.keep)o.geometry.dispose();if(o.material){const m=o.material;if(m.map&&!m.map.keepTex)m.map.dispose();if(!m.keep)m.dispose()}});G3.scene=null}
 function mat3(col){let m=G3.mats.get(col);if(!m){m=new THREE.MeshLambertMaterial({color:new THREE.Color(...col3(col))});m.keep=true;G3.mats.set(col,m)}return m}
 const shellH=s=>s.kind==='box'?30:s.fl*WH*.95;
 function shell3(b,s){const x0=s.x*T,z0=s.y*T,w=s.w*T,d=s.h*T,cx=x0+w/2,cz=z0+d/2;
@@ -132,15 +132,16 @@ function shell3(b,s){const x0=s.x*T,z0=s.y*T,w=s.w*T,d=s.h*T,cx=x0+w/2,cz=z0+d/2
 function build3D(){
   const M=RUN.M,W=M.w,H=M.h,full=PREFS.quality!=='light',S=G3;
   for(const k of ['box','ico','cyl','cone','sph'])S[k].keep=true;
-  const sc=S.scene=new THREE.Scene();sc.background=new THREE.Color(0x2a3a2a);
-  sc.add(new THREE.AmbientLight(0xffffff,.7));
-  const sun=S.sun=new THREE.DirectionalLight(RUN.tod==='dusk'?0xffc9a0:RUN.tod==='morning'?0xfff0d8:0xffffff,.42);sc.add(sun);sc.add(sun.target);
-  S.rd.shadowMap.enabled=full;S.rd.shadowMap.type=THREE.PCFSoftShadowMap;
-  if(full){sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc2=sun.shadow.camera;sc2.left=-460;sc2.right=460;sc2.top=460;sc2.bottom=-460;sc2.near=50;sc2.far=1600;sun.shadow.bias=-.0015}
+  const L=LIGHT3[RUN.night?'night':RUN.tod]||LIGHT3.midday;
+  const sc=S.scene=new THREE.Scene();sc.background=new THREE.Color(L.bg);
+  sc.add(S.hemi=new THREE.HemisphereLight(L.sky,L.gnd,L.h));
+  const sun=S.sun=new THREE.DirectionalLight(L.sun,L.s);S.sunDir=L.dir;sc.add(sun);sc.add(sun.target);
+  S.rd.shadowMap.enabled=full;S.rd.shadowMap.type=THREE.PCFSoftShadowMap;S.shR=0;
+  if(full){sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc2=sun.shadow.camera;sc2.left=-460;sc2.right=460;sc2.top=460;sc2.bottom=-460;sc2.near=50;sc2.far=1800;sun.shadow.bias=-.0012;sun.shadow.normalBias=.6}
   S.cam=new THREE.PerspectiveCamera(FOV,VW/Math.max(1,VH),20,6000);
   // ground: the painted 2D ground (without walls and fences) laid flat as one texture
   const s=Math.min(full?1:.5,4096/(W*T),4096/(H*T),Math.sqrt(6e6/(W*T*H*T)));
-  const gc=document.createElement('canvas');gc.width=Math.ceil(W*T*s);gc.height=Math.ceil(H*T*s);const g=gc.getContext('2d');g.scale(s,s);G3SKIP=true;try{drawGround(g,M)}finally{G3SKIP=false}
+  const gc=document.createElement('canvas');gc.width=Math.ceil(W*T*s);gc.height=Math.ceil(H*T*s);const g=gc.getContext('2d');g.scale(s,s);G3SKIP=true;try{drawGround(g,M)}finally{G3SKIP=false}groundAO(g,M,s);
   const tex=new THREE.CanvasTexture(gc);tex.generateMipmaps=false;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;tex.anisotropy=Math.min(4,S.rd.capabilities.getMaxAnisotropy());
   const gm=new THREE.Mesh(new THREE.PlaneGeometry(W*T,H*T),new THREE.MeshLambertMaterial({map:tex}));gm.rotation.x=-Math.PI/2;gm.position.set(W*T/2,0,H*T/2);gm.receiveShadow=true;sc.add(gm);
   // static world in chunks so off-screen parts are skipped
@@ -199,9 +200,11 @@ function build3D(){
   const NZ=220,im=(geo,mat,n)=>{const m=new THREE.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.setColorAt(0,new THREE.Color(1,1,1));m.count=0;m.castShadow=full;sc.add(m);return m};
   S.zT=im(S.box,new THREE.MeshLambertMaterial(),NZ);S.zH=im(S.sph,new THREE.MeshLambertMaterial(),NZ);S.zL=im(S.box,new THREE.MeshLambertMaterial(),NZ*4);
   S.zE=im(S.box,new THREE.MeshBasicMaterial(),NZ*2);S.zE.castShadow=false;
+  S.zO=[];for(const z of [S.zT,S.zH,S.zL]){const o=new THREE.InstancedMesh(z.geometry,outMat3(),z.instanceMatrix.count);o.instanceMatrix=z.instanceMatrix;o.frustumCulled=false;o.count=0;sc.add(o);S.zO.push([z,o])}
+  S.bl=im(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:blobTex3(),transparent:true,depthWrite:false,color:0x000000,opacity:full?.34:.42}),NZ+40);S.bl.castShadow=false;S.bl.renderOrder=1;
   S.dr=im(S.box,new THREE.MeshLambertMaterial(),80);
   S.dc=im(new THREE.CircleGeometry(1,10),new THREE.MeshBasicMaterial({transparent:true,opacity:.5,depthWrite:false}),160);S.dc.castShadow=false;S.decals=[];S.dcDirty=false;
-  S.people=new Map();S.nests=new Map();S.vans=new Map();
+  S.people=new Map();S.nests=new Map();S.vans=new Map();S.vig=null;
   if(RUN.mode==='quick'){const e=M.exit;if(e.van){const b=new Batch();van3(b,false);const m=b.mesh(sm);m.position.set(e.x,0,e.y);m.castShadow=full;sc.add(m)}
     else{const b=new Batch();b.box(e.x,0,e.y,4,14,4,'#c0392b');b.box(e.x,14,e.y,5,5,5,'#ffdf6a');const m=b.mesh(sm);sc.add(m)}}
   S.mB=new THREE.Matrix4();S.mA=new THREE.Matrix4();S.mC=new THREE.Matrix4();S.col=new THREE.Color();
@@ -212,19 +215,20 @@ function person3(look,o={}){
   const piv=(x,y,z)=>{const p=new THREE.Group();p.position.set(x,y,z);g.add(p);return p};
   const shirt=o.armor&&o.armor!=='clothes'&&ARMOR[o.armor].col?ARMOR[o.armor].col:look.shirt;
   const lL=piv(-3.6,11,0),lR=piv(3.6,11,0);mk(G3.box,look.pants,5.6,11,6,0,-5.5,0,lL);mk(G3.box,look.pants,5.6,11,6,0,-5.5,0,lR);
-  mk(G3.box,shirt,15,13,9,0,17,0);
+  for(const l of [lL,lR])mk(G3.box,'#4a3a32',6.2,3.2,8,0,-9.6,1,l);
+  mk(G3.box,shirt,15,13,9,0,17,0);mk(G3.box,shade(look.pants,-.15),15.4,2.2,9.4,0,11.4,0);
   const aL=piv(-9.6,22,0),aR=piv(9.6,22,0);mk(G3.box,shirt,4.4,7,5,0,-3,0,aL);mk(G3.box,look.skin,4,5,4.4,0,-8.5,0,aL);mk(G3.box,shirt,4.4,7,5,0,-3,0,aR);mk(G3.box,look.skin,4,5,4.4,0,-8.5,0,aR);
-  mk(G3.sph,look.skin,8.6,8.2,8.2,0,31,0);mk(G3.sph,look.hair,9.1,6.6,8.9,0,34,-1.2);
-  if(look.hs===1)mk(G3.box,look.hair,16,10,4,0,28,-6.5);if(look.hs===4)mk(G3.sph,look.hair,4,4,4,0,41,-2);
-  for(const s of [-1,1]){mk(G3.box,'#3a2a22',1.6,2.4,1,s*3.2,31,8)}
-  if(o.spec==='builder'||o.hat==='hard')mk(G3.sph,'#ffcf3a',9.4,5,9.4,0,36,0);
+  mk(G3.sph,look.skin,9.4,9,9,0,32,0);mk(G3.sph,look.hair,9.9,7.2,9.7,0,35.4,-1.3);
+  if(look.hs===1)mk(G3.box,look.hair,16,10,4,0,29,-7);if(look.hs===4)mk(G3.sph,look.hair,4,4,4,0,42.5,-2);
+  for(const s of [-1,1]){mk(G3.box,'#ffffff',2.6,3,1,s*3.4,32,8.2);mk(G3.box,'#2a1d18',1.5,2.2,1,s*3.4,32.2,8.9)}
+  if(o.spec==='builder'||o.hat==='hard')mk(G3.sph,'#ffcf3a',10.2,5.4,10.2,0,37.5,0);
   if(o.bag&&BAGS[o.bag])mk(G3.box,BAGS[o.bag].col,11,10+BAGS[o.bag].cap,5+BAGS[o.bag].cap*.5,0,18,-7-BAGS[o.bag].cap*.25);
   const wp=new THREE.Group();wp.position.set(0,-10,0);aR.add(wp);
-  g.userData={lL,lR,aL,aR,wp,key:''};return g;
+  outline3(g);g.userData={lL,lR,aL,aR,wp,key:''};return g;
 }
 function weapon3(g,k,len){
   const u=g.userData;if(u.key===k)return;u.key=k;while(u.wp.children.length)u.wp.remove(u.wp.children[0]);
-  const mk=(col,sx,sy,sz,x,y,z)=>{const m=new THREE.Mesh(G3.box,mat3(col));m.scale.set(sx,sy,sz);m.position.set(x,y,z);u.wp.add(m)};
+  const mk=(col,sx,sy,sz,x,y,z)=>{const m=new THREE.Mesh(G3.box,mat3(col));m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.add(new THREE.Mesh(G3.box,outMat3()));u.wp.add(m)};
   if(GUNS[k]){const L=k==='rifle'||k==='shotgun'?24:k==='smg'?16:k==='crossbow'?18:11;mk('#3c3f4a',3,3.4,L,0,0,L/2);if(k==='rifle'||k==='shotgun')mk('#8a5a2e',3.2,4.4,8,0,-1,-2);if(k==='crossbow')mk('#7a4a26',18,2,2,0,0,L-3);return}
   const col={pipe:'#9aa3ad',bat:'#c98a4a',crowbar:'#c0392b',machete:'#d5dde3',axe:'#8a5a2e',sledge:'#7a5a3a'}[k]||'#999',L=Math.max(18,len||22);
   mk(col,2.6,2.6,L,0,0,L/2);if(k==='axe')mk('#d64a3a',2,9,7,0,3,L-3);if(k==='sledge')mk('#6c7480',7,8,9,0,0,L-3);if(k==='bat')mk(col,4,4,9,0,0,L-4);if(k==='machete')mk('#e3e9ee',1.2,5,L-6,0,1,L/2+3);
@@ -242,7 +246,8 @@ function draw3D(t,dt){
   const sx=RUN.shake?R(-RUN.shake,RUN.shake):0,sy=RUN.shake?R(-RUN.shake,RUN.shake):0;
   const th=Math.tan(FOV*Math.PI/360),D=(VH/CAM.z)/(2*th);S.F=(VH/2)/th;
   cam.aspect=VW/Math.max(1,VH);cam.position.set(CAM.x+sx,D*Math.sin(PITCH),CAM.y+sy+D*Math.cos(PITCH));cam.lookAt(CAM.x+sx,0,CAM.y+sy);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-  S.sun.position.set(CAM.x-230,600,CAM.y+280);S.sun.target.position.set(CAM.x,0,CAM.y);
+  const sd=S.sunDir;S.sun.position.set(CAM.x+sd[0],sd[1],CAM.y+sd[2]);S.sun.target.position.set(CAM.x,0,CAM.y);
+  if(S.sun.castShadow){const r=Math.ceil((Math.max(hw,hh)+120)/40)*40;if(r!==S.shR){S.shR=r;const q=S.sun.shadow.camera;q.left=q.bottom=-r;q.right=q.top=r;q.updateProjectionMatrix()}}
   // which building is the player in; roofs near the player fade away
   const ptx=Math.floor(P.x/T),pty=Math.floor(P.y/T),pb=RUN.inVan?-1:M.b[pty*M.w+ptx];RUN.inB=pb;
   for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-Math.max(2.2*T,(B.fl-1)*WH*.72+70)):Math.hypot(ex,ey)<3.5*T);
@@ -286,8 +291,15 @@ function draw3D(t,dt){
     S.zL.setMatrixAt(nz*4+2,armM(mA,mB,mC,-9.4*fat,reach+w*.15));S.zL.setColorAt(nz*4+2,col);S.zL.setMatrixAt(nz*4+3,armM(mA,mB,mC,9.4*fat,reach-w*.15));S.zL.setColorAt(nz*4+3,col);
     col.setRGB(...col3(z.elite?'#ffcf4a':z.type==='howler'?'#fff27a':'#ff4a3a'));for(const sd of [-1,1]){setP(S.zE,ne++,sd*3.2,31.5,8.2,2.2,2.2,1,0,col)}
     nz++}
-  S.zT.count=S.zH.count=nz;S.zL.count=nz*4;S.zE.count=ne;
+  S.zT.count=S.zH.count=nz;S.zL.count=nz*4;S.zE.count=ne;for(const [z,o] of S.zO)o.count=z.count;
   for(const m of [S.zT,S.zH,S.zL,S.zE]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  // soft round shadows under everyone that moves, so they sit on the ground (also with shadows off)
+  let nb=0;const blob=(x,y,rx,ry,a)=>{if(nb>=S.bl.instanceMatrix.count)return;mB.makeRotationX(-Math.PI/2);if(a){mC.makeRotationZ(-a);mB.multiply(mC)}mC.makeScale(rx,ry,1);mB.multiply(mC);mB.setPosition(x,.9,y);S.bl.setMatrixAt(nb++,mB)};
+  if(!RUN.inVan&&P.hp>0)blob(P.x+2,P.y+2,26,22);
+  for(const n of RUN.npcs||[])if(near2(n.x,n.y))blob(n.x+2,n.y+2,26,22);
+  for(const z of RUN.zs){if(z.dead||!near2(z.x,z.y))continue;const k=z.r/12*(z.type==='swell'?1.4:1);blob(z.x+2,z.y+2,26*k,22*k)}
+  if(RUN.car)blob(RUN.car.x,RUN.car.y,98,58,RUN.car.a);
+  S.bl.count=nb;S.bl.instanceMatrix.needsUpdate=true;
   // loot on the ground
   let nd=0;for(const d of RUN.drops){if(nd>=80||!near2(d.x,d.y))continue;mB.makeRotationY(t*1.5+d.bob);mB.setPosition(d.x,9+Math.sin(t*3+d.bob)*3,d.y);mC.makeScale(9,9,9);mB.multiply(mC);S.dr.setMatrixAt(nd,mB);col.setRGB(...col3(itemCol(d.it)));S.dr.setColorAt(nd,col);nd++}
   S.dr.count=nd;S.dr.instanceMatrix.needsUpdate=true;if(S.dr.instanceColor)S.dr.instanceColor.needsUpdate=true;
@@ -331,14 +343,46 @@ function draw3D(t,dt){
   if(RUN.searching){const S2=RUN.searching,[a,b,k]=P3(S2.c.x,S2.c.y,30);c.lineWidth=5;c.strokeStyle='rgba(58,42,34,.5)';c.beginPath();c.arc(a,b,22*k,0,6.3);c.stroke();c.strokeStyle='#ffcf4a';c.beginPath();c.arc(a,b,22*k,-Math.PI/2,-Math.PI/2+S2.t/S2.dur*6.283);c.stroke()}
   // weather, light and the HUD pieces shared with the 2D view
   const k0=S.F/D;
-  if(TINT[RUN.tod]){c.fillStyle=TINT[RUN.tod];c.fillRect(0,0,VW,VH)}
+  if(TINT3[RUN.tod]){c.fillStyle=TINT3[RUN.tod];c.fillRect(0,0,VW,VH)}
   if(RUN.night||RUN.tod==='dusk'){LKY=KY;drawLight(c,t,k0);LKY=1;
     for(const zz of RUN.zs){if(!near2(zz.x,zz.y))continue;const [a,b,k]=P3(zz.x,zz.y,31*zz.r/12);const cl=zz.elite?'#ffcf4a':'#ff4a3a';c.fillStyle=cl;c.shadowColor=cl;c.shadowBlur=6;for(const sd of [-1,1]){c.beginPath();c.arc(a+sd*3.4*k,b,1.9*k,0,6.3);c.fill()}c.shadowBlur=0}}
   if(RUN.rain)drawRain(c,t,dt);
   if(RUN.flash>0){c.fillStyle=`rgba(200,30,30,${RUN.flash*.6})`;c.fillRect(0,0,VW,VH)}
   if(!RUN.inVan&&P.hp<P.max*.3){const g=c.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.3,VW/2,VH/2,Math.max(VW,VH)*.7);g.addColorStop(0,'rgba(180,0,0,0)');g.addColorStop(1,`rgba(180,0,0,${.35+Math.sin(t*6)*.12})`);c.fillStyle=g;c.fillRect(0,0,VW,VH)}
+  if(!RUN.night)c.drawImage(vig3(),0,0,VW,VH);
   drawIndicators(c,t,k0);drawMinimap(c);
 }
+/* light for each time of day: sky and ground colour of the soft fill light, and the sun (colour, strength, where it shines from) */
+const LIGHT3={
+  morning:{bg:0x3a3a34,sky:0xfff0dc,gnd:0x80705c,h:.64,sun:0xffd2a0,s:.52,dir:[-440,380,40]},
+  midday:{bg:0x2a3a2a,sky:0xfff6ea,gnd:0x8c7c62,h:.62,sun:0xfff0d8,s:.55,dir:[-330,560,110]},
+  dusk:{bg:0x2e2434,sky:0xe6c0d4,gnd:0x6e5260,h:.64,sun:0xffb07a,s:.6,dir:[420,330,60]},
+  night:{bg:0x141826,sky:0xdfe6ff,gnd:0x8a8aa0,h:.68,sun:0xd8e0ff,s:.4,dir:[-260,560,90]}};
+const TINT3={morning:'rgba(255,190,150,.06)',midday:null,dusk:'rgba(140,70,120,.13)',night:'rgba(30,40,90,.22)'};
+/* cartoon ink outline: the back faces of a slightly larger copy, the way the 2D art is drawn with a dark line */
+function outMat3(){if(G3.om)return G3.om;const m=G3.om=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{w:{value:1.6},k:{value:new THREE.Color(0x2b1f19)}},
+  vertexShader:`uniform float w;void main(){
+    #ifdef USE_INSTANCING
+    mat4 M=modelMatrix*instanceMatrix;
+    #else
+    mat4 M=modelMatrix;
+    #endif
+    vec4 p=M*vec4(position,1.);vec3 d=mat3(M)*position;float l=length(d);if(l>1e-4)p.xyz+=d/l*w;gl_Position=projectionMatrix*viewMatrix*p;}`,
+  fragmentShader:`uniform vec3 k;void main(){gl_FragColor=vec4(k,1.);}`});m.keep=true;return m}
+function outline3(g){const ms=[];g.traverse(o=>{if(o.isMesh&&!o.userData.ol&&Math.max(o.scale.x,o.scale.y,o.scale.z)>3.5)ms.push(o)});for(const m of ms){const o=new THREE.Mesh(m.geometry,outMat3());o.userData.ol=1;o.castShadow=false;m.add(o)}}
+function blobTex3(){if(G3.blt)return G3.blt;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.45,'rgba(255,255,255,.75)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
+  const t=G3.blt=new THREE.CanvasTexture(c);t.keepTex=true;return t}
+function vig3(){const S=G3;if(S.vig)return S.vig;const c=S.vig=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(64,64,36,64,64,92);
+  gr.addColorStop(0,'rgba(30,18,40,0)');gr.addColorStop(1,'rgba(30,18,40,.3)');g.fillStyle=gr;g.fillRect(0,0,128,128);return c}
+/* soft darkening on the ground where it meets walls, trees and parked things (ambient occlusion painted once into the ground texture) */
+function groundAO(g,M,s){const OFF=1e5;g.save();g.shadowOffsetX=OFF;g.shadowOffsetY=0;
+  g.shadowColor='rgba(26,18,10,.42)';g.shadowBlur=Math.max(4,13*s);g.fillStyle='#000';g.beginPath();const W=M.w,dx=OFF/s;
+  for(let j=0;j<M.h;j++)for(let i=0;i<W;i++){const v=M.t[j*W+i];if(v===3||v===4)g.rect(i*T-dx-(v===3?2:-11),j*T-(v===3?2:-11),v===3?T+4:T-22,v===3?T+4:T-22)}
+  g.fill();g.shadowColor='rgba(26,18,10,.32)';g.shadowBlur=Math.max(4,16*s);g.beginPath();
+  for(const o of M.solids){if(o.cont||o.nest||o.furn)continue;const r=o.k==='tree'?14*(o.s||1):o.k==='car'?20:o.r?o.r*.8:0;if(r)g.moveTo(o.x-dx+r,o.y),g.arc(o.x-dx,o.y,r,0,6.3)}
+  for(const c of M.conts)if(c.kind==='car'&&c.bid<0){g.moveTo(c.x-dx+22,c.y);g.arc(c.x-dx,c.y,22,0,6.3)}
+  g.fill();g.restore()}
 function legM(mA,mB,mC,x,rx){mA.makeTranslation(x,11,0);mC.makeRotationX(rx);mA.multiply(mC);mC.makeTranslation(0,-5.5,0);mA.multiply(mC);mC.makeScale(5.6,11,6);mA.multiply(mC);return mA.premultiply(mB)}
 function armM(mA,mB,mC,x,rx){mA.makeTranslation(x,22,0);mC.makeRotationX(rx);mA.multiply(mC);mC.makeTranslation(0,-6,0);mA.multiply(mC);mC.makeScale(4.4,12,4.6);mA.multiply(mC);return mA.premultiply(mB)}
 /* ---- switch between the 3D and the 2D view ---- */
