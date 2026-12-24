@@ -166,16 +166,25 @@ function build3D(){
     else if(o.k==='car')car3(b,o.x,o.y,o.a||0,o.col||'#888',true);
     else if(o.k==='tank'){b.geo(S.cyl,o.x,24,o.y,o.r,48,o.r,'#c9cfd4');b.geo(S.cyl,o.x,49,o.y,o.r*.92,3,o.r*.92,'#aab3bc');b.box(o.x+o.r-2,0,o.y,4,48,4,'#8f97a0')}
     else if(o.k==='fountain'){b.geo(S.cyl,o.x,5,o.y,o.r,10,o.r,'#c9c2b0');b.geo(S.cyl,o.x,5.5,o.y,o.r-5,10,o.r-5,'#5fb0e6');b.geo(S.cyl,o.x,14,o.y,5,28,5,'#d8d2c6');b.geo(S.cyl,o.x,28,o.y,11,4,11,'#c9c2b0')}
+    else if(o.k==='lamp'){b.box(o.x,0,o.y,3,60,3,'#4a4f5c');b.box(o.x,58,o.y+5,4,3,12,'#4a4f5c');b.box(o.x,55,o.y+10,7,4,7,'#ffe9a8')}
+    else if(o.k==='barricade'){const a=o.a||0;b.box(o.x,10,o.y,40,6,4,'#f2f2ee',a);b.box(o.x,10,o.y,10,6.4,4.4,'#e8573f',a);b.box(o.x+(a?0:-16),0,o.y+(a?-16:0),3,14,6,'#5a5f6a',a);b.box(o.x+(a?0:16),0,o.y+(a?16:0),3,14,6,'#5a5f6a',a)}
+    else if(o.k==='wtower'||o.k==='mast'||o.k==='ftower'){const H2=o.k==='mast'?150:110,col=o.k==='ftower'?'#8a6a4a':'#8f97a0';for(const [p,q] of [[-12,-12],[12,-12],[-12,12],[12,12]])b.box(o.x+p,0,o.y+q,3,H2,3,col);for(let y=20;y<H2;y+=28){b.box(o.x,y,o.y-12,26,2,2,col);b.box(o.x,y,o.y+12,26,2,2,col)}b.box(o.x+16,0,o.y,3,H2,8,'#c9b49a');
+      if(o.k==='wtower')b.geo(S.cyl,o.x,H2+18,o.y,22,36,22,'#9fb2c6');else if(o.k==='ftower'){b.box(o.x,H2,o.y,34,4,34,col);b.box(o.x,H2+4,o.y,30,18,30,'#c9a06a');b.geo(S.cone,o.x,H2+30,o.y,24,14,24,'#7d4433')}else{b.box(o.x,H2,o.y,4,30,4,'#e8573f');b.box(o.x,H2+30,o.y,6,4,6,'#ffd36a')}}
     else if(o.k==='sign'){for(const k of [-22,22])b.box(o.x+k,0,o.y,4,34,4,'#6b4a2e');b.box(o.x,20,o.y,78,26,3,'#3f7a4a');b.box(o.x,19,o.y,82,2,4,'#fff6e6')}
     else if(o.k==='barrel'){b.geo(S.cyl,o.x,12,o.y,10,24,10,'#5a6b7a');b.geo(S.cone,o.x,30,o.y,6,12,6,'#ff9a3c');b.geo(S.cone,o.x+2,28,o.y+1,3.5,8,3.5,'#ffdf6a')}}
-  for(const d of M.deco)if(d.k==='bush'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,7*d.s,d.y,13*d.s,9*d.s,11*d.s,'#5aa648');b.geo(S.ico,d.x+7*d.s,6*d.s,d.y+3,8*d.s,7*d.s,8*d.s,'#69b356')}
+  for(const d of M.deco)if(d.k==='trash'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,5*d.s,d.y,7*d.s,6*d.s,7*d.s,d.c);b.geo(S.ico,d.x+6,4*d.s,d.y+3,5*d.s,5*d.s,5*d.s,d.c)}else if(d.k==='bush'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,7*d.s,d.y,13*d.s,9*d.s,11*d.s,'#5aa648');b.geo(S.ico,d.x+7*d.s,6*d.s,d.y+3,8*d.s,7*d.s,8*d.s,'#69b356')}
   const sm=S.smat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   for(const b of chunks.values()){if(!b.p.length)continue;const m=b.mesh(sm);m.castShadow=full;sc.add(m)}
   // roofs: one mesh each so they can fade
   S.roofs=[];
   for(const B of M.bld){const b=new Batch(),bx=B.x*T-5,bz=B.y*T-5,bw=B.w*T+10,bd=B.h*T+10;
-    if(B.big){b.box(bx+bw/2,WH,bz+bd/2,bw,6,bd,shade(B.roof,-.25));b.box(bx+bw/2,WH+6,bz+bd/2,bw-14,1.5,bd-14,'#d8d2c6');
-      for(const [ax,az] of [[.22,.3],[.7,.6]])b.box(bx+bw*ax,WH+7,bz+bd*az,24,9,18,'#aab3bc');b.box(bx+bw*.48,WH+7,bz+bd*.25,26,3,16,'#9fd6f0');
+    const up=B.fl>1?(B.fl-1)*WH*.95:0;
+    if(up){const cx=bx+bw/2,cz=bz+bd/2,lit=RUN.night||RUN.tod==='dusk',win=(f,q)=>lit&&hash(B.id*7+f,q|0)<.3?'#ffd36a':'#9fd6f0';b.box(cx,WH,cz,bw-10,up,bd-10,B.col,0,B.col);
+      for(let f=0;f<B.fl-1;f++){const y=WH+f*WH*.95+8,wh=WH*.95-16;b.box(cx,WH+(f+1)*WH*.95-2,cz,bw-8,3,bd-8,shade(B.col,-.2));
+        for(let x=bx+18;x<=bx+bw-18;x+=22){b.box(x,y,bz+bd-4.3,13,wh,1.4,win(f,x));b.box(x,y,bz+4.3,13,wh,1.4,win(f+40,x))}
+        for(let z=bz+18;z<=bz+bd-18;z+=22){b.box(bx+4.3,y,z,1.4,wh,13,win(f+80,z));b.box(bx+bw-4.3,y,z,1.4,wh,13,win(f+120,z))}}}
+    if(B.big){b.box(bx+bw/2,WH+up,bz+bd/2,bw-(up?10:0),6,bd-(up?10:0),shade(B.roof,-.25));b.box(bx+bw/2,WH+up+6,bz+bd/2,bw-14-(up?10:0),1.5,bd-14-(up?10:0),'#d8d2c6');
+      for(const [ax,az] of [[.22,.3],[.7,.6]])b.box(bx+bw*ax,WH+up+7,bz+bd*az,24,9,18,'#aab3bc');b.box(bx+bw*.48,WH+up+7,bz+bd*.25,26,3,16,'#9fd6f0');
       for(const [dx,dy] of B.doors)if(dy===B.y+B.h)b.box((dx)*T,WH-6,bz+bd+6,T*2+12,3,16,B.roof)}
     else{const RH=24,half=Math.min(bw,bd)/2,top=shade(B.roof,.1),bot=shade(B.roof,-.1),side=shade(B.roof,-.22),y0=WH,y1=WH+RH;
       const tri=(a,c,d,col)=>{const k=col3(col),u=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);if(n[1]<0)n=n.map(q=>-q);for(const p of [a,c,d]){b.p.push(...p);b.n.push(...n);b.c.push(...k)}};
@@ -225,7 +234,7 @@ function P3(x,y,h){const v=G3.v.set(x,h||0,y).applyMatrix4(G3.cam.matrixWorldInv
 function decal3(x,y,c,r){const D=G3.decals;for(let i=0;i<3;i++){D.push({x:x+R(-r,r)*.6,y:y+R(-r,r)*.5,r:R(r*.35,r*.75),c});if(D.length>160)D.shift()}G3.dcDirty=true}
 function draw3D(t,dt){
   const S=G3,c=CX,M=RUN.M,P=RUN.P,o=tgt(),cam=S.cam;
-  const zoom=clamp(Math.min(VW,VH)/380,.88,1.6)*(RUN.inVan?(M.town?.8:.9):(M.town?1.02:1.14));CAM.z+=(zoom-CAM.z)*Math.min(1,dt*3);
+  const zoom=clamp(Math.min(VW,VH)/380,.88,1.6)*(RUN.inVan?(M.town?.8:.9):(M.town?1.02:1.14))*(RUN.scoutT>performance.now()?.45:1);CAM.z+=(zoom-CAM.z)*Math.min(1,dt*3);
   const lead=RUN.inVan?RUN.car.spd*.35:0,tx=o.x+(RUN.inVan?Math.cos(RUN.car.a)*lead:0),ty=o.y+(RUN.inVan?Math.sin(RUN.car.a)*lead:0);
   CAM.x+=(tx-CAM.x)*Math.min(1,dt*6);CAM.y+=(ty-CAM.y)*Math.min(1,dt*6);
   const hw=VW/2/CAM.z,hh=VH/2/CAM.z/Math.sin(PITCH);
@@ -236,7 +245,7 @@ function draw3D(t,dt){
   S.sun.position.set(CAM.x-230,600,CAM.y+280);S.sun.target.position.set(CAM.x,0,CAM.y);
   // which building is the player in; roofs near the player fade away
   const ptx=Math.floor(P.x/T),pty=Math.floor(P.y/T),pb=RUN.inVan?-1:M.b[pty*M.w+ptx];RUN.inB=pb;
-  for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-2.2*T):Math.hypot(ex,ey)<3.5*T);
+  for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-Math.max(2.2*T,(B.fl-1)*WH*.72+70)):Math.hypot(ex,ey)<3.5*T);
     B.near=near;B.fade=lerp(B.fade??1,near?0:1,Math.min(1,dt*8));m.material.opacity=B.fade;m.visible=B.fade>.03;m.material.depthWrite=B.fade>.9}
   for(const [sh,m,h] of S.shells||[]){const bx=sh.x*T,by=sh.y*T,hide=!RUN.inVan&&o.x>bx-20&&o.x<bx+sh.w*T+20&&o.y<by+16&&o.y>by-h*.75-30;
     sh.fade=lerp(sh.fade??1,hide?.28:1,Math.min(1,dt*8));m.material.opacity=sh.fade;m.material.depthWrite=sh.fade>.9}

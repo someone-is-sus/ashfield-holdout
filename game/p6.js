@@ -64,7 +64,7 @@ function loadArea(r,arrive,van){
     if(r!=='valley'){M.gate={x:M.home.x,y:M.home.y};M.home=null;M.exits={};for(let j=M.mainY-1;j<=M.mainY+3;j++)tset(M,M.w-1,j,4)}
     RUN.M=M;for(const k in g.placedLoc)storyHooks(M,k,[g.placedLoc[k]]);
     if(r==='valley'){populateValley(M);for(let i=0;i<RI(1,3);i++)addNPC(M,randomOpen(M,M.home,20*T,true),pick(regionLocs('valley')),null)}
-    else{populate(M,Math.round(M.w*M.h/140*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,M.gate);for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,M.gate,14*T,true),pick(regionLocs(r)),null)}
+    else{populate(M,Math.round(M.w*M.h/165*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,M.gate);for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,M.gate,14*T,true),pick(regionLocs(r)),null);if(M.town)cityLife(M)}
     buildSolidGrid(M)}
   RUN.M=M;
   let cx,cy,ca=0;
@@ -316,7 +316,7 @@ function updateZ(dt){
   for(const z of RUN.zs.slice()){
     if(z.dead)continue;const Z=ZT[z.type];
     const dx=o.x-z.x,dy=o.y-z.y,d=Math.hypot(dx,dy);
-    if(d>34*T&&(RUN.frame+z.id.charCodeAt(0))%8)continue;
+    if(d>34*T&&!z.horde&&(RUN.frame+z.id.charCodeAt(0))%8)continue;
     z.ht=Math.max(0,z.ht-dt);z.atk-=dt;z.cd-=dt;z.bob+=dt*(z.st==='chase'?9:4);
     z.x+=z.vx*dt;z.y+=z.vy*dt;z.vx*=Math.pow(.02,dt);z.vy*=Math.pow(.02,dt);
     if(z.stun>0){z.stun-=dt;resolveCircle(z,z.r*.8,M);continue}
@@ -399,7 +399,8 @@ function computeAct(){
   else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
     for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
     if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
-    if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
+    if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}
+    for(const L of M.lookouts||[]){const e=hyp(L.x-P.x,L.y-P.y);if(e<64)cand(e-12,scoutAct(L))}}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}

@@ -16,7 +16,7 @@ function freeSpot(M,x,y,r){if(solidAt(M,Math.floor(x/T),Math.floor(y/T)))return 
 /* a building: walls, floor, doors, containers along the walls */
 function addBuilding(M,x,y,w,h,o={}){
   const id=M.bld.length,ci=RI(0,BCOL.length-1);
-  const B={id,x,y,w,h,col:o.col||BCOL[ci],roof:o.roof||ROOFC[ci],label:o.label||'',loc:o.loc||null,doors:[],big:o.big,theme:o.theme||null,sign:o.sign||null};
+  const B={id,x,y,w,h,col:o.col||BCOL[ci],roof:o.roof||ROOFC[ci],label:o.label||'',loc:o.loc||null,doors:[],big:o.big,theme:o.theme||null,sign:o.sign||null,fl:o.fl||1};
   M.bld.push(B);
   for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const edge=i===x||j===y||i===x+w-1||j===y+h-1;tset(M,i,j,edge?3:2);if(i>=0&&j>=0&&i<M.w&&j<M.h)M.b[j*M.w+i]=id}
   const sides=o.doors||['s'];
@@ -149,12 +149,13 @@ function genTown(r){
   for(const b of blocks){const loc=nearLoc(b.cx,b.cy);
     if(b.kind==='down'){
       // a tower can take both rows; the rest is shops and shorter blocks
-      const taken=[];if(Math.random()<.4){const w=RI(7,9),x=X0(b)+(Math.random()<.5?0:IW-w);addShell(M,x,Y0(b),w,IH,RI(3,5),{shop:1});taken.push([x,x+w])}
+      const taken=[];if(Math.random()<.55){const w=RI(8,9),x=X0(b)+(Math.random()<.5?0:IW-w),apt=Math.random()<.45,S0=apt?null:pick([['Offices'],['Bank'],['Hotel'],['Newspaper'],['Law offices'],['Telephone co.']]);
+        addBuilding(M,x,Y0(b),w,IH,{doors:['n','s'],conts:apt?['fridge','cabinet','desk','medcab']:['desk','cabinet','locker','desk'],loc,big:1,theme:apt?'Apartments':'Office',sign:apt?'Apartments':S0[0],fl:RI(3,5),col:pick(SHELLC)[0],roof:pick(ROOFC)});taken.push([x,x+w])}
       rectFill(M,X0(b),Y0(b)+6,IW,1,8);
       const segs=[];let a=X0(b);for(const [s,e] of taken.sort((p,q)=>p[0]-q[0])){if(s>a)segs.push([a,s]);a=e}if(a<X0(b)+IW)segs.push([a,X0(b)+IW]);
       for(const north of [true,false]){const y=north?Y0(b):Y0(b)+7;
         for(const [s,e] of segs){let x=s;while(e-x>=5){let w=Math.min(e-x,RI(5,8));if(e-x-w>0&&e-x-w<5)w=e-x-w>=0&&e-x<=10?e-x:w;
-            if(Math.random()<.2)addShell(M,x,y,w,6,RI(2,3),{shop:1});else shop(x,y,w,6,north,loc);x+=w}
+            if(Math.random()<.12)addShell(M,x,y,w,6,RI(2,3),{shop:1});else{const B=shop(x,y,w,6,north,loc);if(Math.random()<.45)B.fl=2}x+=w}
           if(e>x)rectFill(M,x,y,e-x,6,7)}}
       for(let n=0;n<RI(1,2);n++){const x=(X0(b)+RI(1,IW-2)+.5)*T,y=(Y0(b)+6.5)*T;if(freeSpot(M,x,y,20))addCont(M,x,y,'dumpster',loc)}}
     else if(b.kind==='res'||b.kind==='river'){const wet=b.kind==='river';
@@ -188,7 +189,20 @@ function genTown(r){
   for(let n=0;n<W*H/200;n++){const onV=Math.random()<.5;let x,y,a;if(onV){const sx2=pick(vx);x=(sx2+(Math.random()<.5?.55:2.45))*T;y=RI(gy0+3,gy1-3)*T;a=Math.PI/2+(Math.random()<.5?0:Math.PI)+R(-.15,.15)}else{const sy2=pick(hy);x=RI(sy2===mainY?3:gx0+3,sy2===mainY?W-3:gx1-3)*T;y=(sy2+(Math.random()<.5?.55:2.45))*T;a=(Math.random()<.5?0:Math.PI)+R(-.15,.15)}
     if(Math.random()<.15)a+=R(-1,1);if(tget(M,Math.floor(x/T),Math.floor(y/T))===1&&freeSpot(M,x,y,40))addCar(M,x,y,a,nearLoc(x/T,y/T),Math.random()<.45)}
   for(const b of blocks){if(b.base!=='down')continue;for(let n=0;n<2;n++){const x=(b.x0+(Math.random()<.5?0:BW-1)+.5)*T,y=(b.y0+RI(2,BH-3)+.5)*T;if(tget(M,Math.floor(x/T),Math.floor(y/T))===7&&freeSpot(M,x,y,26)){addSolid(M,x,y,11,{k:'barrel'});M.lights.push({x,y,r:150,fire:1})}}}
+  // street detail: lamp posts on the sidewalks, police barricades and pile-ups at a few crossings, trash bags
+  for(const b of blocks){if(b.kind==='river'||b.kind==='ind')continue;for(const [i,j] of [[0,0],[BW-1,0],[0,BH-1],[BW-1,BH-1],[Math.floor(BW/2),0],[Math.floor(BW/2),BH-1]]){const x=(b.x0+i+.5)*T,y=(b.y0+j+.5)*T;if(tget(M,b.x0+i,b.y0+j)===7&&freeSpot(M,x,y,14))addSolid(M,x,y,5,{k:'lamp'})}
+    for(let n=0;n<RI(1,4);n++){const tx=b.x0+RI(0,BW-1),ty=pick([b.y0,b.y0+BH-1]);if(tget(M,tx,ty)===7)M.deco.push({k:'trash',x:(tx+R(.2,.8))*T,y:(ty+R(.2,.8))*T,s:R(.8,1.2),c:pick(['#3a3a44','#4a5a3a','#2f3f5a'])})}}
+  const xs2=[];for(const x of vx)for(const y of hy)xs2.push([x,y]);
+  for(const [x,y] of shuffle(xs2).slice(0,Math.max(2,Math.round(xs2.length*.12)))){const cx=(x+1.5)*T,cy=(y+1.5)*T;
+    if(Math.random()<.5){for(let k=0;k<RI(3,5);k++){const px=cx+R(-50,50),py=cy+R(-50,50);if(freeSpot(M,px,py,34))addCar(M,px,py,R(0,6.28),nearLoc(x,y),Math.random()<.3)}}
+    else{const vert=Math.random()<.5;for(const k of [-1,0,1]){if(k===0&&Math.random()<.6)continue;const px=vert?cx+k*T*2.2+T*1.5:cx,py=vert?cy:cy+k*T*2.2+T*1.5;if(freeSpot(M,px,py,22))addSolid(M,px,py,14,{k:'barricade',a:vert?0:Math.PI/2})}}}
+  // lookouts: a water tower in the park, a radio mast in the industrial yards, a fire tower on the outskirts
+  M.lookouts=[];const look=(x,y,kind)=>{if(!freeSpot(M,x,y,34))return;addSolid(M,x,y,22,{k:kind});M.lookouts.push({x,y,kind,used:false})};
+  const pk=blocks.find(b=>b.kind==='park');if(pk)look((pk.x0+4.5)*T,(pk.y0+3.5)*T,'wtower');
+  const yb=blocks.find(b=>b.kind==='ind');if(yb)look((yb.x0+BW-3.5)*T,(yb.y0+BH-3.5)*T,'mast');
+  for(let t=0;t<60&&M.lookouts.length<3;t++){const x=RI(4,gx0-4),y=RI(6,H-6);if(areaFree(M,x-1,y-1,3,3,[0,6]))look((x+.5)*T,(y+.5)*T,'ftower')}
   scatterNature(M,Math.floor(W*H/12),r==='cedar'?'pine':'oak');
+  M.grid={vx,hy};
   const home={x:2*T,y:(mainY+1.5)*T};
   M.home=home;M.exits={w:RG.prev?{x:.5*T,y:(mainY+1.5)*T}:null,e:RG.next?{x:(W-.5)*T,y:(mainY+1.5)*T}:null};M.mainY=mainY;M._blocks=blocks;
   buildSolidGrid(M);
