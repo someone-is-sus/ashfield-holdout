@@ -99,6 +99,13 @@ const BOXC=['#d9593f','#3f7cac','#5f9e4c','#e8a03a','#8a63c9','#3a9a8a'];
 function addShell(M,x,y,w,h,fl,o={}){const [col,dk]=o.col||pick(SHELLC);const s={id:M.shells.length,x,y,w,h,fl,col,dk,kind:o.kind||'tower',shop:o.shop||0};rectFill(M,x,y,w,h,3);M.shells.push(s);return s}
 function areaFree(M,x,y,w,h,ok=[0,6,7,8]){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){if(i<1||j<1||i>=M.w-1||j>=M.h-1)return false;if(!ok.includes(tget(M,i,j))||M.b[j*M.w+i]>=0)return false}return true}
 function genTown(r){
+  // the same town every run for this save: swap in a seeded random while the town is laid out
+  if(!S.mapSeed)S.mapSeed=1+Math.floor(Math.random()*1e9);
+  let q=(S.mapSeed^(r.charCodeAt(0)*7919+r.length*104729))>>>0;const mr=Math.random;
+  Math.random=()=>{q=(q+0x6D2B79F5)>>>0;let t=q;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  try{return genTown0(r)}finally{Math.random=mr}
+}
+function genTown0(r){
   const RG=REGIONS[r],CT=CITY[r],N=CT.names,W=RG.w,H=RG.h,M=newMap(W,H,0);M.shells=[];M.zones=[];M.zoneDef=N.out;M.town=1;
   const BW=18,BH=15,SX=BW+3,SY=BH+3,nc=Math.floor((W-27)/SX),nr=Math.floor((H-19)/SY);
   const gx0=W-(nc*SX+3)-9,gy0=Math.floor((H-(nr*SY+3))/2),gx1=gx0+nc*SX+3,gy1=gy0+nr*SY+3;

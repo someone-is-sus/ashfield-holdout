@@ -6,8 +6,11 @@
 function cityLife(M){
   RUN.hordes=RUN.hordes||{};RUN.scouts=RUN.scouts||{};
   const tier=RUN.tier,gate=M.gate||M.home,G=M.grid;
+  // your outposts in this town: cleared of the dead, flagged
+  for(const o of cityOutposts()){if(o.r!==RUN.region)continue;const B=M.bld[o.id];if(!B||B.x!==o.x||B.y!==o.y)continue;B.out=true;B.sign='Outpost';
+    RUN.zs=RUN.zs.filter(z=>{const b=M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)];return b!==B.id})}
   // infested buildings
-  const cands=shuffle(M.bld.filter(B=>!B.label&&B.w*B.h>=30&&B.rooms&&hyp((B.x+B.w/2)*T-gate.x,(B.y+B.h/2)*T-gate.y)>18*T));
+  const cands=shuffle(M.bld.filter(B=>!B.label&&!B.out&&B.w*B.h>=30&&B.rooms&&hyp((B.x+B.w/2)*T-gate.x,(B.y+B.h/2)*T-gate.y)>18*T));
   const nInf=Math.min(cands.length,2+Math.min(2,tier));M.inf=[];
   for(const B of cands.slice(0,nInf)){const n=RI(5,7)+tier;let made=0;
     for(let t=0;t<120&&made<n;t++){const i=RI(B.x+1,B.x+B.w-2),j=RI(B.y+1,B.y+B.h-2);if(tget(M,i,j)!==2)continue;const x=(i+.5)*T,y=(j+.5)*T;if(!freeSpot(M,x,y,13))continue;
@@ -50,3 +53,22 @@ function scoutAct(L){return {t:L.used?'Already scouted':'Climb and scout',ic:'ma
   msg('From up here you can see the whole district. Loot, the dead and infestations are now on your map.',4.5)}}}
 function scoutedAt(x,y){const L=RUN.scouts&&RUN.scouts[RUN.region];if(!L)return null;for(const s of L)if(hyp(s.x-x,s.y-y)<s.r)return s;return null}
 setInterval(()=>{try{if(RUN&&RUN.M&&RUN.M.town&&!RUN.paused&&!$('#run').hidden){hordeTick();infTick()}}catch(e){console.error(e)}},300);
+
+/* taking over a building, and working the wrecks: siphon fuel into your stores, strip parts to patch the van (noisy) */
+const OUT_SUP={Diner:'food',Grocer:'food',Bakery:'food',Cafe:'food',Pizza:'food','Liquor store':'food',Bar:'food',Drugstore:'meds',Dentist:'meds',Florist:'meds',
+  Hardware:'mats','Bike shop':'mats','Shoe repair':'mats',Laundromat:'mats','Thrift store':'mats','Pawn shop':'ammo',Bank:'ammo',Gym:'ammo','Post office':'mats'};
+function outpostAct(B){const M=RUN.M,busy=RUN.zs.some(z=>!z.dead&&M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)]===B.id);
+  const n=outpostCount(),slots=outpostSlots(),what=B.sign||(B.theme==='Warehouse'?'Warehouse':B.big?'Building':'House');
+  if(busy)return {t:'Clear it to claim',ic:'flag',dis:1};if(n>=slots)return {t:`Outposts full (${n}/${slots})`,ic:'flag',dis:1};
+  if(S.infl<60)return {t:'Outpost: 60 influence',ic:'flag',dis:1};
+  return {t:'Claim outpost (60)',ic:'flag',f:()=>{S.infl-=60;const sup=OUT_SUP[what]||(B.theme==='Warehouse'?'mats':B.theme==='Office'?'mats':B.loc?mainSup(B.loc):'food');
+    cityOutposts().push({r:RUN.region,id:B.id,x:B.x,y:B.y,n:`${what}, ${REGIONS[RUN.region].n}`,sup});B.out=true;B.sign='Outpost';
+    log(`Claimed a ${what.toLowerCase()} in ${REGIONS[RUN.region].n} as an outpost.`);save();sfx('pick');msg(`Outpost claimed. It sends ${RES_N[sup].toLowerCase()} home every day and helps hold the base.`,4)}}}
+function wreckAct(o,P){
+  if(!o.siph)return {t:'Siphon fuel',ic:'fuel',f:()=>{o.siph=1;const n=Math.random()<.3?0:RI(1,2);if(n){S.res.fuel+=n;msg(`Siphoned ${n} fuel.`)}else msg('The tank is dry.');sfx('pick')}};
+  const c=RUN.car;if(!o.parts&&c&&!c.away&&c.hp>0&&c.hp<100&&RUN.carRegion===RUN.region)return {t:'Strip parts for the van',ic:'workshop',f:()=>{o.parts=1;const fix=hasSpec('mechanic')?20:12;c.hp=Math.min(100,c.hp+fix);
+    noise(P.x,P.y,380,false);msg(`Stripped parts: the van is patched up (+${fix}%). That was loud.`,3);sfx('hit')}};
+  return null}
+function fieldActs(cand,P){const M=RUN.M;if(!M.town&&!M.valley)return;
+  if(M.town){const bi=M.b[Math.floor(P.y/T)*M.w+Math.floor(P.x/T)],B=bi>=0?M.bld[bi]:null;if(B&&!B.label&&!B.out)cand(60,outpostAct(B))}
+  for(const o of solidsNear(M,P.x,P.y)){if(o.k!=='car'||!o.wreck)continue;const e=hyp(o.x-P.x,o.y-P.y)-16;if(e>40)continue;const a=wreckAct(o,P);if(a)cand(e+2,a)}}

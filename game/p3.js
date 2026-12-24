@@ -37,6 +37,9 @@ const countSpec=k=>alive().filter(s=>s.spec===k).length;
 const leader=()=>alive().find(s=>s.id===S.leader)||null;
 function leaderType(){const l=leader();if(!l)return null;const k=['fight','shoot','scav'].sort((a,b)=>l.sk[b]-l.sk[a])[0];return k}
 const outposts=()=>Object.keys(S.locs).filter(k=>S.locs[k].outpost);
+// outposts taken over in the field: any city building (towns are laid out the same way every run, from S.mapSeed)
+const cityOutposts=()=>S.outB||(S.outB=[]);
+const outpostCount=()=>outposts().length+cityOutposts().length;
 const bestLvl=()=>Math.max(1,...alive().map(lvl));
 function baseTier(){return Math.min(5,Math.max(Math.floor((bestLvl()-1)/2),S.chapter))}
 function tierFor(region){return Math.min(5,baseTier()+(REGIONS[region]?.dg||0))}
@@ -149,7 +152,7 @@ function radioCall(i){
   save();render();
 }
 function moveBase(k){const B=BASES[k];if((B.ch&&!fullGame())||S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
-function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outposts().length>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
+function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outpostCount()>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
 function setLeader(s){if(lvl(s)<7)return;S.leader=s.id;log(`${fullName(s)} now leads the community as ${LEADERS[leaderType()].n}.`);save()}
 function chooseSpec(s,k){s.spec=k;S.pendingSpec=S.pendingSpec.filter(i=>i!==s.id);log(`${fullName(s)} became the community's ${SPECS[k].n.toLowerCase()}.`);save()}
 
@@ -173,11 +176,11 @@ function reqAt(loc){return S.reqs.filter(q=>q.loc===loc)}
 /* ---- defense and the horde ---- */
 function defense(ammoSpend=Math.min(15,S.res.ammo)){
   let d=0;for(const s of alive()){let v=12+6*s.sk.fight+3*s.sk.shoot+(hasT(s,'lightsleeper')?10:0);d+=v*clamp(s.hp/maxHp(s),.2,1)}
-  d+=20*S.fac.tower+15*S.fac.fence+BASES[S.base].def+5*outposts().length+(leaderType()==='fight'?20:0)+2*ammoSpend;
+  d+=20*S.fac.tower+15*S.fac.fence+BASES[S.base].def+5*outpostCount()+(leaderType()==='fight'?20:0)+2*ammoSpend;
   return Math.round(d);
 }
 function hordeStrength(){return 40+4*S.day+8*activeNests()}
-function hordeRise(){return Math.max(2,5+5*activeNests()-S.fac.fence-outposts().length)}
+function hordeRise(){return Math.max(2,5+5*activeNests()-S.fac.fence-outpostCount())}
 
 /* ---- end of day ---- */
 function endDay(){
@@ -187,6 +190,7 @@ function endDay(){
   // gardens and outposts
   if(S.fac.garden){let f=3*S.fac.garden;if(power)f+=Math.ceil(f/2);f+=2*alive().filter(s=>hasT(s,'greenthumb')).length;addRes('food',f)}
   for(const k of outposts())addRes(mainSup(k),2);
+  for(const o of cityOutposts())addRes(o.sup,2);
   if(leaderType()==='shoot')addRes('ammo',2);
   // eat
   let need=alive().reduce((a,s)=>a+(hasT(s,'appetite')?2:1),0)-countSpec('cook')-(S.fac.kitchen>=2?1:0);need=Math.max(alive().length?1:0,need);

@@ -400,7 +400,8 @@ function computeAct(){
     for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
     if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
     if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}
-    for(const L of M.lookouts||[]){const e=hyp(L.x-P.x,L.y-P.y);if(e<64)cand(e-12,scoutAct(L))}}
+    for(const L of M.lookouts||[]){const e=hyp(L.x-P.x,L.y-P.y);if(e<64)cand(e-12,scoutAct(L))}
+    fieldActs(cand,P)}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}

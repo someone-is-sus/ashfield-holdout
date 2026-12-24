@@ -616,16 +616,16 @@ const STORY=[
     goals:[['Build a workshop',()=>S.fac.workshop>0],['Craft a piece of gear at the workshop',()=>cs('crafted')>=1],['Build a radio station',()=>S.fac.radio>0],["Find Dr. Okoro's notes at St. Brigid Clinic",()=>!!S.story.notes],['Find 2 notes other survivors left behind',()=>S.journal.notes.length>=2,()=>[S.journal.notes.length,2]],['Promote someone to Citizen (level 3)',()=>alive().some(s=>lvl(s)>=3)],['Move the community to the grain warehouse',()=>BASE_ORDER.indexOf(S.base)>=1]],reward:60,
     outro:`<p>The notes are water-stained but readable. Okoro believes the rot isn't just a virus. It behaves like a fungus, and the nests are fruiting bodies. Kill the right one and the rest wither.</p><p>She needs a tissue sample from one of the big infected, the ones the survivors call <b>plague-carriers</b>.</p>`},
   {t:'Samples',intro:`<p>Plague-carriers are slow, huge, and soaked in blight. Okoro wants a sample cut from one, and she wants a Medic to handle it. She also asks for a foothold out in the county, so supplies can move safely.</p>`,
-    goals:[['Kill a plague-carrier and bring back a sample',()=>!!S.story.sample],['Have a Medic in the community',()=>hasSpec('medic')],['Build an infirmary',()=>S.fac.infirmary>0],['Claim an outpost',()=>outposts().length>0],['Kill 40 of the dead this chapter',()=>cs('kills')>=40,()=>[cs('kills'),40]],['Keep 40 ammo in stock',()=>S.res.ammo>=40,()=>[S.res.ammo,40]],['Have 5 survivors',()=>alive().length>=5,()=>[alive().length,5]]],reward:80,
+    goals:[['Kill a plague-carrier and bring back a sample',()=>!!S.story.sample],['Have a Medic in the community',()=>hasSpec('medic')],['Build an infirmary',()=>S.fac.infirmary>0],['Claim an outpost',()=>outpostCount()>0],['Kill 40 of the dead this chapter',()=>cs('kills')>=40,()=>[cs('kills'),40]],['Keep 40 ammo in stock',()=>S.res.ammo>=40,()=>[S.res.ammo,40]],['Have 5 survivors',()=>alive().length>=5,()=>[alive().length,5]]],reward:80,
     outro:`<p>Under Okoro's microscope the sample glows faintly. Every strand points the same way: north-east, to the <b>Ashfield Rail Yard</b>. Something huge is growing there. She calls it the <b>mother nest</b>.</p><p class="bad-t">The dead are changing too. They're getting faster and meaner the stronger your people become.</p>`},
   {t:'Where the rot begins',intro:`<p>Before anyone gets near the rail yard, the smaller nests have to burn. Each one feeds the mother nest. And the community needs people who have seen enough to lead the assault.</p>`,
     goals:[['Burn 3 rot nests this chapter',()=>S.nestsBurned-S.story.n0>=3,()=>[S.nestsBurned-S.story.n0,3]],['Build a watchtower or a fortified fence',()=>S.fac.tower>0||S.fac.fence>0],['Craft 3 pieces of gear this chapter',()=>cs('crafted')>=3,()=>[cs('crafted'),3]],['Promote someone to Veteran (level 5)',()=>alive().some(s=>lvl(s)>=5)],['Have 3 different specialists',()=>new Set(alive().map(s=>s.spec).filter(Boolean)).size>=3,()=>[new Set(alive().map(s=>s.spec).filter(Boolean)).size,3]],['Raise morale to 65',()=>S.morale>=65,()=>[S.morale,65]]],reward:100,
     outro:`<p>With the outer nests gone, the rail yard pulses like a heart. Okoro has mixed a fire accelerant from her research. <i>"Burn the mother nest and the rot in this county dies with it. I believe that. I have to."</i></p>`},
   {t:'The mother nest',intro:`<p>The mother nest has swallowed the rail yard: rusted boxcars wrapped in breathing flesh, guarded by juggernauts. Whoever goes needs a leader behind them and a community worth coming home to.</p>`,
-    goals:[['Build a generator',()=>S.fac.generator>0],['Bring the fence or the watchtower to level 2',()=>S.fac.fence>=2||S.fac.tower>=2],['Hold 2 outposts',()=>outposts().length>=2,()=>[outposts().length,2]],['Move the community to Pine Ridge Motel',()=>BASE_ORDER.indexOf(S.base)>=2],['Choose a leader',()=>!!leader()],['Destroy the mother nest at Ashfield Rail Yard',()=>!!S.story.mother]],reward:200,
+    goals:[['Build a generator',()=>S.fac.generator>0],['Bring the fence or the watchtower to level 2',()=>S.fac.fence>=2||S.fac.tower>=2],['Hold 2 outposts',()=>outpostCount()>=2,()=>[outpostCount(),2]],['Move the community to Pine Ridge Motel',()=>BASE_ORDER.indexOf(S.base)>=2],['Choose a leader',()=>!!leader()],['Destroy the mother nest at Ashfield Rail Yard',()=>!!S.story.mother]],reward:200,
     outro:`<p>The mother nest burns for two days. When the smoke clears, the nests across the county have gone grey and brittle. The dead still walk, but slower, and fewer.</p><p>Dr. Okoro walks up Mill Road on the third morning to shake every hand in the community. She is smiling, but she keeps looking east.</p><p><i>"The mother nest was big. Too big to have started here. Something fed it from further down the valley."</i></p>`},
   {t:'Beyond the county line',intro:`<p>A second voice has joined Okoro's frequency: <b>Dr. Tomas Varga</b>, her old colleague, broadcasting from a generator-powered lab at <b>Bramwell General Hospital</b>. Then, three nights ago, he went silent.</p><p>Bramwell is a long drive east on Route 9. Take the van to the edge of Ashfield and follow the highway.</p>`,
-    goals:[['Drive the Route 9 highway to Bramwell',()=>!!S.visited.bramwell],["Recover Varga's lab records at Bramwell General Hospital",()=>!!S.story.records],['Search 25 containers this chapter',()=>cs('searches')>=25,()=>[cs('searches'),25]],['Kill 60 of the dead this chapter',()=>cs('kills')>=60,()=>[cs('kills'),60]],['Hold 3 outposts',()=>outposts().length>=3,()=>[outposts().length,3]],['Grow the community to 6 survivors',()=>alive().length>=6,()=>[alive().length,6]]],reward:120,
+    goals:[['Drive the Route 9 highway to Bramwell',()=>!!S.visited.bramwell],["Recover Varga's lab records at Bramwell General Hospital",()=>!!S.story.records],['Search 25 containers this chapter',()=>cs('searches')>=25,()=>[cs('searches'),25]],['Kill 60 of the dead this chapter',()=>cs('kills')>=60,()=>[cs('kills'),60]],['Hold 3 outposts',()=>outpostCount()>=3,()=>[outpostCount(),3]],['Grow the community to 6 survivors',()=>alive().length>=6,()=>[alive().length,6]]],reward:120,
     outro:`<p>Varga's records end mid-sentence. Before the outbreak, a company called <b>Larkspur Agritech</b> tested a soil fungus at a field station inside the <b>Cedar Falls Dam</b>. It made crops grow in poisoned ground. It also kept growing in anything that died.</p><p>Okoro reads the last page twice. <i>"Every nest we burned was a branch. The root is at that dam."</i></p>`},
   {t:'The source',intro:`<p>Cedar Falls sits at the end of Pinecrest Pass, a mountain road east of Bramwell. Okoro's tests say the <b>source hive</b> inside the dam feeds every nest in the valley. The dead around it are the worst anyone has seen.</p><p>This needs your best people and your best gear.</p>`,
     goals:[['Reach Cedar Falls through Pinecrest Pass',()=>!!S.visited.cedar],['Outfit someone in a riot vest or better',()=>alive().some(s=>['riot','tactical','plate'].includes(s.gear.armor))],['Have 6 molotovs ready',()=>S.molo>=6,()=>[S.molo,6]],['Kill 100 of the dead this chapter',()=>cs('kills')>=100,()=>[cs('kills'),100]],['Have a Legend (level 9) in the community',()=>alive().some(s=>lvl(s)>=9)],['Destroy the source hive at Cedar Falls Dam',()=>!!S.story.source]],reward:300,
@@ -704,6 +704,9 @@ const countSpec=k=>alive().filter(s=>s.spec===k).length;
 const leader=()=>alive().find(s=>s.id===S.leader)||null;
 function leaderType(){const l=leader();if(!l)return null;const k=['fight','shoot','scav'].sort((a,b)=>l.sk[b]-l.sk[a])[0];return k}
 const outposts=()=>Object.keys(S.locs).filter(k=>S.locs[k].outpost);
+// outposts taken over in the field: any city building (towns are laid out the same way every run, from S.mapSeed)
+const cityOutposts=()=>S.outB||(S.outB=[]);
+const outpostCount=()=>outposts().length+cityOutposts().length;
 const bestLvl=()=>Math.max(1,...alive().map(lvl));
 function baseTier(){return Math.min(5,Math.max(Math.floor((bestLvl()-1)/2),S.chapter))}
 function tierFor(region){return Math.min(5,baseTier()+(REGIONS[region]?.dg||0))}
@@ -816,7 +819,7 @@ function radioCall(i){
   save();render();
 }
 function moveBase(k){const B=BASES[k];if((B.ch&&!fullGame())||S.infl<B.cost||S.chapter<(B.ch||0)||BASE_ORDER.indexOf(k)<=BASE_ORDER.indexOf(S.base))return;S.infl-=B.cost;S.base=k;log(`The community moved to ${B.n}.`);addMorale(6);save()}
-function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outposts().length>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
+function claimOutpost(k){if(S.infl<60||S.locs[k].nest>0||outpostCount()>=outpostSlots()||S.locs[k].outpost)return;S.infl-=60;S.locs[k].outpost=true;log(`Claimed ${LOCS[k].n} as an outpost.`);save()}
 function setLeader(s){if(lvl(s)<7)return;S.leader=s.id;log(`${fullName(s)} now leads the community as ${LEADERS[leaderType()].n}.`);save()}
 function chooseSpec(s,k){s.spec=k;S.pendingSpec=S.pendingSpec.filter(i=>i!==s.id);log(`${fullName(s)} became the community's ${SPECS[k].n.toLowerCase()}.`);save()}
 
@@ -840,11 +843,11 @@ function reqAt(loc){return S.reqs.filter(q=>q.loc===loc)}
 /* ---- defense and the horde ---- */
 function defense(ammoSpend=Math.min(15,S.res.ammo)){
   let d=0;for(const s of alive()){let v=12+6*s.sk.fight+3*s.sk.shoot+(hasT(s,'lightsleeper')?10:0);d+=v*clamp(s.hp/maxHp(s),.2,1)}
-  d+=20*S.fac.tower+15*S.fac.fence+BASES[S.base].def+5*outposts().length+(leaderType()==='fight'?20:0)+2*ammoSpend;
+  d+=20*S.fac.tower+15*S.fac.fence+BASES[S.base].def+5*outpostCount()+(leaderType()==='fight'?20:0)+2*ammoSpend;
   return Math.round(d);
 }
 function hordeStrength(){return 40+4*S.day+8*activeNests()}
-function hordeRise(){return Math.max(2,5+5*activeNests()-S.fac.fence-outposts().length)}
+function hordeRise(){return Math.max(2,5+5*activeNests()-S.fac.fence-outpostCount())}
 
 /* ---- end of day ---- */
 function endDay(){
@@ -854,6 +857,7 @@ function endDay(){
   // gardens and outposts
   if(S.fac.garden){let f=3*S.fac.garden;if(power)f+=Math.ceil(f/2);f+=2*alive().filter(s=>hasT(s,'greenthumb')).length;addRes('food',f)}
   for(const k of outposts())addRes(mainSup(k),2);
+  for(const o of cityOutposts())addRes(o.sup,2);
   if(leaderType()==='shoot')addRes('ammo',2);
   // eat
   let need=alive().reduce((a,s)=>a+(hasT(s,'appetite')?2:1),0)-countSpec('cook')-(S.fac.kitchen>=2?1:0);need=Math.max(alive().length?1:0,need);
@@ -1087,7 +1091,7 @@ function tabBase(){
   h+=craftCard();
   h+=`<div class="sec"><h3>Radio</h3><span>${S.infl} influence</span></div><div class="card">${S.fac.radio?`<div class="radio">${RADIO_CALLS.map((c,i)=>`<button class="btn" data-a="radio" data-g="${i}" ${S.infl<c.cost?'disabled':''}>${esc(c.n)}<small>${c.cost} influence · ${esc(c.d)}</small></button>`).join('')}</div>`:'<p class="muted">Build a radio station to spend influence on calls.</p>'}</div>`;
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
-  <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
+  <p class="muted" style="font-weight:700">Outposts ${outpostCount()}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).concat(cityOutposts().map(o=>esc(o.n))).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
   h+=`<div class="sec"><h3>Move base</h3></div><div class="card">${BASE_ORDER.map(k=>{const B=BASES[k],i=BASE_ORDER.indexOf(k),cur=BASE_ORDER.indexOf(S.base);
     return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':(B.ch&&!fullGame()?`<button class="btn sm" data-a="paywall">${ic('star')}Full game</button>`:`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`)}</div>`}).join('')}</div>`;
   return h;
@@ -1140,7 +1144,7 @@ function locCard(k){
   ${spec?`<div class="note">${ic('flag')}${spec}</div>`:''}${reqAt(k).map(q=>`<div class="note bad">${ic('flag')}${esc(reqText(q).h)}</div>`).join('')}
   ${who.length?`<div class="eyebrow">Who goes</div><div class="picks">${who.map(s=>`<button class="pick ${s===sel?'on':''}" data-a="runwho" data-g="${s.id}"><img src="${face(s.look)}" alt="">${esc(s.first)} <small>${Math.round(s.hp)}hp</small></button>`).join('')}</div>
   <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. It is a long way east, so the van is the safer choice':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
-  ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outposts().length>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outposts().length}/${outpostSlots()} used)</button>`:''}</div>`;
+  ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outpostCount()>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outpostCount()}/${outpostSlots()} used)</button>`:''}</div>`;
 }
 
 /* ---- log ---- */
@@ -1361,6 +1365,13 @@ const BOXC=['#d9593f','#3f7cac','#5f9e4c','#e8a03a','#8a63c9','#3a9a8a'];
 function addShell(M,x,y,w,h,fl,o={}){const [col,dk]=o.col||pick(SHELLC);const s={id:M.shells.length,x,y,w,h,fl,col,dk,kind:o.kind||'tower',shop:o.shop||0};rectFill(M,x,y,w,h,3);M.shells.push(s);return s}
 function areaFree(M,x,y,w,h,ok=[0,6,7,8]){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){if(i<1||j<1||i>=M.w-1||j>=M.h-1)return false;if(!ok.includes(tget(M,i,j))||M.b[j*M.w+i]>=0)return false}return true}
 function genTown(r){
+  // the same town every run for this save: swap in a seeded random while the town is laid out
+  if(!S.mapSeed)S.mapSeed=1+Math.floor(Math.random()*1e9);
+  let q=(S.mapSeed^(r.charCodeAt(0)*7919+r.length*104729))>>>0;const mr=Math.random;
+  Math.random=()=>{q=(q+0x6D2B79F5)>>>0;let t=q;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  try{return genTown0(r)}finally{Math.random=mr}
+}
+function genTown0(r){
   const RG=REGIONS[r],CT=CITY[r],N=CT.names,W=RG.w,H=RG.h,M=newMap(W,H,0);M.shells=[];M.zones=[];M.zoneDef=N.out;M.town=1;
   const BW=18,BH=15,SX=BW+3,SY=BH+3,nc=Math.floor((W-27)/SX),nr=Math.floor((H-19)/SY);
   const gx0=W-(nc*SX+3)-9,gy0=Math.floor((H-(nr*SY+3))/2),gx1=gx0+nc*SX+3,gy1=gy0+nr*SY+3;
@@ -1821,8 +1832,11 @@ function goArea(r){
 function cityLife(M){
   RUN.hordes=RUN.hordes||{};RUN.scouts=RUN.scouts||{};
   const tier=RUN.tier,gate=M.gate||M.home,G=M.grid;
+  // your outposts in this town: cleared of the dead, flagged
+  for(const o of cityOutposts()){if(o.r!==RUN.region)continue;const B=M.bld[o.id];if(!B||B.x!==o.x||B.y!==o.y)continue;B.out=true;B.sign='Outpost';
+    RUN.zs=RUN.zs.filter(z=>{const b=M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)];return b!==B.id})}
   // infested buildings
-  const cands=shuffle(M.bld.filter(B=>!B.label&&B.w*B.h>=30&&B.rooms&&hyp((B.x+B.w/2)*T-gate.x,(B.y+B.h/2)*T-gate.y)>18*T));
+  const cands=shuffle(M.bld.filter(B=>!B.label&&!B.out&&B.w*B.h>=30&&B.rooms&&hyp((B.x+B.w/2)*T-gate.x,(B.y+B.h/2)*T-gate.y)>18*T));
   const nInf=Math.min(cands.length,2+Math.min(2,tier));M.inf=[];
   for(const B of cands.slice(0,nInf)){const n=RI(5,7)+tier;let made=0;
     for(let t=0;t<120&&made<n;t++){const i=RI(B.x+1,B.x+B.w-2),j=RI(B.y+1,B.y+B.h-2);if(tget(M,i,j)!==2)continue;const x=(i+.5)*T,y=(j+.5)*T;if(!freeSpot(M,x,y,13))continue;
@@ -1865,6 +1879,25 @@ function scoutAct(L){return {t:L.used?'Already scouted':'Climb and scout',ic:'ma
   msg('From up here you can see the whole district. Loot, the dead and infestations are now on your map.',4.5)}}}
 function scoutedAt(x,y){const L=RUN.scouts&&RUN.scouts[RUN.region];if(!L)return null;for(const s of L)if(hyp(s.x-x,s.y-y)<s.r)return s;return null}
 setInterval(()=>{try{if(RUN&&RUN.M&&RUN.M.town&&!RUN.paused&&!$('#run').hidden){hordeTick();infTick()}}catch(e){console.error(e)}},300);
+
+/* taking over a building, and working the wrecks: siphon fuel into your stores, strip parts to patch the van (noisy) */
+const OUT_SUP={Diner:'food',Grocer:'food',Bakery:'food',Cafe:'food',Pizza:'food','Liquor store':'food',Bar:'food',Drugstore:'meds',Dentist:'meds',Florist:'meds',
+  Hardware:'mats','Bike shop':'mats','Shoe repair':'mats',Laundromat:'mats','Thrift store':'mats','Pawn shop':'ammo',Bank:'ammo',Gym:'ammo','Post office':'mats'};
+function outpostAct(B){const M=RUN.M,busy=RUN.zs.some(z=>!z.dead&&M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)]===B.id);
+  const n=outpostCount(),slots=outpostSlots(),what=B.sign||(B.theme==='Warehouse'?'Warehouse':B.big?'Building':'House');
+  if(busy)return {t:'Clear it to claim',ic:'flag',dis:1};if(n>=slots)return {t:`Outposts full (${n}/${slots})`,ic:'flag',dis:1};
+  if(S.infl<60)return {t:'Outpost: 60 influence',ic:'flag',dis:1};
+  return {t:'Claim outpost (60)',ic:'flag',f:()=>{S.infl-=60;const sup=OUT_SUP[what]||(B.theme==='Warehouse'?'mats':B.theme==='Office'?'mats':B.loc?mainSup(B.loc):'food');
+    cityOutposts().push({r:RUN.region,id:B.id,x:B.x,y:B.y,n:`${what}, ${REGIONS[RUN.region].n}`,sup});B.out=true;B.sign='Outpost';
+    log(`Claimed a ${what.toLowerCase()} in ${REGIONS[RUN.region].n} as an outpost.`);save();sfx('pick');msg(`Outpost claimed. It sends ${RES_N[sup].toLowerCase()} home every day and helps hold the base.`,4)}}}
+function wreckAct(o,P){
+  if(!o.siph)return {t:'Siphon fuel',ic:'fuel',f:()=>{o.siph=1;const n=Math.random()<.3?0:RI(1,2);if(n){S.res.fuel+=n;msg(`Siphoned ${n} fuel.`)}else msg('The tank is dry.');sfx('pick')}};
+  const c=RUN.car;if(!o.parts&&c&&!c.away&&c.hp>0&&c.hp<100&&RUN.carRegion===RUN.region)return {t:'Strip parts for the van',ic:'workshop',f:()=>{o.parts=1;const fix=hasSpec('mechanic')?20:12;c.hp=Math.min(100,c.hp+fix);
+    noise(P.x,P.y,380,false);msg(`Stripped parts: the van is patched up (+${fix}%). That was loud.`,3);sfx('hit')}};
+  return null}
+function fieldActs(cand,P){const M=RUN.M;if(!M.town&&!M.valley)return;
+  if(M.town){const bi=M.b[Math.floor(P.y/T)*M.w+Math.floor(P.x/T)],B=bi>=0?M.bld[bi]:null;if(B&&!B.label&&!B.out)cand(60,outpostAct(B))}
+  for(const o of solidsNear(M,P.x,P.y)){if(o.k!=='car'||!o.wreck)continue;const e=hyp(o.x-P.x,o.y-P.y)-16;if(e>40)continue;const a=wreckAct(o,P);if(a)cand(e+2,a)}}
 
 /* ================= runs: engine ================= */
 const TODS={morning:{n:'Morning',w:3},midday:{n:'Midday',w:3},dusk:{n:'Dusk',w:2},night:{n:'Night',w:1.4}};
@@ -2267,7 +2300,8 @@ function computeAct(){
     for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
     if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
     if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}
-    for(const L of M.lookouts||[]){const e=hyp(L.x-P.x,L.y-P.y);if(e<64)cand(e-12,scoutAct(L))}}
+    for(const L of M.lookouts||[]){const e=hyp(L.x-P.x,L.y-P.y);if(e<64)cand(e-12,scoutAct(L))}
+    fieldActs(cand,P)}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}
@@ -2745,6 +2779,7 @@ function drawMinimap(c){
   for(const zz of RUN.zs)if(zz.boss)dot(zz.x,zz.y,'#9fd24a',4);
   for(const n of RUN.npcs||[])dot(n.x,n.y,'#5aa8e6',3);
   for(const k of outposts())if(LOCS[k].r===RUN.region){const B=RUN.M.bld.find(b=>b.loc===k&&b.label);if(B)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5)}
+  for(const B of M.bld)if(B.out)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5);
   for(const B of M.inf||[])if(B.inf.known&&!B.inf.clear){const dx=x+(B.x-cx)*s,dy=y+(B.y-cy)*s;c.fillStyle='rgba(178,74,209,.55)';c.fillRect(dx,dy,B.w*s,B.h*s);c.strokeStyle='#b24ad1';c.lineWidth=1.5;c.strokeRect(dx,dy,B.w*s,B.h*s)}
   if(RUN.scouts&&RUN.scouts[RUN.region]){for(const k2 of M.conts)if(!k2.searched&&scoutedAt(k2.x,k2.y))dot(k2.x,k2.y,'#fff6e6',1.6);for(const zz of RUN.zs){const sc=scoutedAt(zz.x,zz.y);if(sc&&performance.now()-sc.t<90000)dot(zz.x,zz.y,'#ef4a3a',1.4)}}
   if(M.home)dot(M.home.x,M.home.y,'#ffcf4a',4);

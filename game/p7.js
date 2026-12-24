@@ -424,6 +424,7 @@ function drawMinimap(c){
   for(const zz of RUN.zs)if(zz.boss)dot(zz.x,zz.y,'#9fd24a',4);
   for(const n of RUN.npcs||[])dot(n.x,n.y,'#5aa8e6',3);
   for(const k of outposts())if(LOCS[k].r===RUN.region){const B=RUN.M.bld.find(b=>b.loc===k&&b.label);if(B)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5)}
+  for(const B of M.bld)if(B.out)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5);
   for(const B of M.inf||[])if(B.inf.known&&!B.inf.clear){const dx=x+(B.x-cx)*s,dy=y+(B.y-cy)*s;c.fillStyle='rgba(178,74,209,.55)';c.fillRect(dx,dy,B.w*s,B.h*s);c.strokeStyle='#b24ad1';c.lineWidth=1.5;c.strokeRect(dx,dy,B.w*s,B.h*s)}
   if(RUN.scouts&&RUN.scouts[RUN.region]){for(const k2 of M.conts)if(!k2.searched&&scoutedAt(k2.x,k2.y))dot(k2.x,k2.y,'#fff6e6',1.6);for(const zz of RUN.zs){const sc=scoutedAt(zz.x,zz.y);if(sc&&performance.now()-sc.t<90000)dot(zz.x,zz.y,'#ef4a3a',1.4)}}
   if(M.home)dot(M.home.x,M.home.y,'#ffcf4a',4);

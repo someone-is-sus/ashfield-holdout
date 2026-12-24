@@ -142,7 +142,7 @@ function tabBase(){
   h+=craftCard();
   h+=`<div class="sec"><h3>Radio</h3><span>${S.infl} influence</span></div><div class="card">${S.fac.radio?`<div class="radio">${RADIO_CALLS.map((c,i)=>`<button class="btn" data-a="radio" data-g="${i}" ${S.infl<c.cost?'disabled':''}>${esc(c.n)}<small>${c.cost} influence · ${esc(c.d)}</small></button>`).join('')}</div>`:'<p class="muted">Build a radio station to spend influence on calls.</p>'}</div>`;
   h+=`<div class="sec"><h3>The van and outposts</h3></div><div class="card"><div class="meter hp"><span>Van</span>${bar(S.van.hp,100)}<span class="v">${Math.round(S.van.hp)}%</span></div>
-  <p class="muted" style="font-weight:700">Outposts ${outposts().length}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
+  <p class="muted" style="font-weight:700">Outposts ${outpostCount()}/${outpostSlots()}: ${outposts().map(k=>esc(LOCS[k].n)).concat(cityOutposts().map(o=>esc(o.n))).join(', ')||'none yet. Claim a cleared place from the Map tab for 60 influence.'}</p></div>`;
   h+=`<div class="sec"><h3>Move base</h3></div><div class="card">${BASE_ORDER.map(k=>{const B=BASES[k],i=BASE_ORDER.indexOf(k),cur=BASE_ORDER.indexOf(S.base);
     return `<div class="item"><div><b>${B.n}</b> <small>${B.where}</small><br><small>${B.plots} building plots, +${B.beds} beds, +${B.def} defense${B.ch&&S.chapter<B.ch?` · <b>opens in chapter ${B.ch+1}</b>`:''}</small></div>${k===S.base?'<span class="pill ok">Home</span>':i<cur?'<span class="pill">Left behind</span>':(B.ch&&!fullGame()?`<button class="btn sm" data-a="paywall">${ic('star')}Full game</button>`:`<button class="btn sm" data-a="move" data-g="${k}" ${S.infl<B.cost||S.chapter<(B.ch||0)?'disabled':''}>${B.cost} influence</button>`)}</div>`}).join('')}</div>`;
   return h;
@@ -195,7 +195,7 @@ function locCard(k){
   ${spec?`<div class="note">${ic('flag')}${spec}</div>`:''}${reqAt(k).map(q=>`<div class="note bad">${ic('flag')}${esc(reqText(q).h)}</div>`).join('')}
   ${who.length?`<div class="eyebrow">Who goes</div><div class="picks">${who.map(s=>`<button class="pick ${s===sel?'on':''}" data-a="runwho" data-g="${s.id}"><img src="${face(s.look)}" alt="">${esc(s.first)} <small>${Math.round(s.hp)}hp</small></button>`).join('')}</div>
   <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. It is a long way east, so the van is the safer choice':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
-  ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outposts().length>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outposts().length}/${outpostSlots()} used)</button>`:''}</div>`;
+  ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outpostCount()>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outpostCount()}/${outpostSlots()} used)</button>`:''}</div>`;
 }
 
 /* ---- log ---- */
