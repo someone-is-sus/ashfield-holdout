@@ -61,7 +61,10 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Off for now: internal testing (Viktor's own iPhone) needs no beta review. Turn this back on when the
+        # friends (external) test starts, after filling in TestFlight > Test Information in App Store Connect
+        # (feedback email, and beta review contact: first and last name, phone, email).
+        submit_to_testflight: false
 
   android-release:
     name: Android release (.aab for Google Play)
