@@ -1,4 +1,4 @@
-/* ================= launch trailer: a short painted trailer over the title on every launch ================= */
+/* ================= launch trailer: a short painted trailer over the title on the first start ================= */
 // Drawn live with the cut-scene painter, so it fits any screen in portrait or landscape and needs no video file.
 // "Skip" ends it at once. Music is made on the fly; phones keep sound off until the first tap, so a tap turns it on.
 const TRL={on:false,t:0,raf:0,last:0,beat:-1,shot:-1,out:null,drone:null};
@@ -126,5 +126,6 @@ function trlText(c,W,H,s,st,dur,bar){
   lines.forEach((l,k)=>{const y=y0+k*lh+rise;c.fillStyle=INK;c.fillText(l,W/2,y+4);c.lineWidth=Math.max(4,fz*.12);c.strokeStyle=INK;c.strokeText(l,W/2,y);c.fillStyle='#fff6e6';c.fillText(l,W/2,y)});c.restore()}
 addEventListener('keydown',e=>{if(TRL.on&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();trlEnd()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&TRL.on)trlEnd()});
-// every launch; test scripts (automated browsers) skip it unless the address asks for ?trailer
-if(!/notrailer/.test(location.search)&&(!navigator.webdriver||/trailer/.test(location.search)))trlStart();
+// first start only (an existing install sees it once after the update); test scripts (automated browsers) skip it,
+// and an address with ?trailer always plays it
+if(/[?&]trailer/.test(location.search)||!/notrailer/.test(location.search)&&!navigator.webdriver&&!PREFS.trailerSeen){PREFS.trailerSeen=1;savePrefs();trlStart()}
