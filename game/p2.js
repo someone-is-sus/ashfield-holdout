@@ -124,9 +124,9 @@ const RADIO_CALLS=[
 /* regions run west to east */
 const REGIONS={
   valley:{n:'Ashfield Valley',sn:'The valley',type:'wild',dg:0,d:'Fields, forest and back roads between home and the towns'},
-  ashfield:{n:'Ashfield',type:'town',w:96,h:74,dg:0,d:'Home town: farms, a river, houses and the rail yard'},
-  bramwell:{n:'Bramwell',type:'town',w:82,h:62,dg:1,d:'A river town down Route 9, bigger and much more dangerous'},
-  cedar:{n:'Cedar Falls',type:'town',w:82,h:62,dg:2,d:'A logging town past Pinecrest Pass, under the dam where the rot began'},
+  ashfield:{n:'Ashfield',type:'town',w:156,h:112,dg:0,d:'Home town: farms, a river, houses and the rail yard'},
+  bramwell:{n:'Bramwell',type:'town',w:170,h:120,dg:1,d:'A river town down Route 9, bigger and much more dangerous'},
+  cedar:{n:'Cedar Falls',type:'town',w:140,h:104,dg:2,d:'A logging town past Pinecrest Pass, under the dam where the rot began'},
 };
 const REGION_ORDER=['valley','ashfield','bramwell','cedar'];
 /* x,y are positions on a 100×80 region map (my own layout) */

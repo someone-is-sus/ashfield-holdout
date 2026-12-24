@@ -3,7 +3,8 @@ const ROOM_THEME={School:['classroom','cafeteria','office','classroom'],Clinic:[
   Police:['office','armory','bunks','office'],'Hardware store':['store','storage','office'],'Gas station':['store','storage','bath'],'Truck stop':['store','cafeteria','bath','storage'],
   Mall:['store','store','cafeteria','storage'],'Farm supply':['storage','store','office'],Warehouse:['storage','storage','office'],'Construction site':['storage','office'],
   'Rail yard':['storage','office','bunks'],Dam:['office','storage','armory'],Motel:['bedroom','bath','bedroom','bath','living'],Apartments:['living','kitchen','bedroom','bath'],
-  Church:['hall','office','kitchen'],Neighborhood:['living','kitchen','bedroom','bath']};
+  Church:['hall','office','kitchen'],Neighborhood:['living','kitchen','bedroom','bath'],
+  Shop:['store','storage'],Diner:['cafeteria','kitchen'],Office:['office','office','storage']};
 const WOODC='#c9915a';
 const HOUSE_ROOMS=['living','kitchen','bedroom','bath','bedroom'];
 const ROOM_LOOK={living:['wood','#f3e3c3'],kitchen:['check','#dff0e4'],bedroom:['carpet','#dfe2f6'],bath:['bathtile','#d4eef2'],studio:['wood','#f1e6cf'],
@@ -39,7 +40,7 @@ function planRooms(M,B){
     rooms.push(r);
   };
   split({x:B.x+1,y:B.y+1,w:B.w-2,h:B.h-2},0);
-  const L=B.loc&&LOCS[B.loc],theme=B.big&&L&&ROOM_THEME[L.k]?ROOM_THEME[L.k]:HOUSE_ROOMS;
+  const L=B.loc&&LOCS[B.loc],theme=B.theme&&ROOM_THEME[B.theme]?ROOM_THEME[B.theme]:B.big&&L&&ROOM_THEME[L.k]?ROOM_THEME[L.k]:HOUSE_ROOMS;
   const order=rooms.slice().sort((a,b)=>b.w*b.h-a.w*a.h);
   if(rooms.length===1)rooms[0].type=B.big?theme[0]:'studio';
   else order.forEach((r,n)=>r.type=theme[n]||(B.big?'storage':'bedroom'));

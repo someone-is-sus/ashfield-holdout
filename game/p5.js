@@ -16,7 +16,7 @@ function freeSpot(M,x,y,r){if(solidAt(M,Math.floor(x/T),Math.floor(y/T)))return 
 /* a building: walls, floor, doors, containers along the walls */
 function addBuilding(M,x,y,w,h,o={}){
   const id=M.bld.length,ci=RI(0,BCOL.length-1);
-  const B={id,x,y,w,h,col:o.col||BCOL[ci],roof:o.roof||ROOFC[ci],label:o.label||'',loc:o.loc||null,doors:[],big:o.big};
+  const B={id,x,y,w,h,col:o.col||BCOL[ci],roof:o.roof||ROOFC[ci],label:o.label||'',loc:o.loc||null,doors:[],big:o.big,theme:o.theme||null,sign:o.sign||null};
   M.bld.push(B);
   for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const edge=i===x||j===y||i===x+w-1||j===y+h-1;tset(M,i,j,edge?3:2);if(i>=0&&j>=0&&i<M.w&&j<M.h)M.b[j*M.w+i]=id}
   const sides=o.doors||['s'];
@@ -77,49 +77,120 @@ function scatterNature(M,n,kind){
   for(let i=0;i<n*3;i++){const tx=RI(0,M.w-1),ty=RI(0,M.h-1);if(tget(M,tx,ty)===0)M.deco.push({k:'flower',x:(tx+Math.random())*T,y:(ty+Math.random())*T,c:pick(['#fff3a8','#ffb1c9','#ffffff','#b8d8ff'])})}
 }
 
-/* ---- open world: towns ---- */
+/* ---- open world: towns ----
+   A town is a grid of city blocks inside a ring of countryside; the main avenue runs in from the valley gate on the west edge.
+   Every block gets one use: downtown (two rows of shops and tall buildings back to back with an alley between), residential
+   (houses with back-yard fences, now and then an apartment block), industrial (a fenced yard with a warehouse, shipping containers
+   and tanks), a park, or a story location with its parking lot. Tall buildings and containers are solid shells (M.shells): they make
+   the skyline but can't be entered. M.zones names the district under each block, for the banner shown when you walk into it. */
+const CITY={
+  ashfield:{ind:[66,0,100,34],c:[.5,.5],names:{down:'Main Street',res:['Millbrook','Orchard Hill'],ind:'Rail District',park:'Town Green',out:'Ashfield outskirts'}},
+  bramwell:{ind:[62,44,100,80],c:[.45,.38],names:{down:'Downtown Bramwell',res:['Elm Street','Northside'],ind:'Freight Yards',park:'Riverside',out:'Bramwell outskirts'}},
+  cedar:{ind:[0,0,36,40],c:[.55,.55],names:{down:'Old Town',res:['Hillside','Creekside'],ind:'Mill Row',park:'Falls Park',out:'Cedar Falls outskirts'}},
+};
+// shop name, containers, room theme (default Shop)
+const SHOPS=[['Diner',['fridge','shelf'],'Diner'],['Bakery',['fridge','shelf']],['Laundromat',['cabinet','shelf']],['Barber',['cabinet','shelf']],['Bookstore',['shelf','desk']],
+  ['Bar',['fridge','shelf'],'Diner'],['Pawn shop',['locker','shelf','desk']],['Florist',['shelf','cabinet']],['Dentist',['medcab','desk'],'Office'],['Bank',['desk','locker'],'Office'],
+  ['Post office',['desk','crate'],'Office'],['Thrift store',['shelf','crate']],['Video rental',['shelf','desk']],['Pizza',['fridge','shelf'],'Diner'],['Cafe',['fridge','shelf'],'Diner'],
+  ['Gym',['locker','shelf']],['Pet store',['shelf','crate']],['Toy store',['shelf','crate']],['Liquor store',['shelf','fridge']],['Insurance',['desk','cabinet'],'Office'],
+  ['Shoe repair',['toolbox','shelf']],['Bike shop',['toolbox','shelf']],['Grocer',['fridge','shelf','crate']],['Arcade',['cabinet','shelf']],['Hardware',['toolbox','shelf']],['Drugstore',['medcab','shelf']]];
+const SHELLC=[['#c0705a','#8a4a38'],['#d2c3aa','#a0907a'],['#9fb2c6','#6a7e92'],['#e0c987','#ad9660'],['#b3c1a4','#7f8d70'],['#d8a688','#a2735a'],['#c9a9c9','#937393']];
+const BOXC=['#d9593f','#3f7cac','#5f9e4c','#e8a03a','#8a63c9','#3a9a8a'];
+function addShell(M,x,y,w,h,fl,o={}){const [col,dk]=o.col||pick(SHELLC);const s={id:M.shells.length,x,y,w,h,fl,col,dk,kind:o.kind||'tower',shop:o.shop||0};rectFill(M,x,y,w,h,3);M.shells.push(s);return s}
+function areaFree(M,x,y,w,h,ok=[0,6,7,8]){for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){if(i<1||j<1||i>=M.w-1||j>=M.h-1)return false;if(!ok.includes(tget(M,i,j))||M.b[j*M.w+i]>=0)return false}return true}
 function genTown(r){
-  const RG=REGIONS[r],W=RG.w,H=RG.h,M=newMap(W,H,0);
-  const vx=[],hy=[];for(let x=6;x<W-3;x+=22)vx.push(x);for(let y=6;y<H-3;y+=17)hy.push(y);
+  const RG=REGIONS[r],CT=CITY[r],N=CT.names,W=RG.w,H=RG.h,M=newMap(W,H,0);M.shells=[];M.zones=[];M.zoneDef=N.out;M.town=1;
+  const BW=18,BH=15,SX=BW+3,SY=BH+3,nc=Math.floor((W-27)/SX),nr=Math.floor((H-19)/SY);
+  const gx0=W-(nc*SX+3)-9,gy0=Math.floor((H-(nr*SY+3))/2),gx1=gx0+nc*SX+3,gy1=gy0+nr*SY+3;
+  const vx=[],hy=[];for(let i=0;i<=nc;i++)vx.push(gx0+i*SX);for(let j=0;j<=nr;j++)hy.push(gy0+j*SY);
   const mainY=hy.reduce((a,b)=>Math.abs(b-H/2)<Math.abs(a-H/2)?b:a);
-  // farmland and dirt patches
-  for(let n=0;n<W*H/90;n++)rectFill(M,RI(0,W-3),RI(0,H-3),RI(2,5),RI(1,3),6);
-  // river
-  const riverY=r==='ashfield'?Math.floor(H*.86):Math.floor(H*.5)+8;
+  const inGrid=(x,y)=>x>gx0-3&&x<gx1+2&&y>gy0-3&&y<gy1+2;
+  const gp=(u,v)=>[gx0+u/100*(gx1-gx0),gy0+v/80*(gy1-gy0)];
+  // countryside: fields and dirt outside the grid
+  for(let n=0;n<W*H/80;n++){const x=RI(0,W-3),y=RI(0,H-3);if(inGrid(x,y))continue;rectFill(M,x,y,RI(2,6),RI(1,3),6)}
+  // river: south of Ashfield, north of Cedar Falls, through the middle of Bramwell
+  const riverY=r==='ashfield'?gy1+Math.floor((H-gy1)/2)-1:r==='cedar'?Math.max(3,Math.floor(gy0/2)-1):hy[Math.floor(nr/2)]+3+Math.floor(BH/2)-1;
   for(let x=0;x<W;x++){const y=Math.round(riverY+Math.sin(x/9)*2.2);for(let d=0;d<3;d++)tset(M,x,y+d,5)}
-  for(const x of vx)rectFill(M,x,0,3,H,1);
-  for(const y of hy)rectFill(M,y===mainY?0:vx[0],y,y===mainY?W:vx[vx.length-1]-vx[0]+3,3,1);
+  // streets
+  for(const x of vx)rectFill(M,x,gy0,3,gy1-gy0,1);
+  for(const y of hy)rectFill(M,y===mainY?0:gx0,y,y===mainY?W:gx1-gx0,3,1);
   // edge: fence everywhere except the main road
   for(let i=0;i<W;i++){tset(M,i,0,4);tset(M,i,H-1,4)}
   for(let j=0;j<H;j++){if(j<mainY||j>mainY+2){tset(M,0,j,4);tset(M,W-1,j,4)}}
-  for(const x of vx){tset(M,x,0,4);tset(M,x+1,0,4);tset(M,x+2,0,4);tset(M,x,H-1,4);tset(M,x+1,H-1,4);tset(M,x+2,H-1,4)}
-  // blocks
-  const xs=[0,...vx.map(x=>x+3)],xe=[...vx,W],ys=[0,...hy.map(y=>y+3)],ye=[...hy,H];
-  const blocks=[];for(let i=0;i<xs.length;i++)for(let j=0;j<ys.length;j++){const x0=xs[i]+1,x1=xe[i]-1,y0=ys[j]+1,y1=ye[j]-1;if(x1-x0>=8&&y1-y0>=7)blocks.push({x0,y0,x1,y1,cx:(x0+x1)/2,cy:(y0+y1)/2,used:false})}
-  const locs=regionLocs(r);const placedLoc={};
-  for(const k of locs){const L=LOCS[k],px=L.x/100*W,py=L.y/80*H;
-    let best=null,bd=1e9;for(const b of blocks){if(b.used)continue;const d=hyp(b.cx-px,b.cy-py);if(d<bd){bd=d;best=b}}if(!best)continue;best.used=true;
-    const bw=Math.min(best.x1-best.x0-1,RI(15,19)),bh=Math.min(best.y1-best.y0-1,RI(10,13));
-    const bx=Math.floor(best.cx-bw/2),by=Math.floor(best.cy-bh/2);
-    if(riverCross(M,bx,by,bw,bh))continue;
+  // blocks and what each one is for
+  const blocks=[];
+  for(let i=0;i<nc;i++)for(let j=0;j<nr;j++){const x0=vx[i]+3,y0=hy[j]+3,b={i,j,x0,y0,cx:x0+BW/2,cy:y0+BH/2,kind:null,base:null};
+    let wet=false;for(let y=y0;y<y0+BH&&!wet;y++)for(let x=x0;x<x0+BW;x++)if(tget(M,x,y)===5){wet=true;break}
+    if(wet)b.kind=b.base='river';blocks.push(b)}
+  const [ia,ib]=gp(CT.ind[0],CT.ind[1]),[ic2,id2]=gp(CT.ind[2],CT.ind[3]),[ccx,ccy]=[CT.c[0]*W,CT.c[1]*H];
+  for(const b of blocks)if(!b.base&&b.cx>=ia&&b.cx<=ic2&&b.cy>=ib&&b.cy<=id2)b.base='ind';
+  const dry=blocks.filter(b=>!b.base).sort((a,b)=>hyp(a.cx-ccx,a.cy-ccy)-hyp(b.cx-ccx,b.cy-ccy));
+  const nDown=Math.max(3,Math.round(blocks.length*.24));dry.forEach((b,n)=>b.base=n<nDown?'down':'res');
+  const midX=(gx0+gx1)/2;
+  for(const b of blocks){const n=b.base==='down'?N.down:b.base==='ind'?N.ind:b.base==='river'?N.park:N.res[b.cx<midX?0:1];b.zone=n;
+    M.zones.push({x0:b.x0-1.5,y0:b.y0-1.5,x1:b.x0+BW+1.5,y1:b.y0+BH+1.5,n})}
+  // sidewalks round every dry block
+  for(const b of blocks){if(b.kind==='river')continue;for(let x=b.x0;x<b.x0+BW;x++){tset(M,x,b.y0,7);tset(M,x,b.y0+BH-1,7)}for(let y=b.y0;y<b.y0+BH;y++){tset(M,b.x0,y,7);tset(M,b.x0+BW-1,y,7)}}
+  // story locations: a big building and its parking lot
+  const locs=regionLocs(r),placedLoc={};
+  for(const k of locs){const L=LOCS[k],[px,py]=gp(L.x,L.y);let best=null,bd=1e9;for(const b of blocks){if(b.kind)continue;const d=hyp(b.cx-px,b.cy-py);if(d<bd){bd=d;best=b}}if(!best)continue;
+    best.kind='loc';best.loc=k;const bw=RI(14,16),bh=RI(9,10),bx=best.x0+1+Math.floor((BW-2-bw)/2),top=hash(best.i,best.j)<.5,by=top?best.y0+1:best.y0+BH-1-bh;
+    const py0=top?by+bh:best.y0+1,ph=BH-2-bh;rectFill(M,best.x0+1,py0,BW-2,ph,8);
     const conts=[];const n=L.dg+3;for(let i=0;i<n;i++)conts.push(L.in[i%L.in.length]);
     placedLoc[k]=addBuilding(M,bx,by,bw,bh,{doors:['s','n'],conts,loc:k,label:L.n,big:1});
-    if(k==='gas'||k==='gasgo'||k==='truckstop'){for(let i=0;i<2;i++){const x=(bx+2+i*5)*T,y=(by+bh+1.5)*T;if(freeSpot(M,x,y,26))addCar(M,x,y,0,k)}}
+    for(let i=0;i<4;i++){const x=(best.x0+2.5+i*4)*T,y=(py0+ph/2)*T;if(Math.random()<.6&&freeSpot(M,x,y,26))addCar(M,x,y,Math.PI/2+(Math.random()<.5?0:Math.PI),k,Math.random()<.5)}}
+  const lp=Object.entries(placedLoc).map(([k,B])=>[k,B.x+B.w/2,B.y+B.h/2]);
+  const nearLoc=(x,y)=>{let bk=locs[0],bd=1e9;for(const [k,a,b] of lp){const d=hyp(a-x,b-y);if(d<bd){bd=d;bk=k}}return bk};
+  // one park next to downtown
+  const park=blocks.filter(b=>!b.kind&&b.base==='res').sort((a,b)=>hyp(a.cx-ccx,a.cy-ccy)-hyp(b.cx-ccx,b.cy-ccy))[0];if(park){park.kind='park';park.zone=N.park;M.zones.find(z=>z.x0===park.x0-1.5&&z.y0===park.y0-1.5).n=N.park}
+  for(const b of blocks)if(!b.kind)b.kind=b.base;
+  const X0=b=>b.x0+1,Y0=b=>b.y0+1,IW=BW-2,IH=BH-2;// inner area 16×13
+  const shop=(x,y,w,h,north,loc)=>{const S0=pick(SHOPS),ci=RI(0,ROOFC.length-1);return addBuilding(M,x,y,w,h,{doors:[north?'n':'s'],conts:shuffle(S0[1].slice()).slice(0,RI(1,S0[1].length)),loc,big:1,theme:S0[2]||'Shop',sign:S0[0],col:pick(['#f4e3c3','#e8d2b0','#f0d6c8','#dfe6ea','#efe2b8',BCOL[ci]]),roof:ROOFC[ci]})};
+  for(const b of blocks){const loc=nearLoc(b.cx,b.cy);
+    if(b.kind==='down'){
+      // a tower can take both rows; the rest is shops and shorter blocks
+      const taken=[];if(Math.random()<.4){const w=RI(7,9),x=X0(b)+(Math.random()<.5?0:IW-w);addShell(M,x,Y0(b),w,IH,RI(3,5),{shop:1});taken.push([x,x+w])}
+      rectFill(M,X0(b),Y0(b)+6,IW,1,8);
+      const segs=[];let a=X0(b);for(const [s,e] of taken.sort((p,q)=>p[0]-q[0])){if(s>a)segs.push([a,s]);a=e}if(a<X0(b)+IW)segs.push([a,X0(b)+IW]);
+      for(const north of [true,false]){const y=north?Y0(b):Y0(b)+7;
+        for(const [s,e] of segs){let x=s;while(e-x>=5){let w=Math.min(e-x,RI(5,8));if(e-x-w>0&&e-x-w<5)w=e-x-w>=0&&e-x<=10?e-x:w;
+            if(Math.random()<.2)addShell(M,x,y,w,6,RI(2,3),{shop:1});else shop(x,y,w,6,north,loc);x+=w}
+          if(e>x)rectFill(M,x,y,e-x,6,7)}}
+      for(let n=0;n<RI(1,2);n++){const x=(X0(b)+RI(1,IW-2)+.5)*T,y=(Y0(b)+6.5)*T;if(freeSpot(M,x,y,20))addCont(M,x,y,'dumpster',loc)}}
+    else if(b.kind==='res'||b.kind==='river'){const wet=b.kind==='river';
+      if(!wet&&Math.random()<.18){addBuilding(M,X0(b)+1,Y0(b),IW-2,6,{doors:['n'],conts:['fridge','cabinet','desk'],loc,big:1,theme:'Apartments',label:''});
+        for(let x=X0(b);x<X0(b)+IW;x++)tset(M,x,Y0(b)+6,4)}
+      for(const north of [true,false]){if(north&&M.b[Y0(b)*W+X0(b)+1]>=0)continue;
+        for(let l=0;l<2;l++){const lx=X0(b)+l*8;if(Math.random()<.12)continue;const w=RI(6,7),h=RI(5,6),x=lx+RI(0,7-w),y=north?Y0(b):Y0(b)+IH-h;if(wet&&!areaFree(M,x-1,y-1,w+2,h+2,[0,6,7]))continue;
+          addBuilding(M,x,y,w,h,{doors:[north?'n':'s'],conts:Array.from({length:RI(1,2)},()=>pick(['fridge','cabinet','desk','shelf','toolbox'])),loc})}}
+      if(!wet)for(let x=X0(b);x<X0(b)+IW;x++)if(tget(M,x,Y0(b)+6)===0)tset(M,x,Y0(b)+6,4)}
+    else if(b.kind==='ind'){
+      rectFill(M,X0(b),Y0(b),IW,IH,8);
+      for(let x=b.x0;x<b.x0+BW;x++)for(const y of [b.y0,b.y0+BH-1])if(Math.abs(x-b.cx+.5)>2.5)tset(M,x,y,4);
+      for(let y=b.y0;y<b.y0+BH;y++)for(const x of [b.x0,b.x0+BW-1])tset(M,x,y,4);
+      const left=Math.random()<.5,ww=RI(9,10),wh=RI(7,8),wx=left?X0(b)+1:X0(b)+IW-1-ww,wy=Y0(b)+RI(1,IH-1-wh);
+      addBuilding(M,wx,wy,ww,wh,{doors:[wy<b.cy?'s':'n'],conts:['crate','pallet','toolbox'].slice(0,RI(2,3)),loc,big:1,theme:'Warehouse',col:pick(['#c9c2b0','#b9c4cc','#d8cfb8']),roof:pick(['#6f7f8f','#8a6a4a','#5f7a6a'])});
+      const ox=left?wx+ww+1:X0(b)+1,ow=IW-ww-2;
+      for(let n=0;n<4;n++){const vert=Math.random()<.4,w=vert?2:4,h=vert?4:2,x=ox+RI(0,Math.max(0,ow-w)),y=Y0(b)+RI(0,IH-h);if(areaFree(M,x-1,y-1,w+2,h+2,[8,7,4])){const c=pick(BOXC);addShell(M,x,y,w,h,1,{kind:'box',col:[c,shade(c,-.25)]})}}
+      for(let n=0;n<2;n++){const x=(ox+RI(1,Math.max(1,ow-2))+.5)*T,y=(Y0(b)+RI(1,IH-2)+.5)*T;if(freeSpot(M,x,y,40)&&tget(M,Math.floor(x/T),Math.floor(y/T))===8)addSolid(M,x,y,26,{k:'tank'})}
+      for(let n=0;n<3;n++){const x=(ox+RI(0,Math.max(0,ow-1))+.5)*T,y=(Y0(b)+RI(0,IH-1)+.5)*T;if(freeSpot(M,x,y,20)&&tget(M,Math.floor(x/T),Math.floor(y/T))===8)addCont(M,x,y,pick(['pallet','crate']),loc)}}
+    else if(b.kind==='park'){
+      rectFill(M,X0(b),Math.floor(b.cy),IW,1,6);rectFill(M,Math.floor(b.cx),Y0(b),1,IH,6);
+      addSolid(M,(Math.floor(b.cx)+.5)*T,(Math.floor(b.cy)+.5)*T,30,{k:'fountain'});
+      for(let n=0;n<26;n++){const x=(X0(b)+R(.5,IW-.5))*T,y=(Y0(b)+R(.5,IH-.5))*T;if(tget(M,Math.floor(x/T),Math.floor(y/T))===0&&freeSpot(M,x,y,24))addSolid(M,x,y,13,{k:'tree',kind:r==='cedar'?'pine':'oak',s:R(.9,1.3)})}}
   }
-  // filler houses, parks
-  for(const b of blocks){if(b.used)continue;const bw=b.x1-b.x0,bh=b.y1-b.y0;
-    if(Math.random()<.25){continue}
-    const n=bw>=16?2:1;
-    for(let i=0;i<n;i++){const w=RI(6,Math.min(9,Math.floor(bw/n)-1)),h=RI(5,Math.min(8,bh-1));const x=b.x0+i*Math.floor(bw/n)+RI(0,Math.max(0,Math.floor(bw/n)-w-1)),y=b.y0+RI(0,Math.max(0,bh-h-1));
-      if(riverCross(M,x,y,w,h))continue;
-      addBuilding(M,x,y,w,h,{doors:[Math.random()<.5?'s':'n'],conts:Array.from({length:RI(1,3)},()=>pick(['fridge','cabinet','desk','shelf','toolbox','crate'])),loc:pick(locs)})}}
-  // cars on roads
-  for(let n=0;n<W*H/220;n++){const onV=Math.random()<.5;let x,y,a;if(onV){x=(pick(vx)+R(.6,2.4))*T;y=RI(3,H-3)*T;a=Math.PI/2+(Math.random()<.5?0:Math.PI)+R(-.3,.3)}else{x=RI(3,W-3)*T;y=(pick(hy)+R(.6,2.4))*T;a=(Math.random()<.5?0:Math.PI)+R(-.3,.3)}
-    if(tget(M,Math.floor(x/T),Math.floor(y/T))===1&&freeSpot(M,x,y,44))addCar(M,x,y,a,pick(locs),Math.random()<.5)}
-  for(let n=0;n<W*H/400;n++){const x=RI(2,W-2)*T+16,y=RI(2,H-2)*T+16;const tx=Math.floor(x/T),ty=Math.floor(y/T);if(tget(M,tx,ty)===0&&M.b[ty*W+tx]<0&&freeSpot(M,x,y,30)){if(Math.random()<.5)addCont(M,x,y,'dumpster',pick(locs));else{addSolid(M,x,y,11,{k:'barrel'});M.lights.push({x,y,r:150,fire:1})}}}
-  scatterNature(M,Math.floor(W*H/22),r==='cedar'?'pine':'oak');
+  // farms and houses out in the countryside round the town
+  for(let n=0,t=0;n<9&&t<300;t++){const w=RI(7,9),h=RI(6,7),x=RI(3,W-w-3),y=RI(3,H-h-3);if(inGrid(x,y)||inGrid(x+w,y+h)||inGrid(x+w,y)||inGrid(x,y+h))continue;if(!areaFree(M,x-2,y-2,w+4,h+4,[0,6]))continue;
+    rectFill(M,x-2,y-2,w+4,h+4,6);addBuilding(M,x,y,w,h,{doors:[y<mainY?'s':'n'],conts:Array.from({length:RI(2,3)},()=>pick(['fridge','cabinet','toolbox','crate','shelf'])),loc:nearLoc(x,y)});n++}
+  // the town sign on the way in
+  const sx=gx0-6,sy=mainY-1;rectFill(M,sx-2,sy-1,5,2,0);const sg={x:(sx+.5)*T,y:(sy+.3)*T,t:RG.n,s:'city limits'};M.signs=[sg];addSolid(M,sg.x,sg.y,12,{k:'sign',sign:sg});
+  // parked and wrecked cars along the streets, fire barrels downtown
+  for(let n=0;n<W*H/200;n++){const onV=Math.random()<.5;let x,y,a;if(onV){const sx2=pick(vx);x=(sx2+(Math.random()<.5?.55:2.45))*T;y=RI(gy0+3,gy1-3)*T;a=Math.PI/2+(Math.random()<.5?0:Math.PI)+R(-.15,.15)}else{const sy2=pick(hy);x=RI(sy2===mainY?3:gx0+3,sy2===mainY?W-3:gx1-3)*T;y=(sy2+(Math.random()<.5?.55:2.45))*T;a=(Math.random()<.5?0:Math.PI)+R(-.15,.15)}
+    if(Math.random()<.15)a+=R(-1,1);if(tget(M,Math.floor(x/T),Math.floor(y/T))===1&&freeSpot(M,x,y,40))addCar(M,x,y,a,nearLoc(x/T,y/T),Math.random()<.45)}
+  for(const b of blocks){if(b.base!=='down')continue;for(let n=0;n<2;n++){const x=(b.x0+(Math.random()<.5?0:BW-1)+.5)*T,y=(b.y0+RI(2,BH-3)+.5)*T;if(tget(M,Math.floor(x/T),Math.floor(y/T))===7&&freeSpot(M,x,y,26)){addSolid(M,x,y,11,{k:'barrel'});M.lights.push({x,y,r:150,fire:1})}}}
+  scatterNature(M,Math.floor(W*H/12),r==='cedar'?'pine':'oak');
   const home={x:2*T,y:(mainY+1.5)*T};
-  M.home=home;M.exits={w:RG.prev?{x:.5*T,y:(mainY+1.5)*T}:null,e:RG.next?{x:(W-.5)*T,y:(mainY+1.5)*T}:null};M.mainY=mainY;
+  M.home=home;M.exits={w:RG.prev?{x:.5*T,y:(mainY+1.5)*T}:null,e:RG.next?{x:(W-.5)*T,y:(mainY+1.5)*T}:null};M.mainY=mainY;M._blocks=blocks;
   buildSolidGrid(M);
   return {M,placedLoc,blocks};
 }

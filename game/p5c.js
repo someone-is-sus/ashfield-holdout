@@ -31,10 +31,12 @@ function genValley(){
   addBuilding(M,hx-9,hy-8,11,7,{doors:['s'],conts:[],label:'Your farmhouse',col:'#f4a7a0',roof:'#c8553d'});
   M.home={x:(hx+4)*T,y:(hy+2)*T};clear.push([hx,hy,16]);
   // town gates: a gap in a fence line with fire barrels, and a sign
-  M.gates=[];
+  M.gates=[];M.signs=[];
   for(const r in VALLEY.gates){const [gx,gy]=vt([VALLEY.gates[r].x,VALLEY.gates[r].y]);rectFill(M,gx-3,gy-3,7,7,1);
     for(const s of [-1,1]){const x=(gx+s*4.5)*T,y=(gy+.5)*T;addSolid(M,x,y,11,{k:'barrel'});M.lights.push({x,y,r:150,fire:1})}
     for(let i=gx-12;i<=gx+12;i++)if(Math.abs(i-gx)>4){const t0=tget(M,i,gy-4);if(t0!==5)tset(M,i,gy-4,4)}
+    // a city-limits sign on the road in, so you know a town starts past the gate
+    for(const [ox,oy] of [[-6,5],[6,5],[-6,-1],[6,-1]]){const tx=gx+ox,ty=gy+oy;if(!areaFree(M,tx-2,ty-1,5,2,[0,6]))continue;const sg={x:(tx+.5)*T,y:(ty+.3)*T,t:REGIONS[r].n,s:'city limits'};M.signs.push(sg);addSolid(M,sg.x,sg.y,12,{k:'sign',sign:sg});break}
     M.gates.push({r,x:(gx+.5)*T,y:(gy+.5)*T});clear.push([gx,gy,12])}
   // roadside places from the story: the truck stop and the motor lodge
   const placedLoc={};
@@ -62,6 +64,9 @@ function genValley(){
     const x=(i+R(.2,.8))*T,y=(j+R(.2,.8))*T,kind=ex>.68?'pine':ex>.4&&vnoise(i,j,20,5)>.55?'autumn':'oak';
     if(freeSpot(M,x,y,22)){addSolid(M,x,y,13,{k:'tree',kind,s:R(.9,1.35)});trees++}}
   for(let n=0;n<W*H/16;n++){const tx=RI(1,W-2),ty=RI(1,H-2);if(tget(M,tx,ty)===0&&M.b[ty*W+tx]<0)M.deco.push(Math.random()<.35?{k:'bush',x:(tx+Math.random())*T,y:(ty+Math.random())*T,s:R(.7,1.2)}:{k:'flower',x:(tx+Math.random())*T,y:(ty+Math.random())*T,c:pick(['#fff3a8','#ffb1c9','#ffffff','#b8d8ff'])})}
+  M.zones=[{x0:hx-14,y0:hy-13,x1:hx+16,y1:hy+13,n:'Home farm'}];
+  for(const g of M.gates){const tx=g.x/T,ty=g.y/T;M.zones.push({x0:tx-13,y0:ty-11,x1:tx+13,y1:ty+13,n:REGIONS[g.r].n+' city limits'})}
+  M.zones.push({x0:0,y0:0,x1:W*.42,y1:H,n:'Ashfield Valley'},{x0:W*.42,y0:0,x1:W*.68,y1:H,n:'Route 9'},{x0:W*.68,y0:0,x1:W,y1:H,n:'Pinecrest Pass'});
   M.mainY=Math.round(hy);M.exits={};
   buildSolidGrid(M);
   return {M,placedLoc};
