@@ -1276,7 +1276,7 @@ function freeSpot(M,x,y,r){if(solidAt(M,Math.floor(x/T),Math.floor(y/T)))return 
 /* a building: walls, floor, doors, containers along the walls */
 function addBuilding(M,x,y,w,h,o={}){
   const id=M.bld.length,ci=RI(0,BCOL.length-1);
-  const B={id,x,y,w,h,col:o.col||BCOL[ci],roof:o.roof||ROOFC[ci],label:o.label||'',loc:o.loc||null,doors:[],big:o.big,theme:o.theme||null,sign:o.sign||null};
+  const B={id,x,y,w,h,col:o.col||BCOL[ci],roof:o.roof||ROOFC[ci],label:o.label||'',loc:o.loc||null,doors:[],big:o.big,theme:o.theme||null,sign:o.sign||null,fl:o.fl||1};
   M.bld.push(B);
   for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){const edge=i===x||j===y||i===x+w-1||j===y+h-1;tset(M,i,j,edge?3:2);if(i>=0&&j>=0&&i<M.w&&j<M.h)M.b[j*M.w+i]=id}
   const sides=o.doors||['s'];
@@ -1409,12 +1409,13 @@ function genTown(r){
   for(const b of blocks){const loc=nearLoc(b.cx,b.cy);
     if(b.kind==='down'){
       // a tower can take both rows; the rest is shops and shorter blocks
-      const taken=[];if(Math.random()<.4){const w=RI(7,9),x=X0(b)+(Math.random()<.5?0:IW-w);addShell(M,x,Y0(b),w,IH,RI(3,5),{shop:1});taken.push([x,x+w])}
+      const taken=[];if(Math.random()<.55){const w=RI(8,9),x=X0(b)+(Math.random()<.5?0:IW-w),apt=Math.random()<.45,S0=apt?null:pick([['Offices'],['Bank'],['Hotel'],['Newspaper'],['Law offices'],['Telephone co.']]);
+        addBuilding(M,x,Y0(b),w,IH,{doors:['n','s'],conts:apt?['fridge','cabinet','desk','medcab']:['desk','cabinet','locker','desk'],loc,big:1,theme:apt?'Apartments':'Office',sign:apt?'Apartments':S0[0],fl:RI(3,5),col:pick(SHELLC)[0],roof:pick(ROOFC)});taken.push([x,x+w])}
       rectFill(M,X0(b),Y0(b)+6,IW,1,8);
       const segs=[];let a=X0(b);for(const [s,e] of taken.sort((p,q)=>p[0]-q[0])){if(s>a)segs.push([a,s]);a=e}if(a<X0(b)+IW)segs.push([a,X0(b)+IW]);
       for(const north of [true,false]){const y=north?Y0(b):Y0(b)+7;
         for(const [s,e] of segs){let x=s;while(e-x>=5){let w=Math.min(e-x,RI(5,8));if(e-x-w>0&&e-x-w<5)w=e-x-w>=0&&e-x<=10?e-x:w;
-            if(Math.random()<.2)addShell(M,x,y,w,6,RI(2,3),{shop:1});else shop(x,y,w,6,north,loc);x+=w}
+            if(Math.random()<.12)addShell(M,x,y,w,6,RI(2,3),{shop:1});else{const B=shop(x,y,w,6,north,loc);if(Math.random()<.45)B.fl=2}x+=w}
           if(e>x)rectFill(M,x,y,e-x,6,7)}}
       for(let n=0;n<RI(1,2);n++){const x=(X0(b)+RI(1,IW-2)+.5)*T,y=(Y0(b)+6.5)*T;if(freeSpot(M,x,y,20))addCont(M,x,y,'dumpster',loc)}}
     else if(b.kind==='res'||b.kind==='river'){const wet=b.kind==='river';
@@ -1448,7 +1449,20 @@ function genTown(r){
   for(let n=0;n<W*H/200;n++){const onV=Math.random()<.5;let x,y,a;if(onV){const sx2=pick(vx);x=(sx2+(Math.random()<.5?.55:2.45))*T;y=RI(gy0+3,gy1-3)*T;a=Math.PI/2+(Math.random()<.5?0:Math.PI)+R(-.15,.15)}else{const sy2=pick(hy);x=RI(sy2===mainY?3:gx0+3,sy2===mainY?W-3:gx1-3)*T;y=(sy2+(Math.random()<.5?.55:2.45))*T;a=(Math.random()<.5?0:Math.PI)+R(-.15,.15)}
     if(Math.random()<.15)a+=R(-1,1);if(tget(M,Math.floor(x/T),Math.floor(y/T))===1&&freeSpot(M,x,y,40))addCar(M,x,y,a,nearLoc(x/T,y/T),Math.random()<.45)}
   for(const b of blocks){if(b.base!=='down')continue;for(let n=0;n<2;n++){const x=(b.x0+(Math.random()<.5?0:BW-1)+.5)*T,y=(b.y0+RI(2,BH-3)+.5)*T;if(tget(M,Math.floor(x/T),Math.floor(y/T))===7&&freeSpot(M,x,y,26)){addSolid(M,x,y,11,{k:'barrel'});M.lights.push({x,y,r:150,fire:1})}}}
+  // street detail: lamp posts on the sidewalks, police barricades and pile-ups at a few crossings, trash bags
+  for(const b of blocks){if(b.kind==='river'||b.kind==='ind')continue;for(const [i,j] of [[0,0],[BW-1,0],[0,BH-1],[BW-1,BH-1],[Math.floor(BW/2),0],[Math.floor(BW/2),BH-1]]){const x=(b.x0+i+.5)*T,y=(b.y0+j+.5)*T;if(tget(M,b.x0+i,b.y0+j)===7&&freeSpot(M,x,y,14))addSolid(M,x,y,5,{k:'lamp'})}
+    for(let n=0;n<RI(1,4);n++){const tx=b.x0+RI(0,BW-1),ty=pick([b.y0,b.y0+BH-1]);if(tget(M,tx,ty)===7)M.deco.push({k:'trash',x:(tx+R(.2,.8))*T,y:(ty+R(.2,.8))*T,s:R(.8,1.2),c:pick(['#3a3a44','#4a5a3a','#2f3f5a'])})}}
+  const xs2=[];for(const x of vx)for(const y of hy)xs2.push([x,y]);
+  for(const [x,y] of shuffle(xs2).slice(0,Math.max(2,Math.round(xs2.length*.12)))){const cx=(x+1.5)*T,cy=(y+1.5)*T;
+    if(Math.random()<.5){for(let k=0;k<RI(3,5);k++){const px=cx+R(-50,50),py=cy+R(-50,50);if(freeSpot(M,px,py,34))addCar(M,px,py,R(0,6.28),nearLoc(x,y),Math.random()<.3)}}
+    else{const vert=Math.random()<.5;for(const k of [-1,0,1]){if(k===0&&Math.random()<.6)continue;const px=vert?cx+k*T*2.2+T*1.5:cx,py=vert?cy:cy+k*T*2.2+T*1.5;if(freeSpot(M,px,py,22))addSolid(M,px,py,14,{k:'barricade',a:vert?0:Math.PI/2})}}}
+  // lookouts: a water tower in the park, a radio mast in the industrial yards, a fire tower on the outskirts
+  M.lookouts=[];const look=(x,y,kind)=>{if(!freeSpot(M,x,y,34))return;addSolid(M,x,y,22,{k:kind});M.lookouts.push({x,y,kind,used:false})};
+  const pk=blocks.find(b=>b.kind==='park');if(pk)look((pk.x0+4.5)*T,(pk.y0+3.5)*T,'wtower');
+  const yb=blocks.find(b=>b.kind==='ind');if(yb)look((yb.x0+BW-3.5)*T,(yb.y0+BH-3.5)*T,'mast');
+  for(let t=0;t<60&&M.lookouts.length<3;t++){const x=RI(4,gx0-4),y=RI(6,H-6);if(areaFree(M,x-1,y-1,3,3,[0,6]))look((x+.5)*T,(y+.5)*T,'ftower')}
   scatterNature(M,Math.floor(W*H/12),r==='cedar'?'pine':'oak');
+  M.grid={vx,hy};
   const home={x:2*T,y:(mainY+1.5)*T};
   M.home=home;M.exits={w:RG.prev?{x:.5*T,y:(mainY+1.5)*T}:null,e:RG.next?{x:(W-.5)*T,y:(mainY+1.5)*T}:null};M.mainY=mainY;M._blocks=blocks;
   buildSolidGrid(M);
@@ -1797,6 +1811,58 @@ function goArea(r){
   setTimeout(()=>{loadArea(r,r==='valley'?'gate:'+from:'gate',van);rendererInit();$('#loading').hidden=true;RUN.paused=null;
     msg(r==='valley'?`Back on the valley road. ${van?'Drive':'Walk'} home to end the run.`:`${REGIONS[r].n}. ${REGIONS[r].d}.`,3.5)},400);
 }
+/* ================= city life: roaming hordes, infested buildings, lookouts ================= */
+// Called once when a town is first loaded in a run. Hordes are packs of the dead that walk the street grid from crossing to
+// crossing; when one of them spots you the whole pack comes. Infested buildings are packed with the dead and marked with rot by
+// the doors; clearing one pays influence and XP. Lookouts (water tower, radio mast, fire tower) can be climbed once per run to
+// scout: the camera pulls back and the loot, the dead and the infestations around it go on the minimap.
+function cityLife(M){
+  RUN.hordes=RUN.hordes||{};RUN.scouts=RUN.scouts||{};
+  const tier=RUN.tier,gate=M.gate||M.home,G=M.grid;
+  // infested buildings
+  const cands=shuffle(M.bld.filter(B=>!B.label&&B.w*B.h>=30&&B.rooms&&hyp((B.x+B.w/2)*T-gate.x,(B.y+B.h/2)*T-gate.y)>18*T));
+  const nInf=Math.min(cands.length,2+Math.min(2,tier));M.inf=[];
+  for(const B of cands.slice(0,nInf)){const n=RI(5,7)+tier;let made=0;
+    for(let t=0;t<120&&made<n;t++){const i=RI(B.x+1,B.x+B.w-2),j=RI(B.y+1,B.y+B.h-2);if(tget(M,i,j)!==2)continue;const x=(i+.5)*T,y=(j+.5)*T;if(!freeSpot(M,x,y,13))continue;
+      const z=spawnZ(weighted({hollow:6,runner:2,brute:1.5,swell:1,creeper:1,plated:tier>=1?1:0}),x,y);if(z){z.inf=B.id;made++}}
+    if(!made)continue;B.inf={n:made,clear:false,known:false};M.inf.push(B);
+    placeConts(M,B,['locker','crate'],B.loc);
+    for(const [dx,dy] of B.doors)for(let k=0;k<6;k++)M.deco.push({k:'rot',x:(dx+R(-1.6,.6))*T,y:(dy+R(-.4,.9))*T,s:R(.6,1.3)})}
+  // hordes on the street grid
+  if(G){const nH=Math.min(3,1+(tier>=1?1:0)+(RUN.night?1:0)),hs=[];
+    for(let h=0;h<nH;h++){let ix=0,iy=0;for(let t=0;t<30;t++){ix=RI(1,G.vx.length-1);iy=RI(0,G.hy.length-1);if(hyp((G.vx[ix]+1.5)*T-gate.x,(G.hy[iy]+1.5)*T-gate.y)>26*T)break}
+      const cx=(G.vx[ix]+1.5)*T,cy=(G.hy[iy]+1.5)*T,zs=[];
+      for(let k=0;k<RI(8,11)+tier;k++){const a=R(0,6.28),d=R(10,60),x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(!freeSpot(M,x,y,13))continue;const z=spawnZ(weighted({hollow:8,runner:2+tier,brute:1}),x,y);if(z){z.horde=1;z.ho=[R(-40,40),R(-40,40)];zs.push(z)}}
+      hs.push({zs,ix,iy,px:-1,py:-1})}
+    RUN.hordes[RUN.region]=hs}
+}
+function hordeTick(){
+  const hs=RUN.hordes&&RUN.hordes[RUN.region],G=RUN.M.grid;if(!hs||!G)return;
+  for(const H of hs){const live=H.zs.filter(z=>!z.dead&&RUN.zs.includes(z));H.zs=live;if(!live.length)continue;
+    // one sees you, the pack comes
+    if(live.some(z=>z.st==='chase'))for(const z of live)if(z.st!=='chase'){z.st='chase';z.lose=0;z.sleep=false}
+    const walk=live.filter(z=>z.st!=='chase');if(!walk.length)continue;
+    const tx=(G.vx[H.ix]+1.5)*T,ty=(G.hy[H.iy]+1.5)*T;let mx=0,my=0;for(const z of walk){mx+=z.x;my+=z.y}mx/=walk.length;my/=walk.length;
+    if(hyp(mx-tx,my-ty)<2.5*T){const opts=[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[H.ix+a,H.iy+b]).filter(([a,b])=>a>=0&&b>=0&&a<G.vx.length&&b<G.hy.length&&!(a===H.px&&b===H.py));
+      const nx=pick(opts.length?opts:[[H.px,H.py]]);H.px=H.ix;H.py=H.iy;H.ix=nx[0];H.iy=nx[1]}
+    const gx=(G.vx[H.ix]+1.5)*T,gy=(G.hy[H.iy]+1.5)*T;
+    for(const z of walk){z.st='inv';z.tx=gx+z.ho[0];z.ty=gy+z.ho[1];z.sleep=false}}
+}
+function infTick(){
+  const M=RUN.M,P=RUN.inVan?RUN.car:RUN.P;
+  for(const B of M.inf||[]){if(B.inf.clear)continue;const cx=(B.x+B.w/2)*T,cy=(B.y+B.h/2)*T;
+    if(!B.inf.known&&hyp(cx-P.x,cy-P.y)<Math.max(B.w,B.h)*T/2+5*T){B.inf.known=true;msg('Infested building: the dead have packed in here. Clear it out.',3.5)}
+    if(RUN.zs.some(z=>z.inf===B.id&&!z.dead))continue;
+    B.inf.clear=true;B.inf.known=true;const g=20+10*RUN.tier;RUN.nestXP+=g;RUN.pendInfl=(RUN.pendInfl||0)+g;M.deco=M.deco.filter(d=>!(d.k==='rot'&&Math.abs(d.x-cx)<B.w*T&&Math.abs(d.y-cy)<B.h*T));
+    msg(`Infestation cleared! +${g} influence`,3.5);sfx('pick');if(typeof log==='function')log(`Cleared an infested building in ${REGIONS[RUN.region].n}.`)}
+}
+function scoutAct(L){return {t:L.used?'Already scouted':'Climb and scout',ic:'map',dis:L.used?1:0,f:()=>{
+  L.used=true;(RUN.scouts[RUN.region]=RUN.scouts[RUN.region]||[]).push({x:L.x,y:L.y,r:30*T,t:performance.now()});
+  for(const B of RUN.M.inf||[])if(hyp((B.x+B.w/2)*T-L.x,(B.y+B.h/2)*T-L.y)<30*T)B.inf.known=true;
+  RUN.scoutT=performance.now()+4500;RUN.who.xp=(RUN.who.xp||0)+15;sfx('pick');
+  msg('From up here you can see the whole district. Loot, the dead and infestations are now on your map.',4.5)}}}
+function scoutedAt(x,y){const L=RUN.scouts&&RUN.scouts[RUN.region];if(!L)return null;for(const s of L)if(hyp(s.x-x,s.y-y)<s.r)return s;return null}
+setInterval(()=>{try{if(RUN&&RUN.M&&RUN.M.town&&!RUN.paused&&!$('#run').hidden){hordeTick();infTick()}}catch(e){console.error(e)}},300);
 
 /* ================= runs: engine ================= */
 const TODS={morning:{n:'Morning',w:3},midday:{n:'Midday',w:3},dusk:{n:'Dusk',w:2},night:{n:'Night',w:1.4}};
@@ -1863,7 +1929,7 @@ function loadArea(r,arrive,van){
     if(r!=='valley'){M.gate={x:M.home.x,y:M.home.y};M.home=null;M.exits={};for(let j=M.mainY-1;j<=M.mainY+3;j++)tset(M,M.w-1,j,4)}
     RUN.M=M;for(const k in g.placedLoc)storyHooks(M,k,[g.placedLoc[k]]);
     if(r==='valley'){populateValley(M);for(let i=0;i<RI(1,3);i++)addNPC(M,randomOpen(M,M.home,20*T,true),pick(regionLocs('valley')),null)}
-    else{populate(M,Math.round(M.w*M.h/140*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,M.gate);for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,M.gate,14*T,true),pick(regionLocs(r)),null)}
+    else{populate(M,Math.round(M.w*M.h/165*(1+.08*RUN.tier)*(RUN.night?1.3:1)),RUN.tier,M.gate);for(let i=0;i<RI(1,2);i++)addNPC(M,randomOpen(M,M.gate,14*T,true),pick(regionLocs(r)),null);if(M.town)cityLife(M)}
     buildSolidGrid(M)}
   RUN.M=M;
   let cx,cy,ca=0;
@@ -2115,7 +2181,7 @@ function updateZ(dt){
   for(const z of RUN.zs.slice()){
     if(z.dead)continue;const Z=ZT[z.type];
     const dx=o.x-z.x,dy=o.y-z.y,d=Math.hypot(dx,dy);
-    if(d>34*T&&(RUN.frame+z.id.charCodeAt(0))%8)continue;
+    if(d>34*T&&!z.horde&&(RUN.frame+z.id.charCodeAt(0))%8)continue;
     z.ht=Math.max(0,z.ht-dt);z.atk-=dt;z.cd-=dt;z.bob+=dt*(z.st==='chase'?9:4);
     z.x+=z.vx*dt;z.y+=z.vy*dt;z.vx*=Math.pow(.02,dt);z.vy*=Math.pow(.02,dt);
     if(z.stun>0){z.stun-=dt;resolveCircle(z,z.r*.8,M);continue}
@@ -2198,7 +2264,8 @@ function computeAct(){
   else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
     for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
     if(M.gate){const e=hyp(M.gate.x-P.x,M.gate.y-P.y);if(e<90)cand(e-30,{t:'Leave '+REGIONS[RUN.region].n,ic:'map',f:()=>goArea('valley')})}
-    if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}}
+    if(M.home){const e=hyp(M.home.x-P.x,M.home.y-P.y);if(e<70)cand(e-30,{t:'Walk home',ic:'home',f:()=>endRun('home')})}
+    for(const L of M.lookouts||[]){const e=hyp(L.x-P.x,L.y-P.y);if(e<64)cand(e-12,scoutAct(L))}}
   return best;
 }
 function getIn(){const c=RUN.car;RUN.inVan=true;let moved=0;for(const it of RUN.bag.slice()){if(RUN.trunk.length>=12)break;if(itemSlot(it)){RUN.trunk.push(it);RUN.bag.splice(RUN.bag.indexOf(it),1);moved++}}
@@ -2315,6 +2382,8 @@ function drawGround(g,M){
     else{rr(g,x+13,y,6,T,2);g.fill();g.stroke();for(const k of [6,22]){rr(g,x+5,y+k-3,22,7,3);g.fill();g.stroke()}}}
   // decorations painted into the ground
   for(const d of M.deco){if(d.k==='flower'){g.fillStyle=d.c;g.beginPath();g.arc(d.x,d.y,2.2,0,6.3);g.fill()}
+    else if(d.k==='rot'){g.fillStyle='rgba(150,60,150,.55)';g.beginPath();g.ellipse(d.x,d.y,14*d.s,9*d.s,d.x%3,0,6.3);g.fill();g.fillStyle='rgba(190,240,110,.7)';g.beginPath();g.arc(d.x+4,d.y-2,2.5*d.s,0,6.3);g.fill()}
+    else if(d.k==='trash'&&G3SKIP===false){g.fillStyle=d.c;g.beginPath();g.ellipse(d.x,d.y,8*d.s,6*d.s,0,0,6.3);g.fill()}
     else if(d.k==='rug'){g.save();g.globalAlpha=.75;rr(g,d.x-20,d.y-13,40,26,8);fs(g,d.c,2);g.restore()}}
   if(M.home){const h=M.home;g.fillStyle='rgba(255,207,74,.35)';g.beginPath();g.arc(h.x,h.y,46,0,6.3);g.fill();g.setLineDash([8,6]);g.lineWidth=3;g.strokeStyle=INK;g.stroke();g.setLineDash([])}
 }
@@ -2525,7 +2594,7 @@ function drawFrame(t,dt){
   // y-sorted world
   const L=[];const hiddenIn=()=>false;
   if(M.fTall)for(const f of M.fTall)if(f.x+f.w>x0&&f.x<x1&&f.y+f.h>y0&&f.y-40<y1)L.push([f.y+f.h-2,()=>drawFurn(c,f,t)]);
-  for(const s of M.solids){if(!inV(s.x,s.y))continue;if(s.cont||s.nest||s.furn)continue;L.push([s.y,s.k==='tree'?()=>drawTree(c,s,t):s.k==='car'?()=>drawCar(c,s):s.k==='sign'?()=>drawSign(c,s):s.k==='tank'?()=>{ell(c,s.x,s.y+4,s.r,s.r*.45,'rgba(0,0,0,.2)');rr(c,s.x-s.r,s.y-46,s.r*2,48,6);fs(c,'#c9cfd4',2.5);ell(c,s.x,s.y-46,s.r,s.r*.4,'#e2e6ea');c.strokeStyle=INK;c.lineWidth=2;c.stroke()}:s.k==='fountain'?()=>{ell(c,s.x,s.y,s.r,s.r*.6,'#c9c2b0');c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();ell(c,s.x,s.y-2,s.r-6,(s.r-6)*.6,'#5fb0e6');rr(c,s.x-4,s.y-22,8,20,3);fs(c,'#c9c2b0',2)}:s.k==='barrel'?()=>{rr(c,s.x-10,s.y-18,20,24,4);fs(c,'#5a6b7a');for(let i=0;i<3;i++){c.fillStyle=pick(['#ffdf6a','#ff7a3a','#ffb347']);c.beginPath();c.arc(s.x+R(-5,5),s.y-20-R(0,8),R(3,6),0,6.3);c.fill()}}:null])}
+  for(const s of M.solids){if(!inV(s.x,s.y))continue;if(s.cont||s.nest||s.furn)continue;L.push([s.y,s.k==='tree'?()=>drawTree(c,s,t):s.k==='car'?()=>drawCar(c,s):s.k==='sign'?()=>drawSign(c,s):s.k==='lamp'?()=>{rr(c,s.x-2,s.y-56,4,58,2);fs(c,'#4a4f5c',1.5);circ(c,s.x,s.y-58,5,'#ffe9a8',1.5)}:s.k==='barricade'?()=>{rr(c,s.x-20,s.y-14,40,8,2);fs(c,'#f2f2ee',2);c.fillStyle='#e8573f';c.fillRect(s.x-5,s.y-13,10,6)}:(s.k==='wtower'||s.k==='mast'||s.k==='ftower')?()=>{c.strokeStyle='#6a707a';c.lineWidth=3;c.beginPath();c.moveTo(s.x-14,s.y);c.lineTo(s.x-8,s.y-90);c.moveTo(s.x+14,s.y);c.lineTo(s.x+8,s.y-90);c.stroke();rr(c,s.x-20,s.y-120,40,32,6);fs(c,s.k==='wtower'?'#9fb2c6':s.k==='ftower'?'#c9a06a':'#e8573f',2.5)}:s.k==='tank'?()=>{ell(c,s.x,s.y+4,s.r,s.r*.45,'rgba(0,0,0,.2)');rr(c,s.x-s.r,s.y-46,s.r*2,48,6);fs(c,'#c9cfd4',2.5);ell(c,s.x,s.y-46,s.r,s.r*.4,'#e2e6ea');c.strokeStyle=INK;c.lineWidth=2;c.stroke()}:s.k==='fountain'?()=>{ell(c,s.x,s.y,s.r,s.r*.6,'#c9c2b0');c.strokeStyle=INK;c.lineWidth=2.5;c.stroke();ell(c,s.x,s.y-2,s.r-6,(s.r-6)*.6,'#5fb0e6');rr(c,s.x-4,s.y-22,8,20,3);fs(c,'#c9c2b0',2)}:s.k==='barrel'?()=>{rr(c,s.x-10,s.y-18,20,24,4);fs(c,'#5a6b7a');for(let i=0;i<3;i++){c.fillStyle=pick(['#ffdf6a','#ff7a3a','#ffb347']);c.beginPath();c.arc(s.x+R(-5,5),s.y-20-R(0,8),R(3,6),0,6.3);c.fill()}}:null])}
   for(const sh of M.shells||[]){const bx=sh.x*T,by=sh.y*T,bw=sh.w*T,bh=sh.h*T;if(bx>x1||bx+bw<x0||by-140>y1||by+bh<y0)continue;L.push([by+bh-2,()=>drawShell(c,sh,t)])}
   for(const k of M.conts){if(!inV(k.x,k.y)||hiddenIn(k.bid))continue;L.push([k.y,()=>drawCont(c,k,t)])}
   for(const N of RUN.nests){if(!inV(N.x,N.y)||hiddenIn(bAt(N.x,N.y)))continue;L.push([N.y,()=>drawNest(c,N,t)])}
@@ -2674,6 +2743,8 @@ function drawMinimap(c){
   for(const zz of RUN.zs)if(zz.boss)dot(zz.x,zz.y,'#9fd24a',4);
   for(const n of RUN.npcs||[])dot(n.x,n.y,'#5aa8e6',3);
   for(const k of outposts())if(LOCS[k].r===RUN.region){const B=RUN.M.bld.find(b=>b.loc===k&&b.label);if(B)dot((B.x+B.w/2)*T,(B.y+B.h/2)*T,'#7cc35a',3.5)}
+  for(const B of M.inf||[])if(B.inf.known&&!B.inf.clear){const dx=x+(B.x-cx)*s,dy=y+(B.y-cy)*s;c.fillStyle='rgba(178,74,209,.55)';c.fillRect(dx,dy,B.w*s,B.h*s);c.strokeStyle='#b24ad1';c.lineWidth=1.5;c.strokeRect(dx,dy,B.w*s,B.h*s)}
+  if(RUN.scouts&&RUN.scouts[RUN.region]){for(const k2 of M.conts)if(!k2.searched&&scoutedAt(k2.x,k2.y))dot(k2.x,k2.y,'#fff6e6',1.6);for(const zz of RUN.zs){const sc=scoutedAt(zz.x,zz.y);if(sc&&performance.now()-sc.t<90000)dot(zz.x,zz.y,'#ef4a3a',1.4)}}
   if(M.home)dot(M.home.x,M.home.y,'#ffcf4a',4);
   if(RUN.dest){const d=navPoint();if(d)dot(d.x,d.y,'#ff5fa2',5)}
   for(const g of M.gates||[])dot(g.x,g.y,'#cfe4ff',4);if(M.gate)dot(M.gate.x+8,M.gate.y,'#cfe4ff',4);
@@ -3400,16 +3471,25 @@ function build3D(){
     else if(o.k==='car')car3(b,o.x,o.y,o.a||0,o.col||'#888',true);
     else if(o.k==='tank'){b.geo(S.cyl,o.x,24,o.y,o.r,48,o.r,'#c9cfd4');b.geo(S.cyl,o.x,49,o.y,o.r*.92,3,o.r*.92,'#aab3bc');b.box(o.x+o.r-2,0,o.y,4,48,4,'#8f97a0')}
     else if(o.k==='fountain'){b.geo(S.cyl,o.x,5,o.y,o.r,10,o.r,'#c9c2b0');b.geo(S.cyl,o.x,5.5,o.y,o.r-5,10,o.r-5,'#5fb0e6');b.geo(S.cyl,o.x,14,o.y,5,28,5,'#d8d2c6');b.geo(S.cyl,o.x,28,o.y,11,4,11,'#c9c2b0')}
+    else if(o.k==='lamp'){b.box(o.x,0,o.y,3,60,3,'#4a4f5c');b.box(o.x,58,o.y+5,4,3,12,'#4a4f5c');b.box(o.x,55,o.y+10,7,4,7,'#ffe9a8')}
+    else if(o.k==='barricade'){const a=o.a||0;b.box(o.x,10,o.y,40,6,4,'#f2f2ee',a);b.box(o.x,10,o.y,10,6.4,4.4,'#e8573f',a);b.box(o.x+(a?0:-16),0,o.y+(a?-16:0),3,14,6,'#5a5f6a',a);b.box(o.x+(a?0:16),0,o.y+(a?16:0),3,14,6,'#5a5f6a',a)}
+    else if(o.k==='wtower'||o.k==='mast'||o.k==='ftower'){const H2=o.k==='mast'?150:110,col=o.k==='ftower'?'#8a6a4a':'#8f97a0';for(const [p,q] of [[-12,-12],[12,-12],[-12,12],[12,12]])b.box(o.x+p,0,o.y+q,3,H2,3,col);for(let y=20;y<H2;y+=28){b.box(o.x,y,o.y-12,26,2,2,col);b.box(o.x,y,o.y+12,26,2,2,col)}b.box(o.x+16,0,o.y,3,H2,8,'#c9b49a');
+      if(o.k==='wtower')b.geo(S.cyl,o.x,H2+18,o.y,22,36,22,'#9fb2c6');else if(o.k==='ftower'){b.box(o.x,H2,o.y,34,4,34,col);b.box(o.x,H2+4,o.y,30,18,30,'#c9a06a');b.geo(S.cone,o.x,H2+30,o.y,24,14,24,'#7d4433')}else{b.box(o.x,H2,o.y,4,30,4,'#e8573f');b.box(o.x,H2+30,o.y,6,4,6,'#ffd36a')}}
     else if(o.k==='sign'){for(const k of [-22,22])b.box(o.x+k,0,o.y,4,34,4,'#6b4a2e');b.box(o.x,20,o.y,78,26,3,'#3f7a4a');b.box(o.x,19,o.y,82,2,4,'#fff6e6')}
     else if(o.k==='barrel'){b.geo(S.cyl,o.x,12,o.y,10,24,10,'#5a6b7a');b.geo(S.cone,o.x,30,o.y,6,12,6,'#ff9a3c');b.geo(S.cone,o.x+2,28,o.y+1,3.5,8,3.5,'#ffdf6a')}}
-  for(const d of M.deco)if(d.k==='bush'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,7*d.s,d.y,13*d.s,9*d.s,11*d.s,'#5aa648');b.geo(S.ico,d.x+7*d.s,6*d.s,d.y+3,8*d.s,7*d.s,8*d.s,'#69b356')}
+  for(const d of M.deco)if(d.k==='trash'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,5*d.s,d.y,7*d.s,6*d.s,7*d.s,d.c);b.geo(S.ico,d.x+6,4*d.s,d.y+3,5*d.s,5*d.s,5*d.s,d.c)}else if(d.k==='bush'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,7*d.s,d.y,13*d.s,9*d.s,11*d.s,'#5aa648');b.geo(S.ico,d.x+7*d.s,6*d.s,d.y+3,8*d.s,7*d.s,8*d.s,'#69b356')}
   const sm=S.smat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   for(const b of chunks.values()){if(!b.p.length)continue;const m=b.mesh(sm);m.castShadow=full;sc.add(m)}
   // roofs: one mesh each so they can fade
   S.roofs=[];
   for(const B of M.bld){const b=new Batch(),bx=B.x*T-5,bz=B.y*T-5,bw=B.w*T+10,bd=B.h*T+10;
-    if(B.big){b.box(bx+bw/2,WH,bz+bd/2,bw,6,bd,shade(B.roof,-.25));b.box(bx+bw/2,WH+6,bz+bd/2,bw-14,1.5,bd-14,'#d8d2c6');
-      for(const [ax,az] of [[.22,.3],[.7,.6]])b.box(bx+bw*ax,WH+7,bz+bd*az,24,9,18,'#aab3bc');b.box(bx+bw*.48,WH+7,bz+bd*.25,26,3,16,'#9fd6f0');
+    const up=B.fl>1?(B.fl-1)*WH*.95:0;
+    if(up){const cx=bx+bw/2,cz=bz+bd/2,lit=RUN.night||RUN.tod==='dusk',win=(f,q)=>lit&&hash(B.id*7+f,q|0)<.3?'#ffd36a':'#9fd6f0';b.box(cx,WH,cz,bw-10,up,bd-10,B.col,0,B.col);
+      for(let f=0;f<B.fl-1;f++){const y=WH+f*WH*.95+8,wh=WH*.95-16;b.box(cx,WH+(f+1)*WH*.95-2,cz,bw-8,3,bd-8,shade(B.col,-.2));
+        for(let x=bx+18;x<=bx+bw-18;x+=22){b.box(x,y,bz+bd-4.3,13,wh,1.4,win(f,x));b.box(x,y,bz+4.3,13,wh,1.4,win(f+40,x))}
+        for(let z=bz+18;z<=bz+bd-18;z+=22){b.box(bx+4.3,y,z,1.4,wh,13,win(f+80,z));b.box(bx+bw-4.3,y,z,1.4,wh,13,win(f+120,z))}}}
+    if(B.big){b.box(bx+bw/2,WH+up,bz+bd/2,bw-(up?10:0),6,bd-(up?10:0),shade(B.roof,-.25));b.box(bx+bw/2,WH+up+6,bz+bd/2,bw-14-(up?10:0),1.5,bd-14-(up?10:0),'#d8d2c6');
+      for(const [ax,az] of [[.22,.3],[.7,.6]])b.box(bx+bw*ax,WH+up+7,bz+bd*az,24,9,18,'#aab3bc');b.box(bx+bw*.48,WH+up+7,bz+bd*.25,26,3,16,'#9fd6f0');
       for(const [dx,dy] of B.doors)if(dy===B.y+B.h)b.box((dx)*T,WH-6,bz+bd+6,T*2+12,3,16,B.roof)}
     else{const RH=24,half=Math.min(bw,bd)/2,top=shade(B.roof,.1),bot=shade(B.roof,-.1),side=shade(B.roof,-.22),y0=WH,y1=WH+RH;
       const tri=(a,c,d,col)=>{const k=col3(col),u=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],v=[d[0]-a[0],d[1]-a[1],d[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);if(n[1]<0)n=n.map(q=>-q);for(const p of [a,c,d]){b.p.push(...p);b.n.push(...n);b.c.push(...k)}};
@@ -3459,7 +3539,7 @@ function P3(x,y,h){const v=G3.v.set(x,h||0,y).applyMatrix4(G3.cam.matrixWorldInv
 function decal3(x,y,c,r){const D=G3.decals;for(let i=0;i<3;i++){D.push({x:x+R(-r,r)*.6,y:y+R(-r,r)*.5,r:R(r*.35,r*.75),c});if(D.length>160)D.shift()}G3.dcDirty=true}
 function draw3D(t,dt){
   const S=G3,c=CX,M=RUN.M,P=RUN.P,o=tgt(),cam=S.cam;
-  const zoom=clamp(Math.min(VW,VH)/380,.88,1.6)*(RUN.inVan?(M.town?.8:.9):(M.town?1.02:1.14));CAM.z+=(zoom-CAM.z)*Math.min(1,dt*3);
+  const zoom=clamp(Math.min(VW,VH)/380,.88,1.6)*(RUN.inVan?(M.town?.8:.9):(M.town?1.02:1.14))*(RUN.scoutT>performance.now()?.45:1);CAM.z+=(zoom-CAM.z)*Math.min(1,dt*3);
   const lead=RUN.inVan?RUN.car.spd*.35:0,tx=o.x+(RUN.inVan?Math.cos(RUN.car.a)*lead:0),ty=o.y+(RUN.inVan?Math.sin(RUN.car.a)*lead:0);
   CAM.x+=(tx-CAM.x)*Math.min(1,dt*6);CAM.y+=(ty-CAM.y)*Math.min(1,dt*6);
   const hw=VW/2/CAM.z,hh=VH/2/CAM.z/Math.sin(PITCH);
@@ -3470,7 +3550,7 @@ function draw3D(t,dt){
   S.sun.position.set(CAM.x-230,600,CAM.y+280);S.sun.target.position.set(CAM.x,0,CAM.y);
   // which building is the player in; roofs near the player fade away
   const ptx=Math.floor(P.x/T),pty=Math.floor(P.y/T),pb=RUN.inVan?-1:M.b[pty*M.w+ptx];RUN.inB=pb;
-  for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-2.2*T):Math.hypot(ex,ey)<3.5*T);
+  for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-Math.max(2.2*T,(B.fl-1)*WH*.72+70)):Math.hypot(ex,ey)<3.5*T);
     B.near=near;B.fade=lerp(B.fade??1,near?0:1,Math.min(1,dt*8));m.material.opacity=B.fade;m.visible=B.fade>.03;m.material.depthWrite=B.fade>.9}
   for(const [sh,m,h] of S.shells||[]){const bx=sh.x*T,by=sh.y*T,hide=!RUN.inVan&&o.x>bx-20&&o.x<bx+sh.w*T+20&&o.y<by+16&&o.y>by-h*.75-30;
     sh.fade=lerp(sh.fade??1,hide?.28:1,Math.min(1,dt*8));m.material.opacity=sh.fade;m.material.depthWrite=sh.fade>.9}
