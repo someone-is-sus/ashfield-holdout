@@ -1,0 +1,14 @@
+Assets used by this sample (all CC0 1.0, public domain: free for any use, including paid games; no attribution required)
+
+Textures - Poly Haven (https://polyhaven.com/license, CC0)
+  asphalt_02, red_brick_03, brick_wall_006, concrete_floor_worn_001, gravel_concrete_03, rusty_metal_02
+  https://polyhaven.com/a/<name>   (1k JPG: diffuse, normal GL, roughness)
+
+Character - Quaternius, Universal Base Characters [Standard, free] (CC0 1.0, see its License_Standard.txt)
+  https://quaternius.itch.io/universal-base-characters   Superhero_Male_FullBody (textures downscaled to 1024)
+
+Animations - Quaternius, Universal Animation Library [Standard, free] (CC0 1.0, see its License.txt)
+  https://quaternius.itch.io/universal-animation-library   UAL1_Standard.glb
+
+three.js r128 GLTFLoader.js and SkeletonUtils.js (MIT, three.js authors)
+Downloaded 2026-12-24.
