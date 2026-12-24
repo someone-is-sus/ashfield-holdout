@@ -1,0 +1,22 @@
+# Keep text files with Unix line endings everywhere, so the Mac and Linux cloud builds can run them.
+* text=auto eol=lf
+# Windows-only scripts keep Windows line endings
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# Binary files: never touch
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.jar binary
+*.apk binary
+*.aab binary
+*.idsig binary
+*.jks binary
+*.keystore binary
+*.p12 binary
+*.mobileprovision binary

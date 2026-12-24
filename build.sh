@@ -4,11 +4,14 @@
 #   bash build.sh web     -> the above, copied into the Capacitor app (cap/www); used by the cloud builds
 #   bash build.sh         -> the above + Android debug APK from the Capacitor project (AshfieldHoldout-debug.apk)
 #   bash build.sh legacy  -> the old hand-built WebView APK (AshfieldHTML.apk)
-set -e
+set -eo pipefail
 cd "$(dirname "$0")"
 G=game
+for f in $G/p1.html $G/p0.js $G/p2.js $G/p8f.js; do [ -s "$f" ] || { echo "build.sh: missing $f" >&2; exit 1; }; done
 { cat $G/p1.html; echo '<script>'; cat $G/p0.js $G/p2.js $G/p3.js $G/p4.js $G/p5.js $G/p5b.js $G/p5c.js $G/p5d.js $G/p6.js $G/p7.js $G/p7b.js $G/p9.js $G/p9b.js $G/p9c.js $G/p7c.js $G/p8b.js $G/p8.js $G/p8c.js $G/p8d.js $G/p8e.js $G/p8f.js; echo '</script></body></html>'; } > ashfield-holdout.html
-sed -n '/^<script>$/,/<\/script>/p' ashfield-holdout.html | sed '1d;$d' > build_chk.js && node --check build_chk.js && rm build_chk.js && echo "JS OK"
+sed -n '/^<script>$/,/<\/script>/p' ashfield-holdout.html | sed '1d;$d' > build_chk.js && node --check build_chk.js && rm build_chk.js
+[ "$(wc -c < ashfield-holdout.html)" -gt 300000 ] || { echo "build.sh: page is too small, game files missing?" >&2; exit 1; }
+echo "JS OK"
 sed 's#https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js#three.min.js#' ashfield-holdout.html > assets/index.html
 cp dl/three.min.js assets/three.min.js
 mkdir -p assets/fonts && cp dl/fonts/*.woff2 assets/fonts/ && cp dl/fonts/fonts.css assets/fonts.css
