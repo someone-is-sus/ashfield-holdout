@@ -31,6 +31,7 @@ function drawGround(g,M){
     else if(v===6){g.fillStyle='#cfa874';g.fillRect(x,y,T,T);g.fillStyle='#b98f5c';g.fillRect(x+3,y+8+h*6,T-6,3);g.fillRect(x+3,y+22,T-6,3)}
     else if(v===1){g.fillStyle='#6f6a7c';g.fillRect(x,y,T,T);g.fillStyle='rgba(255,255,255,.05)';if(h<.3)g.fillRect(x+h*20,y+h*30,6,3)}
     else if(v===5){g.fillStyle='#5fb0e6';g.fillRect(x,y,T,T)}
+    else if(v===3&&M.b[j*W+i]<0){g.fillStyle='#9a948a';g.fillRect(x,y,T,T)}
     else if(v===7){g.fillStyle='#d9d2c4';g.fillRect(x,y,T,T);g.fillStyle='#c4bcac';g.fillRect(x,y,T,1.5);g.fillRect(x,y,1.5,T);if(h<.12){g.fillStyle='rgba(90,80,70,.15)';g.fillRect(x+h*120,y+10,5,3)}}
     else if(v===8){g.fillStyle='#837f90';g.fillRect(x,y,T,T);g.fillStyle='rgba(255,255,255,.55)';if(i%4===0)g.fillRect(x,y+4,2,T-8);if(h<.2){g.fillStyle='rgba(40,35,50,.18)';g.beginPath();g.ellipse(x+16,y+16,8,5,h*9,0,6.3);g.fill()}}
     else if(v===2){const B=M.bld[M.b[j*W+i]];g.fillStyle=B&&B.big?'#e8dcc4':'#e6c999';g.fillRect(x,y,T,T);g.strokeStyle='rgba(120,80,40,.18)';g.lineWidth=1.5;g.beginPath();for(let k=0;k<4;k++){g.moveTo(x,y+k*8+4);g.lineTo(x+T,y+k*8+4)}g.stroke()}

@@ -34,7 +34,7 @@ ACT.walk=()=>{const who=alive().filter(canGo);if(!who.length){toast('Everyone is
 /* district banner: walking or driving into a part of town (or a stretch of the valley) shows its name, big, for a moment */
 function zoneAt(M,x,y){const tx=x/T,ty=y/T;for(const z of M.zones||[])if(tx>=z.x0&&tx<z.x1&&ty>=z.y0&&ty<z.y1)return z.n;return M.zoneDef||null}
 function showZone(top,big){let el=$('#zone');
-  if(!el){el=document.createElement('div');el.id='zone';el.style.cssText='position:absolute;left:50%;top:24%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;color:#fff6e6;text-shadow:0 2px 0 #3a2a22,0 0 10px rgba(0,0,0,.45);z-index:4;white-space:nowrap';$('#run').appendChild(el)}
+  if(!el){el=document.createElement('div');el.id='zone';el.style.cssText='position:absolute;left:50%;top:31%;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .6s;color:#fff6e6;text-shadow:0 2px 0 #3a2a22,0 0 10px rgba(0,0,0,.45);z-index:4;white-space:nowrap';$('#run').appendChild(el)}
   el.innerHTML=`<div style="font:800 12px var(--f-b);letter-spacing:.24em;text-transform:uppercase;opacity:.9">${esc(top)}</div><div style="font:700 28px var(--f-d);line-height:1.1">${esc(big)}</div>`;
   el.style.opacity=1;clearTimeout(showZone.t);showZone.t=setTimeout(()=>el.style.opacity=0,2600)}
 function zoneUpdate(){
