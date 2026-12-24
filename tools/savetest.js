@@ -1,0 +1,20 @@
+const { chromium } = require('playwright-core');
+(async () => {
+  const b = await chromium.launch({ headless: false, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ viewport: { width: 832, height: 384 } })).newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) errs.push(m.text()) });
+  await p.goto('http://127.0.0.1:8777/assets/old.html'); await p.waitForTimeout(1000);
+  await p.evaluate(() => { localStorage.clear(); document.querySelector('[data-a=newgame]').click(); }); await p.waitForTimeout(600);
+  await p.evaluate(() => { try { if (CUT.on) cutEnd() } catch (e) { } closeModalNow(); PREFS.quality = 'light'; S.infl = 300; claimOutpost(Object.keys(LOCS).find(k => LOCS[k].r === 'ashfield')); startRun({ mode: 'explore', who: alive()[0], van: true, region: 'valley' }); });
+  await p.waitForTimeout(2500); await p.evaluate(() => goArea('ashfield')); await p.waitForTimeout(3000);
+  await p.evaluate(() => endRun('home')); await p.waitForTimeout(1500);
+  const old = await p.evaluate(() => { save(); return { day: S.day, outs: outposts().length, keys: Object.keys(localStorage) } });
+  await p.goto('http://127.0.0.1:8777/assets/index.html'); await p.waitForTimeout(1500);
+  const cont = await p.evaluate(() => { const c = document.querySelector('[data-a=continue]'); if (c) c.click(); return !!c }); await p.waitForTimeout(800);
+  const nw = await p.evaluate(() => ({ day: S.day, outs: outpostCount(), outB: S.outB, seed: S.mapSeed }));
+  await p.evaluate(() => { try { closeModalNow() } catch (e) { } startRun({ mode: 'explore', who: alive()[0], van: true, region: 'valley' }); }); await p.waitForTimeout(2500);
+  await p.evaluate(() => goArea('ashfield')); await p.waitForTimeout(3500);
+  const run = await p.evaluate(() => ({ region: RUN.region, bld: RUN.M.bld.length, inf: RUN.M.inf.length, seed: S.mapSeed }));
+  await p.evaluate(() => endRun('home')); await p.waitForTimeout(1500);
+  console.log(JSON.stringify({ old, cont, nw, run, errs })); await b.close();
+})();
