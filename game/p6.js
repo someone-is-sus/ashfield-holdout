@@ -14,7 +14,7 @@ function startRun(o){
   RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'valley'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
     zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,!!o.van),dest:o.dest||null,arrived:0,pk,molo:mo,
     kills:0,searches:0,nestXP:0,bossXP:0,pendInfl:0,recruits:[],reqDone:[],time:0,paused:null,shake:0,flash:0,fuelAcc:0,act:null,searching:null,inVan:false,car:null,
-    P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,fat:s.fat||0,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
+    P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:stMax(s),stMax:stMax(s),fat:s.fat||0,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
     in:{mx:0,my:0,atk:false,shoot:false},flowT:0,flow:null,lvl0:lvl(s),startXP:s.xp,sk0:{...s.sk}};
   RUN.quiet=hasT(s,'lightfoot')||s.spec==='scout';
   show('run');$('#loading').hidden=false;$('#ld-k').textContent=TODS[tod].n+(RUN.rain?', raining':'');
@@ -123,7 +123,7 @@ function flowDir(z){
 /* ---- combat numbers ---- */
 function meleeDmg(){return meleeOf(RUN.who)}
 function gunDmg(){return gunOf(RUN.who)}
-function gunAcc(){const s=RUN.who,g=GUNS[s.gear.gun];return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+g.acc)}
+function gunAcc(){const s=RUN.who,g=GUNS[s.gear.gun];return Math.min(.95,.55+.07*s.sk.shoot+ATTR.aim.acc*att(s,'aim')+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+g.acc)}
 function frontHit(z,fx,fy){return z.type==='plated'&&Math.abs(angDiff(z.face,Math.atan2(fy-z.y,fx-z.x)))<1.25}
 function hurtZ(z,dmg,o={}){
   if(z.dead)return;const P=RUN.P;
@@ -221,7 +221,7 @@ function updatePlayer(dt){
   const tz=nearestZ(P.x,P.y,9*T,true);
   if(tz&&(I.atk||I.shoot)&&hyp(tz.x-P.x,tz.y-P.y)<(I.shoot?GUNS[s.gear.gun].range*T:MELEE[s.gear.melee].reach+90))P.face=Math.atan2(tz.y-P.y,tz.x-P.x);
   else if(P.moving)P.face=Math.atan2(I.my,I.mx);
-  P.st=Math.min(fatStCap(),P.st+(hasT(s,'asthmatic')?13:22)*dt*(1-.4*fatK()));
+  P.st=Math.min(fatStCap(),P.st+(hasT(s,'asthmatic')?13:22)*(1+ATTR.end.reg*att(s,'end'))*dt*(1-.4*fatK()));
   P.atkCd-=dt;P.shotCd-=dt;P.swing=Math.max(0,P.swing-dt);P.hurt=Math.max(0,P.hurt-dt);P.pkCd-=dt;
   if(I.atk&&P.atkCd<=0)swing();
   if(I.shoot&&P.shotCd<=0)shoot();
@@ -312,7 +312,7 @@ function updateZ(dt){
   RUN.frame=(RUN.frame||0)+1;
   const cs=64,grid=new Map();
   for(const z of RUN.zs){const k=((z.x/cs)|0)*4096+((z.y/cs)|0);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(z)}
-  const sightMul=(RUN.quiet?.7:1)*(RUN.night?.85:1);
+  const sightMul=(RUN.quiet?.7:1)*(RUN.night?.85:1)*stealthMul(RUN.who)*dif().sight;
   for(const z of RUN.zs.slice()){
     if(z.dead)continue;const Z=ZT[z.type];
     const dx=o.x-z.x,dy=o.y-z.y,d=Math.hypot(dx,dy);
@@ -446,7 +446,7 @@ function endRun(how){
     h+=how==='abandon'?'<p>You dropped everything and ran. −10 health.</p>':'';
     h+=`<div class="chips">${Object.keys(got).map(r=>`<span class="chip" style="--c:${RES_C[r]}">${ic(r)}+${got[r]} ${RES_S[r]}</span>`).join('')}</div>`;
     if(gear.length)h+=`<p><b>Gear to the stash:</b> ${esc(gear.join(', '))}</p>`;
-    h+=`<ul><li>${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')}</li><li>+${xp} XP for ${esc(s.first)}${lvl(s)>RUN.lvl0?` · <b>level ${lvl(s)}!</b>`:''}</li><li>+${infl} influence</li>${RUN.recruits.length?`<li>${RUN.recruits.map(r=>esc(r.first)).join(', ')} ${RUN.recruits.length>1?'are':'is'} coming to the base</li>`:''}</ul>`;
+    h+=`<ul><li>${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')}</li><li>+${xp} XP for ${esc(s.first)}${lvl(s)>RUN.lvl0?` · <b>level ${lvl(s)}!</b> Spend the new stat point on the Crew tab.`:''}</li><li>+${infl} influence</li>${RUN.recruits.length?`<li>${RUN.recruits.map(r=>esc(r.first)).join(', ')} ${RUN.recruits.length>1?'are':'is'} coming to the base</li>`:''}</ul>`;
     log(`${s.first} came home from ${place} with ${plural(hauled,'item')} and ${plural(RUN.kills,'kill')}.`);
   }
   const t=how==='dead'?'Lost on the run':how==='abandon'?'Run abandoned':'Home safe';

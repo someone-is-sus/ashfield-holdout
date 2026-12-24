@@ -43,11 +43,11 @@ function infTick(){
   for(const B of M.inf||[]){if(B.inf.clear)continue;const cx=(B.x+B.w/2)*T,cy=(B.y+B.h/2)*T;
     if(!B.inf.known&&hyp(cx-P.x,cy-P.y)<Math.max(B.w,B.h)*T/2+5*T){B.inf.known=true;msg('Infested building: the dead have packed in here. Clear it out.',3.5)}
     if(RUN.zs.some(z=>z.inf===B.id&&!z.dead))continue;
-    B.inf.clear=true;B.inf.known=true;const g=20+10*RUN.tier;RUN.nestXP+=g;RUN.pendInfl=(RUN.pendInfl||0)+g;M.deco=M.deco.filter(d=>!(d.k==='rot'&&Math.abs(d.x-cx)<B.w*T&&Math.abs(d.y-cy)<B.h*T));
+    B.inf.clear=true;B.inf.known=true;S.stats.infested=(S.stats.infested||0)+1;const g=20+10*RUN.tier;RUN.nestXP+=g;RUN.pendInfl=(RUN.pendInfl||0)+g;M.deco=M.deco.filter(d=>!(d.k==='rot'&&Math.abs(d.x-cx)<B.w*T&&Math.abs(d.y-cy)<B.h*T));
     msg(`Infestation cleared! +${g} influence`,3.5);sfx('pick');if(typeof log==='function')log(`Cleared an infested building in ${REGIONS[RUN.region].n}.`)}
 }
 function scoutAct(L){return {t:L.used?'Already scouted':'Climb and scout',ic:'map',dis:L.used?1:0,f:()=>{
-  L.used=true;(RUN.scouts[RUN.region]=RUN.scouts[RUN.region]||[]).push({x:L.x,y:L.y,r:30*T,t:performance.now()});
+  L.used=true;S.stats.scouts=(S.stats.scouts||0)+1;(RUN.scouts[RUN.region]=RUN.scouts[RUN.region]||[]).push({x:L.x,y:L.y,r:30*T,t:performance.now()});
   for(const B of RUN.M.inf||[])if(hyp((B.x+B.w/2)*T-L.x,(B.y+B.h/2)*T-L.y)<30*T)B.inf.known=true;
   RUN.scoutT=performance.now()+4500;RUN.who.xp=(RUN.who.xp||0)+15;sfx('pick');
   msg('From up here you can see the whole district. Loot, the dead and infestations are now on your map.',4.5)}}}

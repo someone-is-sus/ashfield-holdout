@@ -293,6 +293,7 @@ const NOTES=[
 const HOWTO=`<p><b>At the base.</b> Each survivor can make one run a day. Pick a place on the Map tab and who goes, or drive the van around the whole town. When you're done, tap End day: everyone eats, heals, and the night brings news.</p>
 <p><b>On a run.</b> Drag anywhere on the left side to move. <b>Strike</b> swings your melee weapon (hold to keep swinging, it costs stamina). <b>Shoot</b> uses ammo and is loud. The fire button throws a molotov. The yellow button searches, picks up, recruits, and gets you home.</p>
 <p><b>The backpack.</b> Tap the bag to see what you carry, swap gear, drop things or take single items. Only what's in the backpack or the van comes home.</p>
+<p><b>Getting stronger.</b> Fighting, Shooting and Scavenging grow as you use them. Every new level also gives a stat point: spend it on the Crew tab on Strength (melee damage), Endurance (health and stamina), Aim (gun damage) or Stealth (the dead notice you later).</p>
 <p><b>Death is permanent.</b> If a survivor dies out there, they and everything they carried are gone. Blight from bites grows every day. Treat it with meds before it reaches 100%.</p>
 <p><b>The horde.</b> Horde pressure rises every day, faster for each rot nest. At 100% the horde hits the base. Build defenses, keep ammo, and burn the nests.</p>
 <p class="muted">Keyboard: WASD or arrows to move, J or Space to strike, K to shoot, Q for a molotov, E for the yellow button, I or Tab for the backpack, Esc to pause.</p>`;

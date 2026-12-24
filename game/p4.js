@@ -43,7 +43,8 @@ const TABS=[['home','Home','home'],['crew','Crew','crew'],['gear','Gear','gear']
 function render(){
   if(!S||$('#base').hidden)return;
   renderHeader();
-  $('#tabs').innerHTML=TABS.map(([k,n,i])=>`<button class="tab ${UI.tab===k?'on':''}" data-a="tab" data-g="${k}">${ic(i)}${n}</button>`).join('');
+  $('#tabs').innerHTML=TABS.map(([k,n,i])=>`<button class="tab ${UI.tab===k?'on':''}" data-a="tab" data-g="${k}">${ic(i)}${n}${k==='crew'&&alive().some(s=>s.pts>0)?'<b class="tdot" aria-label="stat points to spend"></b>':''}</button>`).join('');
+  achCheck();
   const f={home:tabHome,crew:tabCrew,gear:tabGear,base:tabBase,map:tabMap,log:tabLog}[UI.tab];
   const sc=$('#sheet').scrollTop;$('#sheet').innerHTML=`<div class="s-in${UI.tab==='home'?' home':''}">${f()}</div>`;$('#sheet').scrollTop=sc;
   document.querySelectorAll('#sheet .s-in>.card').forEach(c=>{if(c.querySelector('.slots,.fac,.radio,.log'))c.classList.add('wide')});
@@ -60,13 +61,14 @@ function storyCard(){
 }
 function survCard(s){
   const mh=maxHp(s),L=lvl(s),nx=LVXP[L]||LVXP[LVXP.length-1],pv=LVXP[L-1];
-  return `<div class="card"><div class="s-top">${faceImg(s)}<div><div class="name">${esc(fullName(s))}</div><div class="sub"><span class="pill gold">Lv ${L} ${rank(s)}</span>${s.spec?`<span class="pill blue">${SPECS[s.spec].n}</span>`:''}${S.leader===s.id?`<span class="pill ok">${LEADERS[leaderType()].n}</span>`:''}${s.ran?'<span class="pill">Went out today</span>':''}</div></div></div>
+  return `<div class="card"><div class="s-top">${faceImg(s)}<div><div class="name">${esc(fullName(s))}</div><div class="sub"><span class="pill gold">Lv ${L} ${rank(s)}</span>${s.spec?`<span class="pill blue">${SPECS[s.spec].n}</span>`:''}${S.leader===s.id?`<span class="pill ok">${LEADERS[leaderType()].n}</span>`:''}${s.ran?'<span class="pill">Went out today</span>':''}${s.pts>0?`<span class="pill warn">${plural(s.pts,'point')} to spend</span>`:''}</div></div></div>
   <div class="meter hp"><span>Health</span>${bar(s.hp,mh)}<span class="v">${Math.round(s.hp)}/${mh}</span></div>
   ${s.bl>0?`<div class="meter bl"><span>Blight</span>${bar(s.bl,100,s.bl>=60?'hot':'')}<span class="v">${Math.round(s.bl)}%</span></div>`:''}
   <div class="meter ft"><span>Tired</span>${bar(s.fat||0,100,(s.fat||0)>=FAT_GO?'hot':'')}<span class="v">${Math.round(s.fat||0)}%</span></div>
   <div class="meter xp"><span>Level</span>${bar(L>=10?1:s.xp-pv,L>=10?1:nx-pv)}<span class="v">${L>=10?'Max':`${s.xp}/${nx}`}</span></div>
   <div class="hstats"><span>${ic('strike')}Melee <b>${Math.round(meleeOf(s))}</b></span><span>${ic('shoot')}Gun <b>${Math.round(gunOf(s))}</b></span><span>${ic('shield')}Defence <b>${Math.round(totalDR(s)*100)}%</b></span><span>${ic('meds')}Health <b>${mh}</b></span></div>
   <div class="skills">${Object.keys(SKILLS).map(k=>`<div class="skill">${SKILLS[k]}${pips(s.sk[k])}</div>`).join('')}</div>
+  ${attrBlock(s)}
   <div class="traits">${s.traits.map(t=>`<span class="trait ${TRAITS[t].bad?'bad':''}">${TRAITS[t].n} <small>${TRAITS[t].d}</small></span>`).join('')}</div>
   <div class="gearline">${SLOTS.map(([k,,,,i])=>`<span>${ic(i)}${esc(GEAR(s.gear[k]).n)}${S.upg[s.gear[k]]?' +'+S.upg[s.gear[k]]:''}</span>`).join('')}</div>
   <div class="row"><button class="btn sm pri" data-a="sendrun" data-g="${s.id}" ${canGo(s)?'':'disabled'}>${ic('map')}${!s.ran&&(s.fat||0)>=FAT_GO?'Too tired, needs rest':'Send on a run'}</button>
@@ -98,7 +100,7 @@ function statRows(k){
 }
 function gearScore(k){const g=GEAR(k),sl=slotOf(k);return sl==='melee'?g.dmg/g.cd*upgMul(k):sl==='gun'?g.dmg*(g.pel||1)/g.cd*upgMul(k)+g.range*.05:sl==='armor'?g.dr+g.bl*.5-(1-g.spd):g.cap-(1-g.spd)*20}
 function cmp(k,cur){const a=gearScore(k),b=gearScore(cur);return a>b+1e-6?'<span class="up">▲</span>':a<b-1e-6?'<span class="down">▼</span>':''}
-function accOf(s,k){return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+GUNS[k].acc)}
+function accOf(s,k){return Math.min(.95,.55+.07*s.sk.shoot+ATTR.aim.acc*att(s,'aim')+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+GUNS[k].acc)}
 /* stat chips with ▲/▼ against what the survivor wears now */
 function gearStats(s,k){const g=GEAR(k),sl=slotOf(k),pc=v=>Math.round(v*100)+'%';
   if(sl==='melee')return [['Damage',meleeOf(s,k),1,v=>Math.round(v)],['Swing',g.cd,-1,v=>v+'s'],['Stamina',g.st*(s.spec==='brawler'?.75:1),-1,v=>Math.round(v)],['Knockback',g.kb,1,v=>'×'+v],['Reach',g.reach,1,v=>v],['Armor-piercing',g.ap?1:0,1,v=>v?'yes':'no']];
@@ -271,7 +273,7 @@ function doEndDay(){
 function afterChanges(){
   for(const m of storyTick()){if(m.paywall){paywall();continue}modal({t:m.t,h:m.h,cut:m.cut})}
   for(const id of S.pendingSpec.slice()){const s=alive().find(x=>x.id===id);if(!s){S.pendingSpec=S.pendingSpec.filter(x=>x!==id);continue}specModal(s);break}
-  if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame();UI.tab='crew';intro()}}]});
+  if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame(S.diff);UI.tab='crew';intro()}}]});
 }
 function specModal(s){
   modal({t:`${esc(s.first)} can specialize`,h:`<p>${esc(fullName(s))} reached Citizen rank. Pick a specialty. It is permanent.</p>`,
@@ -282,7 +284,7 @@ function intro(){const C=STORY[S.chapter];if(C)modal({cut:'in'+S.chapter,t:`Chap
 /* ---- actions ---- */
 const ACT={
   continue(){S=load();if(!S)return;UI.tab='home';show('base');render()},
-  newgame(){const go=()=>{newGame();show('base');UI.tab='home';render();intro()};
+  newgame(){const go=()=>diffPick(d=>{newGame(d);show('base');UI.tab='home';render();intro()});
     if(load())modal({t:'Start over?',h:'<p>This replaces your current community. They will be gone for good.</p>',btns:[{t:'Start a new community',cls:'red',fn:go},{t:'Keep my community',cls:'ghost'}]});else go()},
   howto(){modal({t:'How to play',h:HOWTO})},
   quit(){save();show('title');titleRefresh()},

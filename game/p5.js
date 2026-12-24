@@ -251,8 +251,8 @@ function zWeights(tier){
 function makeZ(type,x,y,tier,o={}){
   const Z=ZT[type],elite=o.elite??(tier>=2&&type!=='plague'&&Math.random()<.06+.03*tier);
   const L=RUN&&RUN.who?lvl(RUN.who):1;
-  const hp=Z.hp*(1+.15*tier)*zLvlMul(L,.12)*(elite?1.8:1)*(o.hpMul||1);
-  return {type,x,y,vx:0,vy:0,hp,max:hp,r:Z.r*(o.boss?1.15:1),spd:Z.spd*R(.9,1.1),dmg:Z.dmg*(1+.1*tier)*zLvlMul(L,.05)*(elite?1.3:1),elite,boss:!!o.boss,
+  const hp=Z.hp*(1+.15*tier)*zLvlMul(L,.12)*(elite?1.8:1)*(o.hpMul||1)*dif().zhp;
+  return {type,x,y,vx:0,vy:0,hp,max:hp,r:Z.r*(o.boss?1.15:1),spd:Z.spd*R(.9,1.1),dmg:Z.dmg*(1+.1*tier)*zLvlMul(L,.05)*(elite?1.3:1)*dif().zdmg,elite,boss:!!o.boss,
     st:o.st||'idle',tx:x,ty:y,wt:R(0,3),atk:0,ht:0,stun:0,face:R(0,6.28),cd:R(1,3),lose:0,spec:0,dash:0,src:o.src||null,id:uid(),sleep:type==='creeper'&&Math.random()<.6,bob:R(0,6)};
 }
 function spawnZ(type,x,y,o){if(!RUN)return null;const z=makeZ(type,x,y,RUN.tier,o);RUN.zs.push(z);return z}

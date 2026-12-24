@@ -11,10 +11,10 @@ function genSurvivor(o={}){
   if(Math.random()<.45)t2=pick(BAD);else{do{t2=pick(GOOD)}while(t2===t1)}
   const s={id:uid(),first:pick(FIRST),last:pick(LAST),
     look:{skin:pick(SKIN),hair:pick(HAIR),hs:RI(0,4),shirt:pick(SHIRT),pants:pick(PANTS)},
-    traits:[t1,t2],sk:{fight:RI(0,2),shoot:RI(0,2),scav:RI(0,2)},skx:{fight:0,shoot:0,scav:0},
+    traits:[t1,t2],sk:{fight:RI(0,2),shoot:RI(0,2),scav:RI(0,2)},skx:{fight:0,shoot:0,scav:0},at:{str:0,end:0,aim:0,stl:0},pts:0,
     xp:0,hp:100,bl:0,spec:null,gear:{...STARTER},ran:false,kills:0};
   s.sk[pick(['fight','shoot','scav'])]++;
-  if(o.lv){s.xp=LVXP[o.lv-1];}
+  if(o.lv){s.xp=LVXP[o.lv-1];s.pts=o.lv-1}
   s.hp=maxHp(s);
   if(o.bl)s.bl=o.bl;
   return s;
@@ -23,12 +23,12 @@ const fullName=s=>s.first+' '+s.last;
 function lvl(s){let l=1;for(let i=0;i<LVXP.length;i++)if(s.xp>=LVXP[i])l=i+1;return l}
 const rank=s=>RANKS[lvl(s)-1];
 const hasT=(s,t)=>s.traits.includes(t);
-function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+6*(lvl(s)-1)}
+function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+6*(lvl(s)-1)+ATTR.end.hp*att(s,'end')}
 /* hero stats: what level and skills add on top of gear */
 function heroDR(s){return .015*(lvl(s)-1)+.012*s.sk.fight}
 function totalDR(s){return Math.min(.6,ARMOR[s.gear.armor].dr+heroDR(s))}
-function meleeOf(s,k=s.gear.melee){const g=MELEE[k];return (14+2.5*s.sk.fight+1.8*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.3:1)*(leaderType()==='fight'?1.1:1)}
-function gunOf(s,k=s.gear.gun){const g=GUNS[k];return (26+4*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.3:1)}
+function meleeOf(s,k=s.gear.melee){const g=MELEE[k];return (14+2.5*s.sk.fight+1.8*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.3:1)*(leaderType()==='fight'?1.1:1)*(1+ATTR.str.k*att(s,'str'))}
+function gunOf(s,k=s.gear.gun){const g=GUNS[k];return (26+4*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.3:1)*(1+ATTR.aim.k*att(s,'aim'))}
 /* the dead get a little tougher with the hero who meets them (sub-linear) */
 function zLvlMul(L,k){return 1+k*Math.pow(Math.max(0,L-1),.85)}
 const alive=()=>S?S.surv:[];
@@ -60,8 +60,8 @@ function mainSup(k){const s=LOCS[k].sup;return Object.keys(s).sort((a,b)=>s[b]-s
 function fuelFor(k){const r=LOCS[k].r;return LOCS[k].fuel}
 function regionLocs(r){return Object.keys(LOCS).filter(k=>LOCS[k].r===r)}
 
-function newGame(){
-  S={v:1,day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
+function newGame(diff){
+  S={v:1,diff:DIFF[diff]?diff:'normal',day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
     upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
     stats:{runs:0,kills:0,nests:0},log:[],journal:{radio:[],notes:[]},radioIdx:0,van:{hp:100},leader:null,
@@ -86,15 +86,19 @@ function migrate(d){
   for(const k in FAC)if(d.fac[k]==null)d.fac[k]=0;
   for(const k in LOCS)if(!d.locs[k])d.locs[k]={stock:100,nest:0,outpost:false,visits:0};
   d.visited.valley=1;if(d.visited.hwy1)d.visited.bramwell=d.visited.bramwell||0;
-  d.surv.forEach(s=>{s.gear=s.gear||{...STARTER};s.skx=s.skx||{fight:0,shoot:0,scav:0}});
+  d.surv.forEach(s=>{s.gear=s.gear||{...STARTER};s.skx=s.skx||{fight:0,shoot:0,scav:0};
+    // stat points came in later: survivors who already have levels get a point for each one, to spend
+    if(!s.at){s.at={str:0,end:0,aim:0,stl:0};s.pts=lvl(s)-1}if(s.pts==null)s.pts=0});
+  for(const r of d.recruits||[])if(!r.at){r.at={str:0,end:0,aim:0,stl:0};r.pts=lvl(r)-1}
+  if(!DIFF[d.diff])d.diff='normal';
   return d;
 }
 
 /* ---- xp ---- */
 function giveXP(s,n){
   const before=lvl(s);s.xp+=n;const after=lvl(s);
-  if(after>before){s.hp=Math.min(maxHp(s),s.hp+4*(after-before));
-    log(`${fullName(s)} reached level ${after} (${rank(s)}).`);
+  if(after>before){s.hp=Math.min(maxHp(s),s.hp+4*(after-before));s.pts=(s.pts||0)+(after-before);
+    log(`${fullName(s)} reached level ${after} (${rank(s)}) and has ${plural(s.pts,'stat point')} to spend.`);
     if(after>=3&&!s.spec&&!S.pendingSpec.includes(s.id))S.pendingSpec.push(s.id);
     return after}
   return 0;
@@ -180,7 +184,7 @@ function defense(ammoSpend=Math.min(15,S.res.ammo)){
   return Math.round(d);
 }
 function hordeStrength(){return 40+4*S.day+8*activeNests()}
-function hordeRise(){return Math.max(2,5+5*activeNests()-S.fac.fence-outpostCount())}
+function hordeRise(){return Math.max(1,Math.round(Math.max(2,5+5*activeNests()-S.fac.fence-outpostCount())*dif().horde))}
 
 /* ---- end of day ---- */
 function endDay(){
@@ -197,7 +201,7 @@ function endDay(){
   const short=Math.max(0,need-S.res.food);S.res.food=Math.max(0,S.res.food-need);
   if(short>0){addMorale(-15);R.push(`<span class="bad-t">Not enough food: ${plural(short,'person')} went hungry.</span>`)}
   // heal, starve, blight
-  const heal=8+8*S.fac.infirmary+6*countSpec('medic')+4*alive().filter(s=>hasT(s,'fieldmedic')).length+(power&&S.fac.infirmary?4:0)+(S.morale>65?4:0);
+  const heal=dif().heal+8+8*S.fac.infirmary+6*countSpec('medic')+4*alive().filter(s=>hasT(s,'fieldmedic')).length+(power&&S.fac.infirmary?4:0)+(S.morale>65?4:0);
   const hungry=shuffle(alive().slice()).slice(0,short).map(s=>s.id);
   const gone=[];
   for(const s of alive()){
@@ -224,6 +228,7 @@ function endDay(){
   for(const k in S.locs)S.locs[k].stock=Math.min(100,S.locs[k].stock+4);
   // horde
   const rise=hordeRise();S.horde=Math.min(100,S.horde+rise);
+  if(S.diff==='hard'&&alive().length)S.stats.hardDays=(S.stats.hardDays||0)+1;
   // leaving at low morale
   if(S.morale<20&&alive().length>1&&Math.random()<.3){const s=pick(alive().filter(x=>x.id!==S.leader));if(s){kill(s,'left the community in the night',R)}}
   // new nests late game

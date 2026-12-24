@@ -308,6 +308,7 @@ details.j p{margin-top:6px;font-style:italic}
       <button class="btn pri" id="b-cont" data-a="continue" hidden>Continue</button>
       <button class="btn" data-a="newgame">New community</button>
       <button class="btn ghost" data-a="howto" style="color:#fff4dc">How to play</button>
+      <button class="btn ghost" data-a="ach" style="color:#fff4dc">Achievements</button>
     </div>
   </div>
 </section>
@@ -664,6 +665,7 @@ const NOTES=[
 const HOWTO=`<p><b>At the base.</b> Each survivor can make one run a day. Pick a place on the Map tab and who goes, or drive the van around the whole town. When you're done, tap End day: everyone eats, heals, and the night brings news.</p>
 <p><b>On a run.</b> Drag anywhere on the left side to move. <b>Strike</b> swings your melee weapon (hold to keep swinging, it costs stamina). <b>Shoot</b> uses ammo and is loud. The fire button throws a molotov. The yellow button searches, picks up, recruits, and gets you home.</p>
 <p><b>The backpack.</b> Tap the bag to see what you carry, swap gear, drop things or take single items. Only what's in the backpack or the van comes home.</p>
+<p><b>Getting stronger.</b> Fighting, Shooting and Scavenging grow as you use them. Every new level also gives a stat point: spend it on the Crew tab on Strength (melee damage), Endurance (health and stamina), Aim (gun damage) or Stealth (the dead notice you later).</p>
 <p><b>Death is permanent.</b> If a survivor dies out there, they and everything they carried are gone. Blight from bites grows every day. Treat it with meds before it reaches 100%.</p>
 <p><b>The horde.</b> Horde pressure rises every day, faster for each rot nest. At 100% the horde hits the base. Build defenses, keep ammo, and burn the nests.</p>
 <p class="muted">Keyboard: WASD or arrows to move, J or Space to strike, K to shoot, Q for a molotov, E for the yellow button, I or Tab for the backpack, Esc to pause.</p>`;
@@ -680,10 +682,10 @@ function genSurvivor(o={}){
   if(Math.random()<.45)t2=pick(BAD);else{do{t2=pick(GOOD)}while(t2===t1)}
   const s={id:uid(),first:pick(FIRST),last:pick(LAST),
     look:{skin:pick(SKIN),hair:pick(HAIR),hs:RI(0,4),shirt:pick(SHIRT),pants:pick(PANTS)},
-    traits:[t1,t2],sk:{fight:RI(0,2),shoot:RI(0,2),scav:RI(0,2)},skx:{fight:0,shoot:0,scav:0},
+    traits:[t1,t2],sk:{fight:RI(0,2),shoot:RI(0,2),scav:RI(0,2)},skx:{fight:0,shoot:0,scav:0},at:{str:0,end:0,aim:0,stl:0},pts:0,
     xp:0,hp:100,bl:0,spec:null,gear:{...STARTER},ran:false,kills:0};
   s.sk[pick(['fight','shoot','scav'])]++;
-  if(o.lv){s.xp=LVXP[o.lv-1];}
+  if(o.lv){s.xp=LVXP[o.lv-1];s.pts=o.lv-1}
   s.hp=maxHp(s);
   if(o.bl)s.bl=o.bl;
   return s;
@@ -692,12 +694,12 @@ const fullName=s=>s.first+' '+s.last;
 function lvl(s){let l=1;for(let i=0;i<LVXP.length;i++)if(s.xp>=LVXP[i])l=i+1;return l}
 const rank=s=>RANKS[lvl(s)-1];
 const hasT=(s,t)=>s.traits.includes(t);
-function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+6*(lvl(s)-1)}
+function maxHp(s){return 100+(hasT(s,'firefighter')?20:0)-(hasT(s,'frail')?20:0)+6*(lvl(s)-1)+ATTR.end.hp*att(s,'end')}
 /* hero stats: what level and skills add on top of gear */
 function heroDR(s){return .015*(lvl(s)-1)+.012*s.sk.fight}
 function totalDR(s){return Math.min(.6,ARMOR[s.gear.armor].dr+heroDR(s))}
-function meleeOf(s,k=s.gear.melee){const g=MELEE[k];return (14+2.5*s.sk.fight+1.8*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.3:1)*(leaderType()==='fight'?1.1:1)}
-function gunOf(s,k=s.gear.gun){const g=GUNS[k];return (26+4*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.3:1)}
+function meleeOf(s,k=s.gear.melee){const g=MELEE[k];return (14+2.5*s.sk.fight+1.8*(lvl(s)-1))*g.dmg*upgMul(k)*(hasT(s,'bruiser')?1.25:1)*(s.spec==='brawler'?1.3:1)*(leaderType()==='fight'?1.1:1)*(1+ATTR.str.k*att(s,'str'))}
+function gunOf(s,k=s.gear.gun){const g=GUNS[k];return (26+4*s.sk.shoot+2*(lvl(s)-1))*g.dmg*upgMul(k)*(s.spec==='marksman'?1.3:1)*(1+ATTR.aim.k*att(s,'aim'))}
 /* the dead get a little tougher with the hero who meets them (sub-linear) */
 function zLvlMul(L,k){return 1+k*Math.pow(Math.max(0,L-1),.85)}
 const alive=()=>S?S.surv:[];
@@ -729,8 +731,8 @@ function mainSup(k){const s=LOCS[k].sup;return Object.keys(s).sort((a,b)=>s[b]-s
 function fuelFor(k){const r=LOCS[k].r;return LOCS[k].fuel}
 function regionLocs(r){return Object.keys(LOCS).filter(k=>LOCS[k].r===r)}
 
-function newGame(){
-  S={v:1,day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
+function newGame(diff){
+  S={v:1,diff:DIFF[diff]?diff:'normal',day:1,res:{food:14,meds:5,ammo:24,mats:10,fuel:8},morale:55,infl:20,horde:10,base:'farm',
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
     upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
     stats:{runs:0,kills:0,nests:0},log:[],journal:{radio:[],notes:[]},radioIdx:0,van:{hp:100},leader:null,
@@ -755,15 +757,19 @@ function migrate(d){
   for(const k in FAC)if(d.fac[k]==null)d.fac[k]=0;
   for(const k in LOCS)if(!d.locs[k])d.locs[k]={stock:100,nest:0,outpost:false,visits:0};
   d.visited.valley=1;if(d.visited.hwy1)d.visited.bramwell=d.visited.bramwell||0;
-  d.surv.forEach(s=>{s.gear=s.gear||{...STARTER};s.skx=s.skx||{fight:0,shoot:0,scav:0}});
+  d.surv.forEach(s=>{s.gear=s.gear||{...STARTER};s.skx=s.skx||{fight:0,shoot:0,scav:0};
+    // stat points came in later: survivors who already have levels get a point for each one, to spend
+    if(!s.at){s.at={str:0,end:0,aim:0,stl:0};s.pts=lvl(s)-1}if(s.pts==null)s.pts=0});
+  for(const r of d.recruits||[])if(!r.at){r.at={str:0,end:0,aim:0,stl:0};r.pts=lvl(r)-1}
+  if(!DIFF[d.diff])d.diff='normal';
   return d;
 }
 
 /* ---- xp ---- */
 function giveXP(s,n){
   const before=lvl(s);s.xp+=n;const after=lvl(s);
-  if(after>before){s.hp=Math.min(maxHp(s),s.hp+4*(after-before));
-    log(`${fullName(s)} reached level ${after} (${rank(s)}).`);
+  if(after>before){s.hp=Math.min(maxHp(s),s.hp+4*(after-before));s.pts=(s.pts||0)+(after-before);
+    log(`${fullName(s)} reached level ${after} (${rank(s)}) and has ${plural(s.pts,'stat point')} to spend.`);
     if(after>=3&&!s.spec&&!S.pendingSpec.includes(s.id))S.pendingSpec.push(s.id);
     return after}
   return 0;
@@ -849,7 +855,7 @@ function defense(ammoSpend=Math.min(15,S.res.ammo)){
   return Math.round(d);
 }
 function hordeStrength(){return 40+4*S.day+8*activeNests()}
-function hordeRise(){return Math.max(2,5+5*activeNests()-S.fac.fence-outpostCount())}
+function hordeRise(){return Math.max(1,Math.round(Math.max(2,5+5*activeNests()-S.fac.fence-outpostCount())*dif().horde))}
 
 /* ---- end of day ---- */
 function endDay(){
@@ -866,7 +872,7 @@ function endDay(){
   const short=Math.max(0,need-S.res.food);S.res.food=Math.max(0,S.res.food-need);
   if(short>0){addMorale(-15);R.push(`<span class="bad-t">Not enough food: ${plural(short,'person')} went hungry.</span>`)}
   // heal, starve, blight
-  const heal=8+8*S.fac.infirmary+6*countSpec('medic')+4*alive().filter(s=>hasT(s,'fieldmedic')).length+(power&&S.fac.infirmary?4:0)+(S.morale>65?4:0);
+  const heal=dif().heal+8+8*S.fac.infirmary+6*countSpec('medic')+4*alive().filter(s=>hasT(s,'fieldmedic')).length+(power&&S.fac.infirmary?4:0)+(S.morale>65?4:0);
   const hungry=shuffle(alive().slice()).slice(0,short).map(s=>s.id);
   const gone=[];
   for(const s of alive()){
@@ -893,6 +899,7 @@ function endDay(){
   for(const k in S.locs)S.locs[k].stock=Math.min(100,S.locs[k].stock+4);
   // horde
   const rise=hordeRise();S.horde=Math.min(100,S.horde+rise);
+  if(S.diff==='hard'&&alive().length)S.stats.hardDays=(S.stats.hardDays||0)+1;
   // leaving at low morale
   if(S.morale<20&&alive().length>1&&Math.random()<.3){const s=pick(alive().filter(x=>x.id!==S.leader));if(s){kill(s,'left the community in the night',R)}}
   // new nests late game
@@ -994,7 +1001,8 @@ const TABS=[['home','Home','home'],['crew','Crew','crew'],['gear','Gear','gear']
 function render(){
   if(!S||$('#base').hidden)return;
   renderHeader();
-  $('#tabs').innerHTML=TABS.map(([k,n,i])=>`<button class="tab ${UI.tab===k?'on':''}" data-a="tab" data-g="${k}">${ic(i)}${n}</button>`).join('');
+  $('#tabs').innerHTML=TABS.map(([k,n,i])=>`<button class="tab ${UI.tab===k?'on':''}" data-a="tab" data-g="${k}">${ic(i)}${n}${k==='crew'&&alive().some(s=>s.pts>0)?'<b class="tdot" aria-label="stat points to spend"></b>':''}</button>`).join('');
+  achCheck();
   const f={home:tabHome,crew:tabCrew,gear:tabGear,base:tabBase,map:tabMap,log:tabLog}[UI.tab];
   const sc=$('#sheet').scrollTop;$('#sheet').innerHTML=`<div class="s-in${UI.tab==='home'?' home':''}">${f()}</div>`;$('#sheet').scrollTop=sc;
   document.querySelectorAll('#sheet .s-in>.card').forEach(c=>{if(c.querySelector('.slots,.fac,.radio,.log'))c.classList.add('wide')});
@@ -1011,13 +1019,14 @@ function storyCard(){
 }
 function survCard(s){
   const mh=maxHp(s),L=lvl(s),nx=LVXP[L]||LVXP[LVXP.length-1],pv=LVXP[L-1];
-  return `<div class="card"><div class="s-top">${faceImg(s)}<div><div class="name">${esc(fullName(s))}</div><div class="sub"><span class="pill gold">Lv ${L} ${rank(s)}</span>${s.spec?`<span class="pill blue">${SPECS[s.spec].n}</span>`:''}${S.leader===s.id?`<span class="pill ok">${LEADERS[leaderType()].n}</span>`:''}${s.ran?'<span class="pill">Went out today</span>':''}</div></div></div>
+  return `<div class="card"><div class="s-top">${faceImg(s)}<div><div class="name">${esc(fullName(s))}</div><div class="sub"><span class="pill gold">Lv ${L} ${rank(s)}</span>${s.spec?`<span class="pill blue">${SPECS[s.spec].n}</span>`:''}${S.leader===s.id?`<span class="pill ok">${LEADERS[leaderType()].n}</span>`:''}${s.ran?'<span class="pill">Went out today</span>':''}${s.pts>0?`<span class="pill warn">${plural(s.pts,'point')} to spend</span>`:''}</div></div></div>
   <div class="meter hp"><span>Health</span>${bar(s.hp,mh)}<span class="v">${Math.round(s.hp)}/${mh}</span></div>
   ${s.bl>0?`<div class="meter bl"><span>Blight</span>${bar(s.bl,100,s.bl>=60?'hot':'')}<span class="v">${Math.round(s.bl)}%</span></div>`:''}
   <div class="meter ft"><span>Tired</span>${bar(s.fat||0,100,(s.fat||0)>=FAT_GO?'hot':'')}<span class="v">${Math.round(s.fat||0)}%</span></div>
   <div class="meter xp"><span>Level</span>${bar(L>=10?1:s.xp-pv,L>=10?1:nx-pv)}<span class="v">${L>=10?'Max':`${s.xp}/${nx}`}</span></div>
   <div class="hstats"><span>${ic('strike')}Melee <b>${Math.round(meleeOf(s))}</b></span><span>${ic('shoot')}Gun <b>${Math.round(gunOf(s))}</b></span><span>${ic('shield')}Defence <b>${Math.round(totalDR(s)*100)}%</b></span><span>${ic('meds')}Health <b>${mh}</b></span></div>
   <div class="skills">${Object.keys(SKILLS).map(k=>`<div class="skill">${SKILLS[k]}${pips(s.sk[k])}</div>`).join('')}</div>
+  ${attrBlock(s)}
   <div class="traits">${s.traits.map(t=>`<span class="trait ${TRAITS[t].bad?'bad':''}">${TRAITS[t].n} <small>${TRAITS[t].d}</small></span>`).join('')}</div>
   <div class="gearline">${SLOTS.map(([k,,,,i])=>`<span>${ic(i)}${esc(GEAR(s.gear[k]).n)}${S.upg[s.gear[k]]?' +'+S.upg[s.gear[k]]:''}</span>`).join('')}</div>
   <div class="row"><button class="btn sm pri" data-a="sendrun" data-g="${s.id}" ${canGo(s)?'':'disabled'}>${ic('map')}${!s.ran&&(s.fat||0)>=FAT_GO?'Too tired, needs rest':'Send on a run'}</button>
@@ -1049,7 +1058,7 @@ function statRows(k){
 }
 function gearScore(k){const g=GEAR(k),sl=slotOf(k);return sl==='melee'?g.dmg/g.cd*upgMul(k):sl==='gun'?g.dmg*(g.pel||1)/g.cd*upgMul(k)+g.range*.05:sl==='armor'?g.dr+g.bl*.5-(1-g.spd):g.cap-(1-g.spd)*20}
 function cmp(k,cur){const a=gearScore(k),b=gearScore(cur);return a>b+1e-6?'<span class="up">▲</span>':a<b-1e-6?'<span class="down">▼</span>':''}
-function accOf(s,k){return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+GUNS[k].acc)}
+function accOf(s,k){return Math.min(.95,.55+.07*s.sk.shoot+ATTR.aim.acc*att(s,'aim')+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+GUNS[k].acc)}
 /* stat chips with ▲/▼ against what the survivor wears now */
 function gearStats(s,k){const g=GEAR(k),sl=slotOf(k),pc=v=>Math.round(v*100)+'%';
   if(sl==='melee')return [['Damage',meleeOf(s,k),1,v=>Math.round(v)],['Swing',g.cd,-1,v=>v+'s'],['Stamina',g.st*(s.spec==='brawler'?.75:1),-1,v=>Math.round(v)],['Knockback',g.kb,1,v=>'×'+v],['Reach',g.reach,1,v=>v],['Armor-piercing',g.ap?1:0,1,v=>v?'yes':'no']];
@@ -1222,7 +1231,7 @@ function doEndDay(){
 function afterChanges(){
   for(const m of storyTick()){if(m.paywall){paywall();continue}modal({t:m.t,h:m.h,cut:m.cut})}
   for(const id of S.pendingSpec.slice()){const s=alive().find(x=>x.id===id);if(!s){S.pendingSpec=S.pendingSpec.filter(x=>x!==id);continue}specModal(s);break}
-  if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame();UI.tab='crew';intro()}}]});
+  if(!alive().length)modal({t:'The community is gone',h:`<p>Everyone is dead. The farmhouse on Mill Road stands empty.</p><ul><li>Days survived: ${S.day}</li><li>Kills: ${S.stats.kills}</li><li>Nests burned: ${S.stats.nests}</li></ul><ul>${S.dead.map(d=>`<li><b>${esc(d.n)}</b>: ${esc(d.why)} on day ${d.d}</li>`).join('')}</ul>`,btns:[{t:'Start a new community',cls:'pri',fn:()=>{newGame(S.diff);UI.tab='crew';intro()}}]});
 }
 function specModal(s){
   modal({t:`${esc(s.first)} can specialize`,h:`<p>${esc(fullName(s))} reached Citizen rank. Pick a specialty. It is permanent.</p>`,
@@ -1233,7 +1242,7 @@ function intro(){const C=STORY[S.chapter];if(C)modal({cut:'in'+S.chapter,t:`Chap
 /* ---- actions ---- */
 const ACT={
   continue(){S=load();if(!S)return;UI.tab='home';show('base');render()},
-  newgame(){const go=()=>{newGame();show('base');UI.tab='home';render();intro()};
+  newgame(){const go=()=>diffPick(d=>{newGame(d);show('base');UI.tab='home';render();intro()});
     if(load())modal({t:'Start over?',h:'<p>This replaces your current community. They will be gone for good.</p>',btns:[{t:'Start a new community',cls:'red',fn:go},{t:'Keep my community',cls:'ghost'}]});else go()},
   howto(){modal({t:'How to play',h:HOWTO})},
   quit(){save();show('title');titleRefresh()},
@@ -1519,8 +1528,8 @@ function zWeights(tier){
 function makeZ(type,x,y,tier,o={}){
   const Z=ZT[type],elite=o.elite??(tier>=2&&type!=='plague'&&Math.random()<.06+.03*tier);
   const L=RUN&&RUN.who?lvl(RUN.who):1;
-  const hp=Z.hp*(1+.15*tier)*zLvlMul(L,.12)*(elite?1.8:1)*(o.hpMul||1);
-  return {type,x,y,vx:0,vy:0,hp,max:hp,r:Z.r*(o.boss?1.15:1),spd:Z.spd*R(.9,1.1),dmg:Z.dmg*(1+.1*tier)*zLvlMul(L,.05)*(elite?1.3:1),elite,boss:!!o.boss,
+  const hp=Z.hp*(1+.15*tier)*zLvlMul(L,.12)*(elite?1.8:1)*(o.hpMul||1)*dif().zhp;
+  return {type,x,y,vx:0,vy:0,hp,max:hp,r:Z.r*(o.boss?1.15:1),spd:Z.spd*R(.9,1.1),dmg:Z.dmg*(1+.1*tier)*zLvlMul(L,.05)*(elite?1.3:1)*dif().zdmg,elite,boss:!!o.boss,
     st:o.st||'idle',tx:x,ty:y,wt:R(0,3),atk:0,ht:0,stun:0,face:R(0,6.28),cd:R(1,3),lose:0,spec:0,dash:0,src:o.src||null,id:uid(),sleep:type==='creeper'&&Math.random()<.6,bob:R(0,6)};
 }
 function spawnZ(type,x,y,o){if(!RUN)return null;const z=makeZ(type,x,y,RUN.tier,o);RUN.zs.push(z);return z}
@@ -1871,11 +1880,11 @@ function infTick(){
   for(const B of M.inf||[]){if(B.inf.clear)continue;const cx=(B.x+B.w/2)*T,cy=(B.y+B.h/2)*T;
     if(!B.inf.known&&hyp(cx-P.x,cy-P.y)<Math.max(B.w,B.h)*T/2+5*T){B.inf.known=true;msg('Infested building: the dead have packed in here. Clear it out.',3.5)}
     if(RUN.zs.some(z=>z.inf===B.id&&!z.dead))continue;
-    B.inf.clear=true;B.inf.known=true;const g=20+10*RUN.tier;RUN.nestXP+=g;RUN.pendInfl=(RUN.pendInfl||0)+g;M.deco=M.deco.filter(d=>!(d.k==='rot'&&Math.abs(d.x-cx)<B.w*T&&Math.abs(d.y-cy)<B.h*T));
+    B.inf.clear=true;B.inf.known=true;S.stats.infested=(S.stats.infested||0)+1;const g=20+10*RUN.tier;RUN.nestXP+=g;RUN.pendInfl=(RUN.pendInfl||0)+g;M.deco=M.deco.filter(d=>!(d.k==='rot'&&Math.abs(d.x-cx)<B.w*T&&Math.abs(d.y-cy)<B.h*T));
     msg(`Infestation cleared! +${g} influence`,3.5);sfx('pick');if(typeof log==='function')log(`Cleared an infested building in ${REGIONS[RUN.region].n}.`)}
 }
 function scoutAct(L){return {t:L.used?'Already scouted':'Climb and scout',ic:'map',dis:L.used?1:0,f:()=>{
-  L.used=true;(RUN.scouts[RUN.region]=RUN.scouts[RUN.region]||[]).push({x:L.x,y:L.y,r:30*T,t:performance.now()});
+  L.used=true;S.stats.scouts=(S.stats.scouts||0)+1;(RUN.scouts[RUN.region]=RUN.scouts[RUN.region]||[]).push({x:L.x,y:L.y,r:30*T,t:performance.now()});
   for(const B of RUN.M.inf||[])if(hyp((B.x+B.w/2)*T-L.x,(B.y+B.h/2)*T-L.y)<30*T)B.inf.known=true;
   RUN.scoutT=performance.now()+4500;RUN.who.xp=(RUN.who.xp||0)+15;sfx('pick');
   msg('From up here you can see the whole district. Loot, the dead and infestations are now on your map.',4.5)}}}
@@ -1916,7 +1925,7 @@ function startRun(o){
   RUN={mode:o.mode,loc:o.loc||null,region:o.mode==='quick'?LOCS[o.loc].r:(o.region||'valley'),who:s,van:!!o.van,tod,night:tod==='night',rain:Math.random()<.22,
     zs:[],nests:[],drops:[],fires:[],gas:[],projs:[],parts:[],texts:[],tracers:[],rings:[],bag:[],trunk:[],cap:carryCap(s,!!o.van),dest:o.dest||null,arrived:0,pk,molo:mo,
     kills:0,searches:0,nestXP:0,bossXP:0,pendInfl:0,recruits:[],reqDone:[],time:0,paused:null,shake:0,flash:0,fuelAcc:0,act:null,searching:null,inVan:false,car:null,
-    P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:100,fat:s.fat||0,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
+    P:{x:0,y:0,face:0,hp:s.hp,max:maxHp(s),st:stMax(s),stMax:stMax(s),fat:s.fat||0,bl:s.bl,spd:128*(hasT(s,'marathoner')?1.15:1)*ar.spd*bg.spd,atkCd:0,shotCd:0,swing:0,swingA:0,hurt:0,pkCd:0,walk:0,moving:false},
     in:{mx:0,my:0,atk:false,shoot:false},flowT:0,flow:null,lvl0:lvl(s),startXP:s.xp,sk0:{...s.sk}};
   RUN.quiet=hasT(s,'lightfoot')||s.spec==='scout';
   show('run');$('#loading').hidden=false;$('#ld-k').textContent=TODS[tod].n+(RUN.rain?', raining':'');
@@ -2025,7 +2034,7 @@ function flowDir(z){
 /* ---- combat numbers ---- */
 function meleeDmg(){return meleeOf(RUN.who)}
 function gunDmg(){return gunOf(RUN.who)}
-function gunAcc(){const s=RUN.who,g=GUNS[s.gear.gun];return Math.min(.95,.55+.07*s.sk.shoot+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+g.acc)}
+function gunAcc(){const s=RUN.who,g=GUNS[s.gear.gun];return Math.min(.95,.55+.07*s.sk.shoot+ATTR.aim.acc*att(s,'aim')+(hasT(s,'steady')?.12:0)+(leaderType()==='shoot'?.08:0)+(s.spec==='marksman'?.1:0)+g.acc)}
 function frontHit(z,fx,fy){return z.type==='plated'&&Math.abs(angDiff(z.face,Math.atan2(fy-z.y,fx-z.x)))<1.25}
 function hurtZ(z,dmg,o={}){
   if(z.dead)return;const P=RUN.P;
@@ -2123,7 +2132,7 @@ function updatePlayer(dt){
   const tz=nearestZ(P.x,P.y,9*T,true);
   if(tz&&(I.atk||I.shoot)&&hyp(tz.x-P.x,tz.y-P.y)<(I.shoot?GUNS[s.gear.gun].range*T:MELEE[s.gear.melee].reach+90))P.face=Math.atan2(tz.y-P.y,tz.x-P.x);
   else if(P.moving)P.face=Math.atan2(I.my,I.mx);
-  P.st=Math.min(fatStCap(),P.st+(hasT(s,'asthmatic')?13:22)*dt*(1-.4*fatK()));
+  P.st=Math.min(fatStCap(),P.st+(hasT(s,'asthmatic')?13:22)*(1+ATTR.end.reg*att(s,'end'))*dt*(1-.4*fatK()));
   P.atkCd-=dt;P.shotCd-=dt;P.swing=Math.max(0,P.swing-dt);P.hurt=Math.max(0,P.hurt-dt);P.pkCd-=dt;
   if(I.atk&&P.atkCd<=0)swing();
   if(I.shoot&&P.shotCd<=0)shoot();
@@ -2214,7 +2223,7 @@ function updateZ(dt){
   RUN.frame=(RUN.frame||0)+1;
   const cs=64,grid=new Map();
   for(const z of RUN.zs){const k=((z.x/cs)|0)*4096+((z.y/cs)|0);let a=grid.get(k);if(!a)grid.set(k,a=[]);a.push(z)}
-  const sightMul=(RUN.quiet?.7:1)*(RUN.night?.85:1);
+  const sightMul=(RUN.quiet?.7:1)*(RUN.night?.85:1)*stealthMul(RUN.who)*dif().sight;
   for(const z of RUN.zs.slice()){
     if(z.dead)continue;const Z=ZT[z.type];
     const dx=o.x-z.x,dy=o.y-z.y,d=Math.hypot(dx,dy);
@@ -2348,7 +2357,7 @@ function endRun(how){
     h+=how==='abandon'?'<p>You dropped everything and ran. −10 health.</p>':'';
     h+=`<div class="chips">${Object.keys(got).map(r=>`<span class="chip" style="--c:${RES_C[r]}">${ic(r)}+${got[r]} ${RES_S[r]}</span>`).join('')}</div>`;
     if(gear.length)h+=`<p><b>Gear to the stash:</b> ${esc(gear.join(', '))}</p>`;
-    h+=`<ul><li>${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')}</li><li>+${xp} XP for ${esc(s.first)}${lvl(s)>RUN.lvl0?` · <b>level ${lvl(s)}!</b>`:''}</li><li>+${infl} influence</li>${RUN.recruits.length?`<li>${RUN.recruits.map(r=>esc(r.first)).join(', ')} ${RUN.recruits.length>1?'are':'is'} coming to the base</li>`:''}</ul>`;
+    h+=`<ul><li>${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')}</li><li>+${xp} XP for ${esc(s.first)}${lvl(s)>RUN.lvl0?` · <b>level ${lvl(s)}!</b> Spend the new stat point on the Crew tab.`:''}</li><li>+${infl} influence</li>${RUN.recruits.length?`<li>${RUN.recruits.map(r=>esc(r.first)).join(', ')} ${RUN.recruits.length>1?'are':'is'} coming to the base</li>`:''}</ul>`;
     log(`${s.first} came home from ${place} with ${plural(hauled,'item')} and ${plural(RUN.kills,'kill')}.`);
   }
   const t=how==='dead'?'Lost on the run':how==='abandon'?'Run abandoned':'Home safe';
@@ -3337,6 +3346,8 @@ function menuModal(){
   modal({t:'Menu',tapOut:true,h:fullGame()?'<p class="muted">Full game unlocked. Thank you for supporting Ashfield Holdout.</p>':'<p class="muted">Chapter 1 is free. The full game unlocks chapters 2 to 7, Bramwell and Cedar Falls.</p>',
     btns:[{t:'Back to the game',cls:'pri'},...(fullGame()?[]:[{t:`Unlock full game · ${IAP.price}`,cls:'grn',fn:()=>{setTimeout(paywall,0)}},{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}]),
       {t:'How to play',fn:()=>{setTimeout(()=>modal({t:'How to play',h:HOWTO}),0)}},
+      {t:`Achievements · ${ACHS.filter(a=>ACH[a[0]]).length}/${ACHS.length}`,fn:()=>{setTimeout(achModal,0)}},
+      {t:`Difficulty: ${dif().n}`,fn:()=>{setTimeout(ACT.difficulty,0)}},
       {t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(menuModal,0)}},
       {t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(menuModal,0)}},
       {t:'Credits and support',fn:()=>{setTimeout(creditsModal,0)}},
@@ -3836,7 +3847,7 @@ let hudT=0,lastActT='';
 function hud(dt){
   hudT-=dt;if(hudT>0)return;hudT=.08;
   const P=RUN.P,s=RUN.who;
-  $('#m-hp i').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('#m-st i').style.width=clamp(P.st,0,100)+'%';$('#m-bl i').style.width=clamp(P.bl,0,100)+'%';$('#m-ft i').style.width=clamp(P.fat||0,0,100)+'%';$('#m-ft').classList.toggle('hot',(P.fat||0)>=70);
+  $('#m-hp i').style.width=clamp(P.hp/P.max*100,0,100)+'%';$('#m-st i').style.width=clamp(P.st/(P.stMax||100)*100,0,100)+'%';$('#m-bl i').style.width=clamp(P.bl,0,100)+'%';$('#m-ft i').style.width=clamp(P.fat||0,0,100)+'%';$('#m-ft').classList.toggle('hot',(P.fat||0)>=70);
   $('#h-ammo').innerHTML=RUN.inVan?`${ic('fuel')}${S.res.fuel} · ${Math.round(RUN.car.hp)}%`:`${ic('ammo')}${S.res.ammo}`;
   $('#h-bag').innerHTML=`${ic('bag')}${bagUsed()}/${RUN.cap}${RUN.mode==='explore'&&RUN.van?` · ${RUN.trunk.length}/12`:''}`;
   const a=computeAct();RUN.act=a;const B=$('#b-act');
@@ -4066,7 +4077,7 @@ const FAT_GO=85; // too tired to go out at or above this
 function canGo(s){return !s.ran&&(s.fat||0)<FAT_GO}
 function fatK(){const f=(RUN.P.fat||0)/100;return Math.max(0,(f-.5)*2)} // 0 until half tired, 1 when exhausted
 function fatSpd(){return 1-.3*fatK()}
-function fatStCap(){return 100-45*fatK()}
+function fatStCap(){return (RUN.P.stMax||100)*(1-.45*fatK())}
 function fatTick(dt){
   const P=RUN.P,s=RUN.who;if(RUN.ending)return;const before=P.fat||0;
   let r=RUN.inVan?.035:P.moving?.16:.04;
@@ -4208,4 +4219,105 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&TRL.on)trl
 // first start only (an existing install sees it once after the update); test scripts (automated browsers) skip it,
 // and an address with ?trailer always plays it
 if(/[?&]trailer/.test(location.search)||!/notrailer/.test(location.search)&&!navigator.webdriver&&!PREFS.trailerSeen){PREFS.trailerSeen=1;savePrefs();trlStart()}
+/* ================= stat points, difficulty, achievements ================= */
+// Stat points: a survivor gets one point for every level past 1 and the player spends it on the Crew tab, up to 5 in each
+// stat. Fighting, Shooting and Scavenging still grow by use. Survivors from older saves get points for the levels they have.
+const ATTR={
+  str:{n:'Strength',d:'Melee damage +8%',k:.08,ic:'strike'},
+  end:{n:'Endurance',d:'+8 health, +10 stamina',hp:8,st:10,reg:.06,ic:'meds'},
+  aim:{n:'Aim',d:'Gun damage +8%, steadier',k:.08,acc:.02,ic:'shoot'},
+  stl:{n:'Stealth',d:'The dead notice you later',k:.08,ic:'search'}};
+const ATTR_MAX=5;
+function att(s,k){return (s&&s.at&&s.at[k])||0}
+function stMax(s){return 100+ATTR.end.st*att(s,'end')}
+function stealthMul(s){return 1-ATTR.stl.k*att(s,'stl')}
+function attrBlock(s){
+  const p=s.pts||0;
+  return `<div class="attrs">${p>0?`<div class="anote">${ic('star')}${esc(s.first)} has ${plural(p,'stat point')} to spend</div>`:''}${Object.keys(ATTR).map(k=>{const A=ATTR[k],v=att(s,k),can=p>0&&v<ATTR_MAX;
+    return `<div class="attr"><div class="an">${ic(A.ic)}<b>${A.n}</b></div><small>${A.d}</small>${pips(v)}${can?`<button class="btn sm grn aplus" data-a="statup" data-g="${s.id}|${k}" aria-label="Add a point to ${A.n}">+</button>`:''}</div>`}).join('')}</div>`;
+}
+function statUp(s,k){
+  if(!s||!ATTR[k]||!(s.pts>0)||att(s,k)>=ATTR_MAX)return;
+  s.at=s.at||{str:0,end:0,aim:0,stl:0};s.at[k]++;s.pts--;
+  if(k==='end')s.hp=Math.min(maxHp(s),s.hp+ATTR.end.hp);
+  log(`${s.first} put a point into ${ATTR[k].n.toLowerCase()} (${s.at[k]}/${ATTR_MAX}).`);sfx('pick');save();
+}
+ACT.statup=g=>{const [id,k]=String(g).split('|');statUp(alive().find(x=>x.id===id),k);render()};
+
+/* ---- difficulty: picked for a new community, can be changed from the Menu ---- */
+const DIFF={
+  easy:{n:'Easy',d:'The dead hit softer and go down faster. The horde grows slowly and wounds heal quicker.',zhp:.8,zdmg:.65,sight:.85,horde:.6,heal:4},
+  normal:{n:'Normal',d:'The valley as it was meant to be played.',zhp:1,zdmg:1,sight:1,horde:1,heal:0},
+  hard:{n:'Hard',d:'The dead are tougher, hit harder and spot you sooner. The horde grows fast and wounds heal slowly.',zhp:1.3,zdmg:1.4,sight:1.15,horde:1.4,heal:-3}};
+function dif(){return DIFF[S&&S.diff]||DIFF.normal}
+function diffPick(cb,cur){
+  modal({t:cur?'Difficulty':'Choose a difficulty',h:`<p>${cur?'The change starts right away. Your community and progress stay as they are.':'You can change it later from the Menu.'}</p>`,
+    btns:[...Object.keys(DIFF).map(k=>({t:`${DIFF[k].n}${k===cur?' · current':''}<small class="dsub">${DIFF[k].d}</small>`,cls:'dbtn'+(k===(cur||'normal')?' pri':''),fn:()=>{setTimeout(()=>cb(k),0)}})),{t:'Cancel',cls:'ghost'}]});
+}
+ACT.difficulty=()=>diffPick(k=>{if(!S||k===S.diff)return;S.diff=k;log(`Difficulty set to ${DIFF[k].n}.`);save();toast(`Difficulty: ${DIFF[k].n}`);render()},S&&S.diff||'normal');
+
+/* ---- achievements: kept on the device across communities, work offline ---- */
+const ACH_KEY='ashfield-achievements';
+let ACH={};try{ACH=JSON.parse(KV.get(ACH_KEY)||'{}')||{}}catch(e){ACH={}}
+const stc=k=>(S&&S.stats&&S.stats[k])||0;
+const facBuilt=()=>Object.keys(FAC).filter(k=>k!=='beds'&&S.fac[k]>0).length;
+const topStat=()=>Math.max(0,...alive().map(s=>Math.max(0,...Object.values(s.at||{}))));
+const ACHS=[
+  ['nest1','Firestarter','Burn your first rot nest','fire',()=>[stc('nests'),1]],
+  ['nest10','Scorched earth','Burn 10 rot nests','fire',()=>[stc('nests'),10]],
+  ['inf1','Squatters out','Clear an infested building','rot',()=>[stc('infested'),1]],
+  ['inf10','Clean sweep','Clear 10 infested buildings','rot',()=>[stc('infested'),10]],
+  ['kill100','A hundred down','Kill 100 of the dead','skull',()=>[stc('kills'),100]],
+  ['kill1000','A thousand down','Kill 1,000 of the dead','skull',()=>[stc('kills'),1000]],
+  ['search200','Nothing left behind','Search 200 containers','search',()=>[stc('searches'),200]],
+  ['craft10','Handy','Craft 10 pieces of gear','workshop',()=>[stc('crafted'),10]],
+  ['scout5','Eyes on the city','Climb 5 lookouts','map',()=>[stc('scouts'),5]],
+  ['day30','A month on Mill Road','Survive 30 days','home',()=>[S.day,30]],
+  ['day100','The long haul','Survive 100 days','home',()=>[S.day,100]],
+  ['crew8','Full table','Have 8 people in the community','crew',()=>[alive().length,8]],
+  ['hero','Hero of the valley','Get a survivor to level 7','star',()=>[bestLvl(),7]],
+  ['legend','Legend','Get a survivor to level 10','star',()=>[bestLvl(),10]],
+  ['stat5','Specialist','Put 5 points into one stat','strike',()=>[topStat(),5]],
+  ['build5','Builder','Have 5 facilities built','base',()=>[facBuilt(),5]],
+  ['out3','Spreading out','Hold 3 outposts at once','flag',()=>[outpostCount(),3]],
+  ['ch4','Halfway there','Reach chapter 4 of the story','log',()=>[S.chapter+1,4]],
+  ['won','The valley is free','Burn every rot nest and finish the story','smile',()=>[S.won?1:0,1]],
+  ['hard30','Hard as nails','Survive 30 days on Hard','shield',()=>[stc('hardDays'),30]]];
+function achProg(a){try{const [v,n]=a[4]();return [Math.max(0,Math.min(v,n)),n]}catch(e){return [0,1]}}
+function achCheck(){
+  if(!S)return;const got=[];
+  for(const a of ACHS){if(ACH[a[0]])continue;const [v,n]=achProg(a);if(v>=n){ACH[a[0]]=Date.now();got.push(a)}}
+  if(!got.length)return;
+  try{KV.set(ACH_KEY,JSON.stringify(ACH))}catch(e){}
+  const t=got.length===1?`Achievement: ${got[0][1]}`:`${got.length} achievements unlocked`;
+  if(window.RUN&&!$('#run').hidden)msg(`${ic('star')} ${esc(t)}`,3);else toast(t);
+  sfx('pick');hap&&hap('light');
+}
+function achModal(){
+  const n=ACHS.filter(a=>ACH[a[0]]).length;
+  modal({t:'Achievements',tapOut:true,h:`<p class="muted">${n} of ${ACHS.length} unlocked. They stay on this device, even if you start a new community.</p><div class="achs">${ACHS.map(a=>{const ok=!!ACH[a[0]],[v,m]=S?achProg(a):[0,1];
+    return `<div class="ach ${ok?'ok':''}"><span class="aic">${ic(a[3])}</span><div><b>${esc(a[1])}</b><small>${esc(a[2])}</small>${!ok&&S&&m>1?`<div class="ap">${bar(v,m)}<em>${v}/${m}</em></div>`:''}</div>${ok?'<span class="pill ok">Done</span>':''}</div>`}).join('')}</div>`,
+    btns:[{t:'Close',cls:'pri'}]});
+}
+ACT.ach=()=>achModal();
+setInterval(()=>{try{if(window.RUN&&!RUN.paused&&!$('#run').hidden)achCheck()}catch(e){}},2000);
+
+(function(){const st=document.createElement('style');st.textContent=`
+.attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;border:2px dashed #d9c6a6;border-radius:12px}
+.anote{grid-column:1/-1;display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--ink);background:#ffe9a8;border-radius:9px;padding:4px 8px}
+.anote svg{width:16px;height:16px}
+.attr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:6px;row-gap:2px}
+.attr .an{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink)}.attr .an svg{width:15px;height:15px}
+.attr small{grid-column:1;font-size:11px;font-weight:700;color:var(--ink-2);line-height:1.2}
+.attr .pips{grid-column:1}
+.attr .aplus{grid-column:2;grid-row:1/4;min-height:36px;min-width:40px;padding:0;font-size:22px;line-height:1}
+.tab{position:relative}.tdot{position:absolute;top:3px;right:calc(50% - 18px);width:11px;height:11px;border-radius:50%;background:#ff7a3c;border:2px solid var(--ink)}
+.btn.dbtn{flex-direction:column;gap:2px;line-height:1.15;padding-top:8px;padding-bottom:8px}.dsub{display:block;font-family:var(--f-b);font-size:12px;font-weight:700;color:var(--ink-2)}
+.achs{display:grid;gap:7px}
+.ach{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:7px 9px;border:2px solid #d9c6a6;border-radius:12px;background:#fbf3e4}
+.ach .aic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e4d6bd;color:#8a7a60}.ach .aic svg{width:19px;height:19px}
+.ach.ok{border-color:var(--ink);background:#fff}.ach.ok .aic{background:#ffe17a;color:var(--ink)}
+.ach b{display:block;font-size:14px}.ach small{display:block;font-size:12px;font-weight:700;color:var(--ink-2)}
+.ach .ap{display:flex;align-items:center;gap:6px;margin-top:3px}.ach .ap .bar{flex:1}.ach .ap em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--ink-2)}
+#rmsg svg{width:18px;height:18px;vertical-align:-3px}`;document.head.appendChild(st)})();
 </script></body></html>

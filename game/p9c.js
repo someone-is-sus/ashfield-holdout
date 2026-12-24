@@ -59,6 +59,8 @@ function menuModal(){
   modal({t:'Menu',tapOut:true,h:fullGame()?'<p class="muted">Full game unlocked. Thank you for supporting Ashfield Holdout.</p>':'<p class="muted">Chapter 1 is free. The full game unlocks chapters 2 to 7, Bramwell and Cedar Falls.</p>',
     btns:[{t:'Back to the game',cls:'pri'},...(fullGame()?[]:[{t:`Unlock full game · ${IAP.price}`,cls:'grn',fn:()=>{setTimeout(paywall,0)}},{t:'Restore purchase',fn:()=>{setTimeout(iapRestore,0)}}]),
       {t:'How to play',fn:()=>{setTimeout(()=>modal({t:'How to play',h:HOWTO}),0)}},
+      {t:`Achievements · ${ACHS.filter(a=>ACH[a[0]]).length}/${ACHS.length}`,fn:()=>{setTimeout(achModal,0)}},
+      {t:`Difficulty: ${dif().n}`,fn:()=>{setTimeout(ACT.difficulty,0)}},
       {t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(menuModal,0)}},
       {t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(menuModal,0)}},
       {t:'Credits and support',fn:()=>{setTimeout(creditsModal,0)}},

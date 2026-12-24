@@ -5,7 +5,7 @@ const FAT_GO=85; // too tired to go out at or above this
 function canGo(s){return !s.ran&&(s.fat||0)<FAT_GO}
 function fatK(){const f=(RUN.P.fat||0)/100;return Math.max(0,(f-.5)*2)} // 0 until half tired, 1 when exhausted
 function fatSpd(){return 1-.3*fatK()}
-function fatStCap(){return 100-45*fatK()}
+function fatStCap(){return (RUN.P.stMax||100)*(1-.45*fatK())}
 function fatTick(dt){
   const P=RUN.P,s=RUN.who;if(RUN.ending)return;const before=P.fat||0;
   let r=RUN.inVan?.035:P.moving?.16:.04;
