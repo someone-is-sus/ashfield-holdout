@@ -317,5 +317,20 @@ rendererInit=function(){
 };
 drawFrame=function(t,dt){if(G3&&G3.on){try{draw3D(t,dt)}catch(e){console.error(e);G3FAIL=true;G3.on=false;G3.cv.style.display='none';rendererInit2D()}}else drawFrame2D(t,dt)};
 resize=function(){resize2D();if(G3&&G3.rd&&VW&&VH){G3.rd.setPixelRatio(Math.min(window.devicePixelRatio||1,PREFS.quality==='light'?1.35:2));G3.rd.setSize(VW,VH,false)}};
+// On iPhone the web view can send 'resize' before it has its new size after a rotation, so the game kept the old
+// width and height and the picture was only stretched. Re-measure on every size signal, again a little later,
+// and as a safety net whenever a canvas on screen no longer matches the size it was drawn for.
+(function(){
+  let tm=[];
+  const fix=()=>{resize();const tt=$('#title');if(tt&&!tt.hidden)titleResize();if(typeof CUT!=='undefined'&&CUT.on)cutSize()};
+  const kick=()=>{tm.forEach(clearTimeout);tm=[0,120,350,800].map(d=>setTimeout(fix,d))};
+  addEventListener('resize',kick);addEventListener('orientationchange',kick);
+  if(window.visualViewport)visualViewport.addEventListener('resize',kick);
+  const off=(k,d)=>k&&k.clientWidth>0&&Math.abs(k.width-Math.round(k.clientWidth*d))>2;
+  setInterval(()=>{
+    const d=Math.min(window.devicePixelRatio||1,2);
+    if((CV&&(CV.clientWidth!==VW||CV.clientHeight!==VH))||off($('#tcv'),d))fix();
+  },400);
+})();
 decal=function(x,y,c,r){if(G3&&G3.on)decal3(x,y,c,r);else decal2D(x,y,c,r)};
 w2s=function(x,y){if(G3&&G3.on&&G3.cam){const p=P3(x,y,0);return [p[0],p[1]]}return w2s2D(x,y)};
