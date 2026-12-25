@@ -104,6 +104,7 @@ function openPause(){
   modal({t:'Paused',tapOut:true,h:`<p>${esc(fullName(RUN.who))} at ${esc(RUN.mode==='quick'?LOCS[RUN.loc].n:REGIONS[RUN.region].n)}. ${TODS[RUN.tod].n}${RUN.rain?', raining':''}. Threat: ${TIERN[RUN.tier]}.</p><p class="muted">${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')} so far.</p>`,
     btns:[{t:'Resume',cls:'pri'},{t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(openPause,0)}},{t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(openPause,0)}},
       {t:`View: ${gfx3()?'3D':'2D'}`,fn:()=>{PREFS.gfx=gfx3()?'2d':'3d';G3FAIL=false;savePrefs();resize();rendererInit();setTimeout(openPause,0)}},
+      ...(gfx3()?[{t:`Camera: ${PREFS.cam==='classic'?'classic':'tilted'}`,fn:()=>{PREFS.cam=PREFS.cam==='classic'?'tilted':'classic';savePrefs();setTimeout(openPause,0)}}]:[]),
       {t:`Graphics: ${PREFS.quality}`,fn:()=>{PREFS.quality=PREFS.quality==='full'?'light':'full';savePrefs();slowT=-30;resize();rendererInit();setTimeout(openPause,0)}},
       {t:'How to play',fn:()=>{setTimeout(()=>{RUN.paused='modal';modal({t:'How to play',h:HOWTO})},0)}},
       {t:'Abandon the run',cls:'red',fn:()=>{setTimeout(()=>{RUN.paused='modal';modal({t:'Abandon the run?',h:'<p>You drop everything you found and run home. You lose 10 health.</p>',btns:[{t:'Abandon',cls:'red',fn:()=>{setTimeout(()=>endRun('abandon'),0)}},{t:'Keep going',cls:'ghost'}]})},0)}}]});

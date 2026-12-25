@@ -3374,7 +3374,9 @@ ACT.menu=()=>menuModal();
    World x → three x, world y → three z, up is three y. Units are the same pixels the 2D game uses.
    The 3D scene holds the world and the characters; effects, labels and the minimap are drawn on the 2D canvas on top. */
 let G3=null,G3FAIL=false,G3SKIP=false,LKY=1;
-const WH=34,HS=.74,PITCH=1.02,FOV=32;
+const WH=34,HS=.74;let PITCH=.82,FOV=40,CLEAD=.12;
+/* camera: 'tilted' (default) looks lower across the street with the hero a little below centre; 'classic' is the older steep view */
+function camPreset(){const t=PREFS.cam!=='classic';PITCH=t?.82:1.02;FOV=t?40:32;CLEAD=t?.12:0}
 const gfx3=()=>!G3FAIL&&PREFS.gfx!=='2d'&&typeof THREE!=='undefined';
 const _c3=new Map();
 function col3(h){if(!h)h='#b9b2a6';let v=_c3.get(h);if(v)return v;
@@ -3609,7 +3611,7 @@ function weapon3(g,k,len){
 function P3(x,y,h){const v=G3.v.set(x,h||0,y).applyMatrix4(G3.cam.matrixWorldInverse),k=G3.F/Math.max(1,-v.z);return [VW/2+v.x*k,VH/2-v.y*k,k]}
 function decal3(x,y,c,r){const D=G3.decals;for(let i=0;i<3;i++){D.push({x:x+R(-r,r)*.6,y:y+R(-r,r)*.5,r:R(r*.35,r*.75),c});if(D.length>160)D.shift()}G3.dcDirty=true}
 function draw3D(t,dt){
-  const S=G3,c=CX,M=RUN.M,P=RUN.P,o=tgt(),cam=S.cam;
+  const S=G3,c=CX,M=RUN.M,P=RUN.P,o=tgt(),cam=S.cam;camPreset();cam.fov=FOV;
   const zoom=clamp(Math.min(VW,VH)/380,.88,1.6)*(RUN.inVan?(M.town?.8:.9):(M.town?1.02:1.14))*(RUN.scoutT>performance.now()?.45:1);CAM.z+=(zoom-CAM.z)*Math.min(1,dt*3);
   const lead=RUN.inVan?RUN.car.spd*.35:0,tx=o.x+(RUN.inVan?Math.cos(RUN.car.a)*lead:0),ty=o.y+(RUN.inVan?Math.sin(RUN.car.a)*lead:0);
   CAM.x+=(tx-CAM.x)*Math.min(1,dt*6);CAM.y+=(ty-CAM.y)*Math.min(1,dt*6);
@@ -3617,16 +3619,16 @@ function draw3D(t,dt){
   CAM.x=clamp(CAM.x,Math.min(hw,M.w*T/2),Math.max(M.w*T-hw,M.w*T/2));CAM.y=clamp(CAM.y,Math.min(hh*.8,M.h*T/2),Math.max(M.h*T-hh*.6,M.h*T/2));
   const sx=RUN.shake?R(-RUN.shake,RUN.shake):0,sy=RUN.shake?R(-RUN.shake,RUN.shake):0;
   const th=Math.tan(FOV*Math.PI/360),D=(VH/CAM.z)/(2*th);S.F=(VH/2)/th;
-  cam.aspect=VW/Math.max(1,VH);cam.position.set(CAM.x+sx,D*Math.sin(PITCH),CAM.y+sy+D*Math.cos(PITCH));cam.lookAt(CAM.x+sx,0,CAM.y+sy);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  cam.aspect=VW/Math.max(1,VH);const ly=CAM.y+sy-CLEAD*hh;cam.position.set(CAM.x+sx,D*Math.sin(PITCH),ly+D*Math.cos(PITCH));cam.lookAt(CAM.x+sx,0,ly);cam.updateProjectionMatrix();cam.updateMatrixWorld(true);cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
   const sd=S.sunDir;S.sun.position.set(CAM.x+sd[0],sd[1],CAM.y+sd[2]);S.sun.target.position.set(CAM.x,0,CAM.y);
   if(S.sun.castShadow){const r=Math.ceil((Math.max(hw,hh)+120)/40)*40;if(r!==S.shR){S.shR=r;const q=S.sun.shadow.camera;q.left=q.bottom=-r;q.right=q.top=r;q.updateProjectionMatrix()}}
   // which building is the player in; roofs near the player fade away
   const ptx=Math.floor(P.x/T),pty=Math.floor(P.y/T),pb=RUN.inVan?-1:M.b[pty*M.w+ptx];RUN.inB=pb;
-  for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-Math.max(2.2*T,(B.fl-1)*WH*.72+70)):Math.hypot(ex,ey)<3.5*T);
+  for(const [B,m] of S.roofs){const bx=B.x*T,by=B.y*T,bw=B.w*T,bh=B.h*T,ex=Math.max(bx-o.x,0,o.x-bx-bw),ey=Math.max(by-o.y,0,o.y-by-bh),near=B.id===pb||(M.town?Math.hypot(ex,ey)<1.2*T||(!RUN.inVan&&ex<=8&&o.y<by+8&&o.y>by-Math.max(2.2*T,(B.fl-1)*WH*1.16/Math.tan(PITCH)+70)):Math.hypot(ex,ey)<3.5*T);
     B.near=near;B.fade=lerp(B.fade??1,near?0:1,Math.min(1,dt*8));m.material.opacity=B.fade;m.visible=B.fade>.03;m.material.depthWrite=B.fade>.9}
-  for(const [sh,m,h] of S.shells||[]){const bx=sh.x*T,by=sh.y*T,hide=!RUN.inVan&&o.x>bx-20&&o.x<bx+sh.w*T+20&&o.y<by+16&&o.y>by-h*.75-30;
+  for(const [sh,m,h] of S.shells||[]){const bx=sh.x*T,by=sh.y*T,hide=!RUN.inVan&&o.x>bx-20&&o.x<bx+sh.w*T+20&&o.y<by+16&&o.y>by-h*1.2/Math.tan(PITCH)-30;
     sh.fade=lerp(sh.fade??1,hide?.28:1,Math.min(1,dt*8));m.material.opacity=sh.fade;m.material.depthWrite=sh.fade>.9}
-  const near2=(x,y)=>Math.abs(x-CAM.x)<hw+90&&y>CAM.y-hh*1.5-120&&y<CAM.y+hh+120;
+  const near2=(x,y)=>Math.abs(x-CAM.x)<hw+90&&y>CAM.y-hh*(1.5+(1.02-PITCH)*5)-120&&y<CAM.y+hh+120;
   // the player and other survivors
   const seen=new Set();
   const person=(key,look,opt,x,y,face)=>{let g=S.people.get(key);if(!g){g=person3(look,opt);S.scene.add(g);S.people.set(key,g)}seen.add(key);g.position.set(x,0,y);g.rotation.y=Math.PI/2-face;return g};
@@ -3982,6 +3984,7 @@ function openPause(){
   modal({t:'Paused',tapOut:true,h:`<p>${esc(fullName(RUN.who))} at ${esc(RUN.mode==='quick'?LOCS[RUN.loc].n:REGIONS[RUN.region].n)}. ${TODS[RUN.tod].n}${RUN.rain?', raining':''}. Threat: ${TIERN[RUN.tier]}.</p><p class="muted">${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')} so far.</p>`,
     btns:[{t:'Resume',cls:'pri'},{t:`Sound: ${PREFS.sound?'on':'off'}`,fn:()=>{PREFS.sound=!PREFS.sound;savePrefs();setTimeout(openPause,0)}},{t:`Vibration: ${PREFS.haptics!==false?'on':'off'}`,fn:()=>{PREFS.haptics=PREFS.haptics===false;savePrefs();setTimeout(openPause,0)}},
       {t:`View: ${gfx3()?'3D':'2D'}`,fn:()=>{PREFS.gfx=gfx3()?'2d':'3d';G3FAIL=false;savePrefs();resize();rendererInit();setTimeout(openPause,0)}},
+      ...(gfx3()?[{t:`Camera: ${PREFS.cam==='classic'?'classic':'tilted'}`,fn:()=>{PREFS.cam=PREFS.cam==='classic'?'tilted':'classic';savePrefs();setTimeout(openPause,0)}}]:[]),
       {t:`Graphics: ${PREFS.quality}`,fn:()=>{PREFS.quality=PREFS.quality==='full'?'light':'full';savePrefs();slowT=-30;resize();rendererInit();setTimeout(openPause,0)}},
       {t:'How to play',fn:()=>{setTimeout(()=>{RUN.paused='modal';modal({t:'How to play',h:HOWTO})},0)}},
       {t:'Abandon the run',cls:'red',fn:()=>{setTimeout(()=>{RUN.paused='modal';modal({t:'Abandon the run?',h:'<p>You drop everything you found and run home. You lose 10 health.</p>',btns:[{t:'Abandon',cls:'red',fn:()=>{setTimeout(()=>endRun('abandon'),0)}},{t:'Keep going',cls:'ghost'}]})},0)}}]});
