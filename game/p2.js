@@ -191,8 +191,8 @@ const GUNS={
   rifle:{n:'Hunting rifle',dmg:2.6,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
   crossbow:{n:'Crossbow',dmg:1.8,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
   // one of a kind: only from the long hunts (no rar, so they never drop or get crafted); look = the model they borrow
-  lawkeeper:{n:'Lawkeeper',look:'revolver',dmg:2.5,cd:.5,am:1,range:13,noise:600,acc:.14,ap:1,u:1,d:"Sheriff Pruitt's own revolver. Quick, accurate and armor-piercing. One of a kind."},
-  whisper:{n:"Wren's Whisper",look:'crossbow',dmg:2.6,cd:.75,am:1,range:13,noise:40,acc:.1,ap:1,u:1,d:'A hand-tuned crossbow. Silent, fast to reload, armor-piercing. One of a kind.'},
+  lawkeeper:{n:'Lawkeeper',look:'revolver',dmg:1.9,cd:.62,am:1,range:12,noise:600,acc:.1,ap:1,u:1,d:"Sheriff Pruitt's own revolver. A better revolver that also punches through armor. One of a kind."},
+  whisper:{n:"Wren's Whisper",look:'crossbow',dmg:2.1,cd:.9,am:1,range:12,noise:40,acc:.08,ap:1,u:1,d:'A hand-tuned crossbow. Quieter and quicker than any other, and armor-piercing. One of a kind.'},
 };
 const ARMOR={
   clothes:{n:'Street clothes',dr:0,bl:0,spd:1,d:'No protection at all.'},
@@ -204,7 +204,7 @@ const ARMOR={
   riot:{n:'Riot vest',dr:.22,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
   tactical:{n:'Tactical armor',dr:.27,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
   plate:{n:'Army plate carrier',dr:.32,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
-  warden:{n:'Warden plate',dr:.36,bl:.45,spd:.95,u:1,col:'#2f5a4c',d:'Sealed army armor from the cold vault. Light, nearly bite-proof, keeps the blight out. One of a kind.'},
+  warden:{n:'Warden plate',dr:.38,bl:.45,spd:.95,u:1,col:'#2f5a4c',d:'Sealed army armor from the cold vault, the best in the valley: light, nearly bite-proof, keeps the blight out. One of a kind.'},
 };
 const BAGS={
   satchel:{n:'Old satchel',cap:0,spd:1,col:'#8a6a44',d:'Better than nothing.'},
@@ -212,7 +212,7 @@ const BAGS={
   hiking:{n:'Hiking pack',cap:4,spd:.97,rar:3,col:'#d8562e',d:'Lots of room, barely slows you.'},
   duffel:{n:'Duffel bag',cap:6,spd:.91,rar:2,col:'#355a46',d:'Huge, but awkward to run with.'},
   military:{n:'Military rucksack',cap:6,spd:.97,rar:1,col:'#6b7046',d:'Huge and built for running.'},
-  courier:{n:'Kovac courier pack',cap:8,spd:.99,u:1,col:'#c0412c',d:'The tanker driver\'s pack. Eight more slots and you barely feel it. One of a kind.'},
+  courier:{n:'Kovac courier pack',cap:5,spd:1,u:1,col:'#c0412c',d:'The tanker driver\'s pack. Five more slots and it never slows you down. One of a kind.'},
 };
 const SLOTS=[['melee','Melee',MELEE,'pipe','strike'],['gun','Gun',GUNS,'pistol','shoot'],['armor','Armor',ARMOR,'clothes','shield'],['bag','Bag',BAGS,'satchel','bag']];
 const STARTER={melee:'pipe',gun:'pistol',armor:'clothes',bag:'satchel'};
@@ -322,9 +322,9 @@ const HUNTS={
     steps:[{loc:'warehouse',it:'The dispatch log',t:'Find the dispatch log at Kovac Freight Warehouse'},
       {loc:'policehq',it:'The tanker keys',t:'Find the tanker keys in the impound lockers at Bramwell Police HQ'},
       {loc:'mall',it:'The tanker',t:"Kill the Driver and get into the tanker's cab at Riverside Mall",cache:'tanker cab',verb:"Get into the tanker's cab"}],
-    reward:{gear:'courier',res:{fuel:60},infl:120,perk:'Armored van: the van takes half damage and burns 30% less fuel'},rd:"60 fuel, the driver's courier pack (one of a kind), armor plates for the van for good, and 120 influence",
+    reward:{gear:'courier',res:{fuel:60},infl:120,perk:'Armored van: the van takes half damage and burns 30% less fuel'},rd:"60 fuel, the driver's courier pack (one of a kind, never slows you), armor plates for the van for good, and 120 influence",
     outro:"<p>The tanker crawls home behind the van, its tank still sloshing. You bolt its cab plates onto the van. From now on it takes half the damage and burns less fuel.</p>"},
-  wren:{n:'Missing: Wren Halvorsen',where:'Bramwell and the valley',keeper:{type:'stalker',n:'The Watcher'},
+  wren:{n:'Missing: Wren Halvorsen',where:'Bramwell and the valley',keeper:{type:'stalker',n:'The Watcher',hp:2.5},
     lead:'Every night at nine the same tired voice comes over the radio: "This is Wren. I am still here." Then static.',
     lock:'Opens with a radio station and a trip to Bramwell',need:()=>S.fac.radio>0&&!!S.visited.bramwell,
     steps:[{loc:'church',it:"Wren's letter",t:'Find the letter Wren left at St. Anselm Church'},
@@ -334,10 +334,15 @@ const HUNTS={
     outro:'<p>Behind the barricade, Wren has been living on rainwater and radio batteries for weeks. She shoulders her crossbow and walks out with you without a word. At the farmhouse she finally sleeps.</p>'},
   vault:{n:"The army's cold vault",where:'Cedar Falls',keeper:{type:'juggernaut',n:'The Colonel'},
     lead:'Before the army pulled out of Cedar Falls they sealed a supply vault. The rangers knew where. The soldiers had the codes.',
-    lock:'Opens when you reach Cedar Falls',need:()=>!!S.visited.cedar,
+    // the final hunt: only for a community that finished the other three and has a Legend to send
+    final:1,hard:1,lock:'The final hunt. It opens only when all of this is true',
+    reqs:[['Finish the other three long hunts',()=>['lawman','tanker','wren'].every(huntDone),()=>[['lawman','tanker','wren'].filter(huntDone).length,3]],
+      ['Have a Legend (level 9 or higher) in the community',()=>bestLvl()>=9,()=>[bestLvl(),9]],
+      ['Reach Cedar Falls',()=>!!S.visited.cedar]],
+    need:()=>HUNTS.vault.reqs.every(r=>r[1]()),
     steps:[{loc:'ranger',it:'The patrol logbook',t:'Find the patrol logbook at the Ranger Station'},
       {loc:'checkpoint',it:'The vault codes',t:'Find the vault codes at the Army Checkpoint'},
       {loc:'lumber',it:'The vault manifest',t:'Kill the Colonel and open the vault under Hollis Lumber Mill',cache:'vault door',verb:'Open the vault door'}],
-    reward:{gear:'warden',res:{meds:40,food:40},infl:200,perk:'Seed stock: gardens grow double food'},rd:'Warden plate armor (one of a kind), 40 meds, 40 food, seed stock that doubles your gardens for good, and 200 influence',
+    reward:{gear:'warden',res:{meds:40,food:40},infl:200,perk:'Seed stock: gardens grow double food'},rd:'Warden plate, the best armor in the game (one of a kind), 40 meds, 40 food, seed stock that doubles your gardens for good, and 200 influence',
     outro:'<p>Cold air, crates stencilled in green, and racks of sealed seed trays. You take the best armor in the valley and enough seed stock to double every garden you will ever plant.</p>'},
 };

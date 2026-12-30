@@ -20,10 +20,10 @@ function huntHooks(M,k){
     const cs=M.conts.filter(c=>c.loc===k&&c.bid>=0&&c.kind!=='car'&&!c.story&&!c.hunt);
     const c=cs.length?pick(cs):M.conts.find(c=>c.loc===k&&!c.story&&!c.hunt);if(!c)continue;
     c.hunt={h,st:n,fin};
-    const guards=[['runner','hollow','runner'],['stalker','brute','runner','plated'],['plated','stalker','brute','runner','stalker']][Math.min(2,n)];
+    const guards=[['runner','hollow','runner'],['stalker','brute','runner','plated'],['plated','stalker','brute','runner','stalker']][Math.min(2,n)].concat(H.hard?['juggernaut','stalker','plated']:[]);
     const at=(d)=>{const a=R(0,6.28),r=R(d*.5,d);return {x:c.x+Math.cos(a)*r,y:c.y+Math.sin(a)*r}};
     for(const t of guards){const p=at(110);const z=spawnZ(t,p.x,p.y,{elite:true});if(z){z.guard=1;resolveCircle(z,z.r,M)}}
-    if(fin){const p=at(60);const z=spawnZ(H.keeper.type,p.x,p.y,{elite:true,hpMul:2.6});
+    if(fin){const p=at(60);const z=spawnZ(H.keeper.type,p.x,p.y,{elite:true,hpMul:(H.hard?3.6:2.6)*(H.keeper.hp||1)});
       if(z){z.keeper=h;z.kn=H.keeper.n;z.r*=1.2;z.dmg*=1.15;resolveCircle(z,z.r,M);c.kid=z.id}}
   }
 }
@@ -76,12 +76,13 @@ function huntsSection(){
   let h=`<div class="sec"><h2>Long hunts</h2><span>${huntsDone()} of ${Object.keys(HUNTS).length} done · very hard</span></div>`;
   for(const k in HUNTS){const H=HUNTS[k],open=huntOpen(k),done=huntDone(k),n=done?H.steps.length:hst(k).st;
     const steps=H.steps.map((s,i)=>i<n?`<li class="ok">${esc(s.t)}</li>`:i===n&&open?`<li class="cur">${esc(s.t)}</li>`:`<li class="unk">???</li>`).join('');
-    h+=`<div class="card hunt${done?' done':''}${open?'':' locked'}"><div class="c-h"><div><div class="eyebrow">${ic('star')}${esc(H.where)} · ${done?'Complete':open?`Find ${Math.min(n+1,H.steps.length)} of ${H.steps.length}`:'Locked'}</div><div class="c-t">${esc(H.n)}</div></div>${done?'<span class="pill ok">Done</span>':open?'<span class="pill bad">Very hard</span>':''}</div>
-    <p>${esc(open||done?H.lead:H.lock+'.')}</p>${open||done?`<ul class="goals hsteps">${steps}</ul>`:''}
+    h+=`<div class="card hunt${done?' done':''}${open?'':' locked'}"><div class="c-h"><div><div class="eyebrow">${ic('star')}${esc(H.where)} · ${done?'Complete':open?`Find ${Math.min(n+1,H.steps.length)} of ${H.steps.length}`:'Locked'}</div><div class="c-t">${esc(H.n)}</div></div>${done?'<span class="pill ok">Done</span>':H.final?'<span class="pill bad">Final · hardest</span>':open?'<span class="pill bad">Very hard</span>':''}</div>
+    <p>${esc(open||done?H.lead:H.lock+(H.reqs?':':'.'))}</p>${open||done?`<ul class="goals hsteps">${steps}</ul>`:H.reqs?huntReqs(H):''}
     <div class="hunt-rw">${ic('star')}<span><b>Reward:</b> ${esc(H.rd)}</span></div>
     ${open&&!done?`<div class="row"><button class="btn sm" data-a="showloc" data-g="${H.steps[n].loc}">${ic('map')}Show on map</button>${n===H.steps.length-1?`<span class="muted hk">${ic('skull')}Held by ${esc(H.keeper.n)}</span>`:''}</div>`:''}</div>`}
   return h;
 }
+function huntReqs(H){return `<ul class="goals hreqs">${H.reqs.map(r=>{let ok=false,pr='';try{ok=!!r[1]()}catch(e){}if(!ok&&r[2]){try{const [a,b]=r[2]();pr=` <span class="gp">${Math.max(0,Math.min(a,b))}/${b}</span>`}catch(e){}}return `<li class="${ok?'ok':''}">${esc(r[0])}${pr}</li>`}).join('')}</ul>`}
 function huntPin(x,y){return `<g class="hpin"><circle cx="${x+5}" cy="${y-5}" r="3.4" fill="#ffcf4a" stroke="#3a2a22" stroke-width=".8"/><path d="M${x+5} ${y-7.4} l.75 1.6 1.7 .2 -1.25 1.15 .35 1.7 -1.55 -.85 -1.55 .85 .35 -1.7 -1.25 -1.15 1.7 -.2z" fill="#3a2a22"/></g>`}
 function huntNotes(k){return huntAt(k).map(h=>{const s=huntStep(h),fin=s===HUNTS[h].steps[HUNTS[h].steps.length-1];return `<div class="note hunt">${ic('star')}<span><b>${esc(HUNTS[h].n)}:</b> ${esc(s.t)}.${fin?` ${esc(HUNTS[h].keeper.n)} and its pack are waiting.`:' Elite dead guard it.'}</span></div>`}).join('')}
 
