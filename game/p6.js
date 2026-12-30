@@ -1,7 +1,7 @@
 
 /* ================= runs: engine ================= */
 const TODS={morning:{n:'Morning',w:3},midday:{n:'Midday',w:3},dusk:{n:'Dusk',w:2},night:{n:'Night',w:1.4}};
-function itemName(it){return it.k==='res'?`${it.n} ${RES_N[it.r].toLowerCase()}`:it.k==='gear'?GEAR(it.g).n:it.k==='pk'?'Painkillers':it.k==='molo'?'Molotov':it.k==='note'?'Note: '+NOTES[it.i][0]:({notes:"Dr. Okoro's notes",records:"Dr. Varga's records",sample:'Tissue sample'})[it.s]}
+function itemName(it){return it.k==='res'?`${it.n} ${RES_N[it.r].toLowerCase()}`:it.k==='gear'?GEAR(it.g).n:it.k==='pk'?'Painkillers':it.k==='molo'?'Molotov':it.k==='note'?'Note: '+NOTES[it.i][0]:it.k==='hunt'?huntItemName(it):({notes:"Dr. Okoro's notes",records:"Dr. Varga's records",sample:'Tissue sample'})[it.s]}
 const itemSlot=it=>it.k==='res'||it.k==='gear';
 const itemIc=it=>it.k==='res'?it.r:it.k==='gear'?SLOTS.find(s=>s[0]===slotOf(it.g))[4]:it.k==='pk'?'pill':it.k==='molo'?'fire':it.k==='note'?'log':'flag';
 const itemCol=it=>it.k==='res'?RES_C[it.r]:it.k==='gear'?'#ffcf4a':it.k==='pk'?'#ef6f6c':it.k==='molo'?'#ff8c3a':'#cfe4ff';
@@ -48,6 +48,7 @@ function storyHooks(M,k,blds){
     if(q.t==='stranded'){addNPC(M,randomOpen(M,RUN.P,8*T,true),k,q.id)}}
   const special=k==='clinic'&&S.chapter===1&&!S.story.notes?'notes':k==='hospital'&&S.chapter===5&&!S.story.records?'records':null;
   if(special){const cs=M.conts.filter(c=>c.loc===k&&c.bid>=0&&c.kind!=='car');const c=cs.length?pick(cs):M.conts[0];if(c)c.story=special}
+  huntHooks(M,k);
 }
 function addNPC(M,p,loc,req){if(!p)return;const s=genSurvivor({lv:RI(1,Math.min(5,1+RUN.tier))});RUN.npcs=RUN.npcs||[];RUN.npcs.push({x:p.x,y:p.y,s,loc,req,wave:R(0,6)})}
 
@@ -139,6 +140,7 @@ function killZ(z){
   z.dead=true;RUN.zs=RUN.zs.filter(x=>x!==z);const k=z.elite?3:1;RUN.kills+=k;S.stats.kills+=k;RUN.who.kills=(RUN.who.kills||0)+k;
   part(z.x,z.y,'#5a2d48',14,{v1:200,size:1.2});decal(z.x,z.y,z.type==='rotten'||z.type==='swell'?'#7ea33a':'#5b2a3f',z.r*1.3);
   if(z.type==='swell'){RUN.gas.push({x:z.x,y:z.y,r:74,t:4});part(z.x,z.y,'#b6d957',20,{k:'smoke',g:-20,size:2.4,life:2})}
+  if(z.keeper)huntKeeperDown(z);
   if(z.boss){RUN.bossXP+=30;const q=S.reqs.find(x=>x.id===z.req);if(q){RUN.reqDone.push(q.id);if(q.story)RUN.bag.push({k:'story',s:'sample'});else RUN.pendInfl+=50}msg('The plague-carrier is down!',3)}
   // drops
   const heavy=['brute','plated','juggernaut'].includes(z.type);
@@ -165,7 +167,7 @@ function hurtNest(N,dmg){
 }
 function hurtP(dmg,blr,sx,sy){
   const P=RUN.P,ar=ARMOR[RUN.who.gear.armor];
-  if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22);if(RUN.car.hp<=0)wreckVan();return}
+  if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22*(huntDone('tanker')?.5:1));if(RUN.car.hp<=0)wreckVan();return}
   dmg*=1-totalDR(RUN.who);P.hp-=dmg;hap(dmg>15?'heavy':'medium');P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
   if(blr){P.bl=Math.min(100,P.bl+R(blr[0],blr[1])*(1-ar.bl))}
   part(P.x,P.y,'#c43b3b',6);sfx('hurt');
@@ -179,6 +181,7 @@ function wreckVan(){const c=RUN.car;RUN.inVan=false;RUN.P.x=c.x+Math.cos(c.a+1.5
 function rollLoot(c){
   const L=c.loc?LOCS[c.loc]:null,C=CONT[c.kind],out=[];
   if(c.story){out.push({k:'story',s:c.story})}
+  if(c.hunt){out.push({k:'hunt',h:c.hunt.h,st:c.hunt.st})}
   const mix={};if(L)for(const r in L.sup)mix[r]=(mix[r]||0)+L.sup[r]*(C.main?.3:1);
   if(C.main)for(const r in C.main)mix[r]=(mix[r]||0)+C.main[r]*.7;
   const stock=c.loc?S.locs[c.loc].stock:80;
@@ -208,6 +211,7 @@ function takeItem(it,from){
   const i=from.indexOf(it);if(i>=0)from.splice(i,1);sfx('pick');
   if(it.k==='note'){msg('Found a note: '+NOTES[it.i][0])}
   if(it.k==='story'){msg('Found '+itemName(it)+'!',3)}
+  if(it.k==='hunt')huntFound(it);
   return true;
 }
 
@@ -269,12 +273,12 @@ function throwMolo(){
 }
 
 /* ---- searching ---- */
-function startSearch(c){if(RUN.searching)return;const s=RUN.who,g=MELEE[s.gear.melee];
-  const dur=2.1*(1-.08*s.sk.scav)*(s.spec==='scout'?.6:1)*(g.pry||1)*(c.kind==='car'?1.2:1);
-  RUN.searching={c,t:0,dur,nt:0};msg('Searching the '+CONT[c.kind].n+'…',dur)}
+function startSearch(c){if(RUN.searching||!huntCanOpen(c))return;const s=RUN.who,g=MELEE[s.gear.melee];
+  const dur=2.1*(1-.08*s.sk.scav)*(s.spec==='scout'?.6:1)*(g.pry||1)*(c.kind==='car'?1.2:1)*huntSearchMul(c);
+  RUN.searching={c,t:0,dur,nt:0};msg(c.hunt&&c.hunt.fin?'Forcing it open. Every dead thing nearby can hear you':'Searching the '+CONT[c.kind].n+'…',dur)}
 function cancelSearch(){RUN.searching=null;msg('Search stopped',1)}
 function searchTick(dt){const S2=RUN.searching,P=RUN.P;if(hyp(S2.c.x-P.x,S2.c.y-P.y)>70){cancelSearch();return}
-  S2.t+=dt;S2.nt-=dt;if(S2.nt<=0){S2.nt=.8;noise(S2.c.x,S2.c.y,hasT(RUN.who,'clumsy')?300:150,false)}
+  S2.t+=dt;S2.nt-=dt;if(S2.nt<=0){S2.nt=.8;noise(S2.c.x,S2.c.y,S2.c.hunt&&S2.c.hunt.fin?520:hasT(RUN.who,'clumsy')?300:150,!!(S2.c.hunt&&S2.c.hunt.fin))}
   if(S2.t>=S2.dur){const c=S2.c;RUN.searching=null;$('#rmsg').style.opacity=0;c.searched=true;c.items=rollLoot(c);RUN.searches++;S.stats.searches=(S.stats.searches||0)+1;skillXP(RUN.who,'scav',2);sfx('open');
     for(const it of c.items.filter(x=>!itemSlot(x)))takeItem(it,c.items);
     if(!c.items.length)msg('Nothing useful in the '+CONT[c.kind].n+'.');else openBag(c)}
@@ -294,7 +298,7 @@ function updateCar(dt){
   const hit=resolveCircle(c,22,M);
   if(hit&&Math.abs(c.spd)>40){const v=Math.abs(c.spd);if(v>120){c.hp=Math.max(0,c.hp-(v-100)*.06);RUN.shake=6;part(c.x+Math.cos(c.a)*24,c.y+Math.sin(c.a)*24,'#ffe28a',8,{k:'spark'});sfx('crash')}c.spd*=-.25}
   c.x=clamp(c.x,24,M.w*T-24);c.y=clamp(c.y,24,M.h*T-24);
-  const moved=hyp(c.x-px,c.y-py);RUN.fuelAcc+=moved;const per=T*(hasSpec('mechanic')?52:36)*(REGIONS[RUN.region].type==='hwy'?2:1);
+  const moved=hyp(c.x-px,c.y-py);RUN.fuelAcc+=moved;const per=T*(hasSpec('mechanic')?52:36)*(REGIONS[RUN.region].type==='hwy'?2:1)*(huntDone('tanker')?1.43:1);
   if(RUN.fuelAcc>=per){RUN.fuelAcc-=per;S.res.fuel=Math.max(0,S.res.fuel-1)}
   // run the dead down
   for(const z of RUN.zs){const d=hyp(z.x-c.x,z.y-c.y);if(d>z.r+24)continue;const v=Math.abs(c.spd);
@@ -394,7 +398,7 @@ function computeAct(){
   if(RUN.searching)return {t:'Searching…',ic:'search',dis:1};
   for(const d of RUN.drops){const e=hyp(d.x-P.x,d.y-P.y);if(e<46&&itemSlot(d.it)&&bagUsed()>=RUN.cap&&!(d.it.k==='gear'&&isBetter(d.it.g))){cand(e-8,{t:'Swap for '+itemName(d.it),ic:itemIc(d.it),f:()=>openBagSel({src:'ground',d,it:d.it,swap:1})});continue}if(e<46)cand(e-8,{t:(d.it.k==='gear'&&isBetter(d.it.g)?'Equip ':'Pick up ')+itemName(d.it)+(d.it.k==='gear'&&isBetter(d.it.g)?' ▲':''),ic:itemIc(d.it),f:()=>{if(takeItem(d.it,[d.it]))RUN.drops=RUN.drops.filter(x=>x!==d)}})}
   for(const n of RUN.npcs||[]){const e=hyp(n.x-P.x,n.y-P.y);if(e<56)cand(e-10,{t:'Recruit '+n.s.first,ic:'crew',f:()=>recruit(n)})}
-  for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
+  for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e-(c.hunt?6:0),{t:c.hunt?huntVerb(c)+(c.hunt.fin&&keeperAlive(c)?' (guarded)':''):'Search '+CONT[c.kind].n,ic:c.hunt?'star':'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
   else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
     for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
@@ -431,12 +435,13 @@ function endRun(how){
     s.hp=Math.max(1,how==='abandon'?P.hp-10:P.hp);s.bl=P.bl;
     if(s.bl>=100){kill(s,'turned from the blight');h+=`<p class="bad-t">${esc(fullName(s))} came home and turned from the blight.</p>`}
     S.pk+=RUN.pk;S.molo+=RUN.molo;
-    const got={},gear=[];let hauled=0;
+    const got={},gear=[],hl=[];let hauled=0;
     if(how!=='abandon'){for(const it of RUN.bag.concat(RUN.trunk)){
       if(it.k==='res'){const before=S.res[it.r];addRes(it.r,it.n);got[it.r]=(got[it.r]||0)+(S.res[it.r]-before);hauled++}
       else if(it.k==='gear'){stashAdd(it.g);gear.push(GEAR(it.g).n);hauled++}
       else if(it.k==='note'){if(!S.journal.notes.includes(it.i))S.journal.notes.push(it.i)}
-      else if(it.k==='story'){S.story[it.s]=1;log(`Brought home ${itemName(it)}.`)}}
+      else if(it.k==='story'){S.story[it.s]=1;log(`Brought home ${itemName(it)}.`)}
+      else if(it.k==='hunt')hl.push(huntHome(it))}
       for(const id of RUN.reqDone){const q=S.reqs.find(x=>x.id===id);if(!q)continue;S.reqs=S.reqs.filter(x=>x!==q);if(q.t==='stranded')addInfl(15);addMorale(4)}
       if(RUN.pendInfl)addInfl(RUN.pendInfl)}
     const infl=addInfl(RUN.kills+hauled*3);
@@ -446,6 +451,7 @@ function endRun(how){
     h+=how==='abandon'?'<p>You dropped everything and ran. −10 health.</p>':'';
     h+=`<div class="chips">${Object.keys(got).map(r=>`<span class="chip" style="--c:${RES_C[r]}">${ic(r)}+${got[r]} ${RES_S[r]}</span>`).join('')}</div>`;
     if(gear.length)h+=`<p><b>Gear to the stash:</b> ${esc(gear.join(', '))}</p>`;
+    h+=hl.join('');
     h+=`<ul><li>${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')}</li><li>+${xp} XP for ${esc(s.first)}${lvl(s)>RUN.lvl0?` · <b>level ${lvl(s)}!</b> Spend the new stat point on the Crew tab.`:''}</li><li>+${infl} influence</li>${RUN.recruits.length?`<li>${RUN.recruits.map(r=>esc(r.first)).join(', ')} ${RUN.recruits.length>1?'are':'is'} coming to the base</li>`:''}</ul>`;
     log(`${s.first} came home from ${place} with ${plural(hauled,'item')} and ${plural(RUN.kills,'kill')}.`);
   }

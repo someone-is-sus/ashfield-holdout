@@ -562,6 +562,9 @@ const GUNS={
   smg:{n:'SMG',dmg:.55,cd:.13,am:1,range:9,noise:600,acc:-.08,rar:2,d:'Hold to spray. Eats ammo.'},
   rifle:{n:'Hunting rifle',dmg:2.6,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
   crossbow:{n:'Crossbow',dmg:1.8,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
+  // one of a kind: only from the long hunts (no rar, so they never drop or get crafted); look = the model they borrow
+  lawkeeper:{n:'Lawkeeper',look:'revolver',dmg:2.5,cd:.5,am:1,range:13,noise:600,acc:.14,ap:1,u:1,d:"Sheriff Pruitt's own revolver. Quick, accurate and armor-piercing. One of a kind."},
+  whisper:{n:"Wren's Whisper",look:'crossbow',dmg:2.6,cd:.75,am:1,range:13,noise:40,acc:.1,ap:1,u:1,d:'A hand-tuned crossbow. Silent, fast to reload, armor-piercing. One of a kind.'},
 };
 const ARMOR={
   clothes:{n:'Street clothes',dr:0,bl:0,spd:1,d:'No protection at all.'},
@@ -573,6 +576,7 @@ const ARMOR={
   riot:{n:'Riot vest',dr:.22,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
   tactical:{n:'Tactical armor',dr:.27,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
   plate:{n:'Army plate carrier',dr:.32,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
+  warden:{n:'Warden plate',dr:.36,bl:.45,spd:.95,u:1,col:'#2f5a4c',d:'Sealed army armor from the cold vault. Light, nearly bite-proof, keeps the blight out. One of a kind.'},
 };
 const BAGS={
   satchel:{n:'Old satchel',cap:0,spd:1,col:'#8a6a44',d:'Better than nothing.'},
@@ -580,10 +584,12 @@ const BAGS={
   hiking:{n:'Hiking pack',cap:4,spd:.97,rar:3,col:'#d8562e',d:'Lots of room, barely slows you.'},
   duffel:{n:'Duffel bag',cap:6,spd:.91,rar:2,col:'#355a46',d:'Huge, but awkward to run with.'},
   military:{n:'Military rucksack',cap:6,spd:.97,rar:1,col:'#6b7046',d:'Huge and built for running.'},
+  courier:{n:'Kovac courier pack',cap:8,spd:.99,u:1,col:'#c0412c',d:'The tanker driver\'s pack. Eight more slots and you barely feel it. One of a kind.'},
 };
 const SLOTS=[['melee','Melee',MELEE,'pipe','strike'],['gun','Gun',GUNS,'pistol','shoot'],['armor','Armor',ARMOR,'clothes','shield'],['bag','Bag',BAGS,'satchel','bag']];
 const STARTER={melee:'pipe',gun:'pistol',armor:'clothes',bag:'satchel'};
 const GEAR=k=>MELEE[k]||GUNS[k]||ARMOR[k]||BAGS[k];
+const lookOf=k=>(GEAR(k)&&GEAR(k).look)||k;
 const slotOf=k=>MELEE[k]?'melee':GUNS[k]?'gun':ARMOR[k]?'armor':'bag';
 const SLOT_N={melee:'Melee',gun:'Gun',armor:'Armor',bag:'Bag'};
 
@@ -667,8 +673,46 @@ const HOWTO=`<p><b>At the base.</b> Each survivor can make one run a day. Pick a
 <p><b>The backpack.</b> Tap the bag to see what you carry, swap gear, drop things or take single items. Only what's in the backpack or the van comes home.</p>
 <p><b>Getting stronger.</b> Fighting, Shooting and Scavenging grow as you use them. Every new level also gives a stat point: spend it on the Crew tab on Strength (melee damage), Endurance (health and stamina), Aim (gun damage) or Stealth (the dead notice you later).</p>
 <p><b>Death is permanent.</b> If a survivor dies out there, they and everything they carried are gone. Blight from bites grows every day. Treat it with meds before it reaches 100%.</p>
+<p><b>Long hunts.</b> Hard side quests on the Crew tab. Each one is three finds in a row, guarded by elite dead, and the last is held by a boss. Carry each find home alive and the reward is big: gear that exists nowhere else and lasting upgrades for the community.</p>
 <p><b>The horde.</b> Horde pressure rises every day, faster for each rot nest. At 100% the horde hits the base. Build defenses, keep ammo, and burn the nests.</p>
 <p class="muted">Keyboard: WASD or arrows to move, J or Space to strike, K to shoot, Q for a molotov, E for the yellow button, I or Tab for the backpack, Esc to pause.</p>`;
+
+/* long hunts: hard, optional "find something" quests with a big reward (rules in p9f.js, state in S.hunts).
+   Three finds in a row at named places. The last one is guarded by a keeper (a boss). Only finds carried home count. */
+const HUNTS={
+  lawman:{n:"The sheriff's last case",where:'Ashfield',keeper:{type:'juggernaut',n:'The Foreman'},
+    lead:"Sheriff Dale Pruitt locked something away the week Ashfield fell, and people still argue about what. His deputies never came back for it.",
+    lock:'Opens after chapter 1',need:()=>S.chapter>=1,
+    steps:[{loc:'sheriff',it:"Pruitt's case file",t:"Find Sheriff Pruitt's case file at the Sheriff Substation"},
+      {loc:'rail',it:'The evidence key',t:'Take the evidence key from a locker at the Ashfield Rail Yard'},
+      {loc:'site',it:"Pruitt's lockbox",t:"Kill the Foreman and break open Pruitt's lockbox at the Delgado Construction Site",cache:'lockbox',verb:'Break open the lockbox'}],
+    reward:{gear:'lawkeeper',res:{ammo:50},infl:150},rd:"Lawkeeper, Pruitt's own revolver (one of a kind), 50 ammo and 150 influence",
+    outro:"<p>Under the oilcloth is the sheriff's revolver, cleaned and loaded, and every box of rounds he could find. A note in his hand: <i>For whoever is still standing.</i></p>"},
+  tanker:{n:'The last full tanker',where:'Bramwell',keeper:{type:'plague',n:'The Driver'},
+    lead:'A fuel tanker left the Kovac depot the day the roads closed and never made its delivery. Somewhere in Bramwell it is still full.',
+    lock:'Opens when you reach Bramwell',need:()=>!!S.visited.bramwell,
+    steps:[{loc:'warehouse',it:'The dispatch log',t:'Find the dispatch log at Kovac Freight Warehouse'},
+      {loc:'policehq',it:'The tanker keys',t:'Find the tanker keys in the impound lockers at Bramwell Police HQ'},
+      {loc:'mall',it:'The tanker',t:"Kill the Driver and get into the tanker's cab at Riverside Mall",cache:'tanker cab',verb:"Get into the tanker's cab"}],
+    reward:{gear:'courier',res:{fuel:60},infl:120,perk:'Armored van: the van takes half damage and burns 30% less fuel'},rd:"60 fuel, the driver's courier pack (one of a kind), armor plates for the van for good, and 120 influence",
+    outro:"<p>The tanker crawls home behind the van, its tank still sloshing. You bolt its cab plates onto the van. From now on it takes half the damage and burns less fuel.</p>"},
+  wren:{n:'Missing: Wren Halvorsen',where:'Bramwell and the valley',keeper:{type:'stalker',n:'The Watcher'},
+    lead:'Every night at nine the same tired voice comes over the radio: "This is Wren. I am still here." Then static.',
+    lock:'Opens with a radio station and a trip to Bramwell',need:()=>S.fac.radio>0&&!!S.visited.bramwell,
+    steps:[{loc:'church',it:"Wren's letter",t:'Find the letter Wren left at St. Anselm Church'},
+      {loc:'apts',it:"Wren's map",t:"Find the map in Wren's flat at Elm Street Apartments"},
+      {loc:'lodge',it:'Wren Halvorsen',t:"Kill the Watcher and open Wren's barricade at Pinecrest Motor Lodge",cache:'barricade',verb:'Open the barricade'}],
+    reward:{wren:1,infl:100},rd:"Wren joins you: a level 8 scout with Wren's Whisper, a silent crossbow (one of a kind), and 100 influence",
+    outro:'<p>Behind the barricade, Wren has been living on rainwater and radio batteries for weeks. She shoulders her crossbow and walks out with you without a word. At the farmhouse she finally sleeps.</p>'},
+  vault:{n:"The army's cold vault",where:'Cedar Falls',keeper:{type:'juggernaut',n:'The Colonel'},
+    lead:'Before the army pulled out of Cedar Falls they sealed a supply vault. The rangers knew where. The soldiers had the codes.',
+    lock:'Opens when you reach Cedar Falls',need:()=>!!S.visited.cedar,
+    steps:[{loc:'ranger',it:'The patrol logbook',t:'Find the patrol logbook at the Ranger Station'},
+      {loc:'checkpoint',it:'The vault codes',t:'Find the vault codes at the Army Checkpoint'},
+      {loc:'lumber',it:'The vault manifest',t:'Kill the Colonel and open the vault under Hollis Lumber Mill',cache:'vault door',verb:'Open the vault door'}],
+    reward:{gear:'warden',res:{meds:40,food:40},infl:200,perk:'Seed stock: gardens grow double food'},rd:'Warden plate armor (one of a kind), 40 meds, 40 food, seed stock that doubles your gardens for good, and 200 influence',
+    outro:'<p>Cold air, crates stencilled in green, and racks of sealed seed trays. You take the best armor in the valley and enough seed stock to double every garden you will ever plant.</p>'},
+};
 
 /* ================= state, survivors and community rules ================= */
 // stat point and difficulty tables live here, ahead of migrate() and the title screen, which read them while the page
@@ -728,7 +772,7 @@ const bestLvl=()=>Math.max(1,...alive().map(lvl));
 function baseTier(){return Math.min(5,Math.max(Math.floor((bestLvl()-1)/2),S.chapter))}
 function tierFor(region){return Math.min(5,baseTier()+(REGIONS[region]?.dg||0))}
 function capOf(r){const c=30+25*S.fac.storage;return r==='ammo'?c*2:c}
-function addRes(r,n){S.res[r]=clamp(S.res[r]+n,0,capOf(r));}
+function addRes(r,n){S.res[r]=clamp(S.res[r]+n,0,Math.max(capOf(r),S.res[r]));}  // a long-hunt haul may sit above the limit; it is never cut back
 function beds(){return 2+2*S.fac.beds+BASES[S.base].beds}
 function plots(){return BASES[S.base].plots}
 function plotsUsed(){return Object.keys(FAC).filter(k=>k!=='beds'&&(S.fac[k]>0||(S.build&&S.build.k===k))).length}
@@ -751,7 +795,7 @@ function newGame(diff){
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
     upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
     stats:{runs:0,kills:0,nests:0},log:[],journal:{radio:[],notes:[]},radioIdx:0,van:{hp:100},leader:null,
-    recruits:[],pendingSpec:[],won:false,lastDeath:0,seenIntro:false,nextReq:2};
+    recruits:[],pendingSpec:[],won:false,lastDeath:0,seenIntro:false,nextReq:2,hunts:{}};
   S.fac.beds=1;
   for(const k in LOCS)S.locs[k]={stock:100,nest:0,outpost:false,visits:0};
   seedNests('ashfield',2);
@@ -767,7 +811,7 @@ function save(){if(!S)return;KV.set(SAVE_KEY,JSON.stringify(S))}
 function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){try{console.error('save could not be opened',e)}catch(x){}return null}}
 function migrate(d){
   if(!d||!d.surv)return null;
-  const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0}};
+  const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0},hunts:{}};
   for(const k in fresh)if(d[k]==null)d[k]=fresh[k];
   for(const k in FAC)if(d.fac[k]==null)d.fac[k]=0;
   for(const k in LOCS)if(!d.locs[k])d.locs[k]={stock:100,nest:0,outpost:false,visits:0};
@@ -878,7 +922,7 @@ function endDay(){
   // generator
   const power=hasPower();if(power){S.res.fuel--;R.push('The generator burned 1 fuel.')}
   // gardens and outposts
-  if(S.fac.garden){let f=3*S.fac.garden;if(power)f+=Math.ceil(f/2);f+=2*alive().filter(s=>hasT(s,'greenthumb')).length;addRes('food',f)}
+  if(S.fac.garden){let f=3*S.fac.garden;if(power)f+=Math.ceil(f/2);f+=2*alive().filter(s=>hasT(s,'greenthumb')).length;if(huntDone('vault'))f*=2;addRes('food',f)}
   for(const k of outposts())addRes(mainSup(k),2);
   for(const o of cityOutposts())addRes(o.sup,2);
   if(leaderType()==='shoot')addRes('ammo',2);
@@ -902,7 +946,7 @@ function endDay(){
   // construction
   if(S.build){S.build.left--;if(S.build.left<=0){const b=finishBuild();R.push(`<b>${FAC[b.k].n}</b> is finished (level ${b.l}).`)}}
   // van
-  const fix=20+(hasSpec('mechanic')?40:0)+(S.fac.workshop>=2?30:0);S.van.hp=Math.min(100,S.van.hp+fix);
+  const fix=20+(hasSpec('mechanic')?40:0)+(S.fac.workshop>=2?30:0)+(huntDone('tanker')?30:0);S.van.hp=Math.min(100,S.van.hp+fix);
   // morale
   let dm=0;if(S.fac.kitchen)dm+=4*S.fac.kitchen;dm+=4*countSpec('cook');
   const over=alive().length-beds();if(over>0){dm-=5*over;R.push(`<span class="bad-t">Overcrowded: ${over} without a bed.</span>`)}
@@ -912,6 +956,7 @@ function endDay(){
   if(S.reqs.filter(q=>!q.story).length<2&&--S.nextReq<=0&&alive().length){S.reqs.push(genRequest());S.nextReq=RI(1,3);R.push('Someone has a new request (Crew tab).')}
   // restock
   for(const k in S.locs)S.locs[k].stock=Math.min(100,S.locs[k].stock+4);
+  huntsDaily(R);
   // horde
   const rise=hordeRise();S.horde=Math.min(100,S.horde+rise);
   if(S.diff==='hard'&&alive().length)S.stats.hardDays=(S.stats.hardDays||0)+1;
@@ -1055,6 +1100,7 @@ function tabCrew(){
   if(ld)h+=`<div class="card lead"><div class="eyebrow">Leader</div><div class="s-top">${faceImg(ld)}<div><div class="name">${esc(fullName(ld))}</div><div class="sub"><span class="pill ok">${LEADERS[leaderType()].n}</span></div></div></div><p>${LEADERS[leaderType()].d}</p>${heroes.length>1?`<button class="btn sm" data-a="leaderpick">Change leader</button>`:''}</div>`;
   else if(heroes.length)h+=`<div class="card lead"><div class="eyebrow">Leader</div><div class="c-t">Choose a leader</div><p>A Hero (level 7+) can lead. Their best skill decides the kind of leader.</p><button class="btn sm pri" data-a="leaderpick">Choose</button></div>`;
   for(const q of S.reqs){const T=reqText(q);h+=`<div class="card warnc"><div class="c-h"><div class="c-t">${esc(T.h)}</div><span class="pill ${q.days<=1?'bad':'warn'}">${q.story?'Story':plural(q.days,'day')+' left'}</span></div><p>${esc(T.d)}</p>${q.t==='need'?`<button class="btn sm pri" data-a="fulfil" data-g="${q.id}" ${S.res[q.res]<q.amt?'disabled':''}>Give ${q.amt} ${RES_S[q.res].toLowerCase()}</button>`:`<button class="btn sm" data-a="showloc" data-g="${q.loc}">${ic('map')}Show on map</button>`}</div>`}
+  h+=huntsSection();
   h+=`<div class="sec"><h2>The crew</h2><span>${alive().length} of ${beds()} beds · defense ${defense()}</span></div>`;
   h+=alive().map(survCard).join('');
   if(S.dead.length)h+=`<div class="sec"><h3>Remembered</h3></div><div class="card">${S.dead.map(d=>`<div class="s-top"><img class="face dead" src="${face(d.look)}" alt=""><div><b>${esc(d.n)}</b><div class="muted" style="font-weight:700">Level ${d.lv}. ${esc(d.why)} on day ${d.d}.</div></div></div>`).join('')}</div>`;
@@ -1143,7 +1189,7 @@ function valleySvg(){
   for(const r in VALLEY.gates){const g={x:Math.min(90,VALLEY.gates[r].x),y:Math.max(5,VALLEY.gates[r].y)},open=regionOpen(r),n=[...regionLocs(r)].reduce((a,k)=>a+S.locs[k].nest,0);
     s+=`<g class="pin" data-a="mapr" data-g="${r}"><rect x="${g.x-9}" y="${g.y-4}" width="18" height="8" rx="2" fill="${open?'#cfe4ff':'#e0d8c8'}" stroke="#3a2a22" stroke-width="1.1"/>${n?`<circle cx="${g.x+9}" cy="${g.y-4}" r="2" fill="#9fd24a" stroke="#3a2a22" stroke-width=".6"/>`:''}<text x="${g.x}" y="${g.y+1.2}" font-size="3.2" text-anchor="middle" font-weight="800" fill="#3a2a22">${open?esc(REGIONS[r].n):'???'}</text></g>`}
   for(const k of regionLocs('valley')){const L=LOCS[k],st=S.locs[k],sel=UI.loc===k,x=L.x+4,y=L.y+3,col=st.outpost?'#7cc35a':st.nest?'#9fd24a':'#fff6e6';
-    s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${x}" cy="${y}" r="${sel?5:4}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/><text x="${x}" y="${y+8}" font-size="3.4" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
+    s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${x}" cy="${y}" r="${sel?5:4}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/>${huntAt(k).length?huntPin(x,y):''}<text x="${x}" y="${y+8}" font-size="3.4" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
   return s+'</svg>';
 }
 function mapSvg(r){
@@ -1155,7 +1201,7 @@ function mapSvg(r){
     s+=`<g stroke="#e8dcc0" stroke-width="2.4">${[12,40,68].map(y=>`<line x1="0" y1="${y}" x2="100" y2="${y}"/>`).join('')}${[22,50,78].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="80"/>`).join('')}</g>`;
     s+=`<g class="pin" data-a="mapr" data-g="valley"><rect x="0" y="36" width="9" height="8" rx="2" fill="#cfe4ff" stroke="#3a2a22" stroke-width="1"/><text x="10.5" y="42" font-size="3.6" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">Gate to the valley</text></g>`}
   for(const k of ks){const L=LOCS[k],st=S.locs[k],sel=UI.loc===k;const col=st.outpost?'#7cc35a':st.nest?'#9fd24a':'#fff6e6';
-    s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${L.x}" cy="${L.y}" r="${sel?6:4.6}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/>${st.nest?`<circle cx="${L.x}" cy="${L.y}" r="1.8" fill="#6b2d5c"/>`:''}${reqAt(k).length?`<circle cx="${L.x+4}" cy="${L.y-4}" r="2" fill="#e8573f" stroke="#3a2a22" stroke-width=".6"/>`:''}
+    s+=`<g class="pin" data-a="loc" data-g="${k}"><circle cx="${L.x}" cy="${L.y}" r="${sel?6:4.6}" fill="${col}" stroke="#3a2a22" stroke-width="${sel?1.6:1.1}"/>${st.nest?`<circle cx="${L.x}" cy="${L.y}" r="1.8" fill="#6b2d5c"/>`:''}${reqAt(k).length?`<circle cx="${L.x+4}" cy="${L.y-4}" r="2" fill="#e8573f" stroke="#3a2a22" stroke-width=".6"/>`:''}${huntAt(k).length?huntPin(L.x,L.y):''}
     <text x="${L.x}" y="${L.y+9}" font-size="3.6" text-anchor="middle" font-weight="800" fill="#3a2a22" stroke="#fff6e6" stroke-width=".8" paint-order="stroke">${esc(L.k)}</text></g>`}
   if(r==='ashfield'&&S.chapter>=4&&!S.story.mother){const L=LOCS.rail;s+=`<circle cx="${L.x}" cy="${L.y}" r="8" fill="none" stroke="#b24ad1" stroke-width="1.2" stroke-dasharray="2 1.5"/>`}
   return s+'</svg>';
@@ -1167,7 +1213,7 @@ function locCard(k){
   const spec=k==='clinic'&&S.chapter===1&&!S.story.notes?'Dr. Okoro\'s notes are somewhere inside.':k==='hospital'&&S.chapter===5&&!S.story.records?'Dr. Varga\'s records are in the lab safe.':k==='rail'&&S.chapter>=4&&!S.story.mother?'The mother nest has swallowed the yard.':k==='dam'&&S.chapter>=6&&!S.story.source?'The source hive is inside the dam.':'';
   return `<div class="card"><div class="c-h"><div><div class="eyebrow">${esc(L.k)} · ${esc(REGIONS[L.r].sn||REGIONS[L.r].n)}</div><div class="c-t">${esc(L.n)}</div></div>${st.outpost?'<span class="pill ok">Outpost</span>':st.nest?`<span class="pill bad">${plural(st.nest,'nest')}</span>`:''}</div>
   <dl class="meta"><div><dt>Danger</dt><dd>${dots(L.dg)}</dd></div><div><dt>Stock</dt><dd>${st.stock}%</dd></div><div><dt>Supplies</dt><dd>${Object.keys(L.sup).map(r=>RES_S[r]).join(', ')}</dd></div><div><dt>Containers</dt><dd>${esc(finds)}</dd></div></dl>
-  ${spec?`<div class="note">${ic('flag')}${spec}</div>`:''}${reqAt(k).map(q=>`<div class="note bad">${ic('flag')}${esc(reqText(q).h)}</div>`).join('')}
+  ${spec?`<div class="note">${ic('flag')}${spec}</div>`:''}${huntNotes(k)}${reqAt(k).map(q=>`<div class="note bad">${ic('flag')}${esc(reqText(q).h)}</div>`).join('')}
   ${who.length?`<div class="eyebrow">Who goes</div><div class="picks">${who.map(s=>`<button class="pick ${s===sel?'on':''}" data-a="runwho" data-g="${s.id}"><img src="${face(s.look)}" alt="">${esc(s.first)} <small>${Math.round(s.hp)}hp</small></button>`).join('')}</div>
   <div class="row"><button class="btn pri" data-a="goto" data-g="van" ${S.res.fuel<1||S.van.hp<=0?'disabled':''}>${ic('car')}Drive there (carry ${carryCap(sel,true)} + trunk)</button>${far?'':`<button class="btn" data-a="goto" data-g="foot">${ic('move')}Walk there (carry ${carryCap(sel,false)})</button>`}</div><p class="muted" style="font-size:12.5px;font-weight:700">You leave from the base and follow the arrow. The van burns fuel as you drive${far?'. It is a long way east, so the van is the safer choice':''}.</p>`:'<p class="note bad">Everyone has already been out today. End the day first.</p>'}
   ${!st.outpost&&!st.nest?`<button class="btn sm" data-a="outpost" data-g="${k}" ${S.infl<60||outpostCount()>=outpostSlots()?'disabled':''}>${ic('flag')}Claim as outpost (60 influence, ${outpostCount()}/${outpostSlots()} used)</button>`:''}</div>`;
@@ -1927,7 +1973,7 @@ function fieldActs(cand,P){const M=RUN.M;if(!M.town&&!M.valley)return;
 
 /* ================= runs: engine ================= */
 const TODS={morning:{n:'Morning',w:3},midday:{n:'Midday',w:3},dusk:{n:'Dusk',w:2},night:{n:'Night',w:1.4}};
-function itemName(it){return it.k==='res'?`${it.n} ${RES_N[it.r].toLowerCase()}`:it.k==='gear'?GEAR(it.g).n:it.k==='pk'?'Painkillers':it.k==='molo'?'Molotov':it.k==='note'?'Note: '+NOTES[it.i][0]:({notes:"Dr. Okoro's notes",records:"Dr. Varga's records",sample:'Tissue sample'})[it.s]}
+function itemName(it){return it.k==='res'?`${it.n} ${RES_N[it.r].toLowerCase()}`:it.k==='gear'?GEAR(it.g).n:it.k==='pk'?'Painkillers':it.k==='molo'?'Molotov':it.k==='note'?'Note: '+NOTES[it.i][0]:it.k==='hunt'?huntItemName(it):({notes:"Dr. Okoro's notes",records:"Dr. Varga's records",sample:'Tissue sample'})[it.s]}
 const itemSlot=it=>it.k==='res'||it.k==='gear';
 const itemIc=it=>it.k==='res'?it.r:it.k==='gear'?SLOTS.find(s=>s[0]===slotOf(it.g))[4]:it.k==='pk'?'pill':it.k==='molo'?'fire':it.k==='note'?'log':'flag';
 const itemCol=it=>it.k==='res'?RES_C[it.r]:it.k==='gear'?'#ffcf4a':it.k==='pk'?'#ef6f6c':it.k==='molo'?'#ff8c3a':'#cfe4ff';
@@ -1974,6 +2020,7 @@ function storyHooks(M,k,blds){
     if(q.t==='stranded'){addNPC(M,randomOpen(M,RUN.P,8*T,true),k,q.id)}}
   const special=k==='clinic'&&S.chapter===1&&!S.story.notes?'notes':k==='hospital'&&S.chapter===5&&!S.story.records?'records':null;
   if(special){const cs=M.conts.filter(c=>c.loc===k&&c.bid>=0&&c.kind!=='car');const c=cs.length?pick(cs):M.conts[0];if(c)c.story=special}
+  huntHooks(M,k);
 }
 function addNPC(M,p,loc,req){if(!p)return;const s=genSurvivor({lv:RI(1,Math.min(5,1+RUN.tier))});RUN.npcs=RUN.npcs||[];RUN.npcs.push({x:p.x,y:p.y,s,loc,req,wave:R(0,6)})}
 
@@ -2065,6 +2112,7 @@ function killZ(z){
   z.dead=true;RUN.zs=RUN.zs.filter(x=>x!==z);const k=z.elite?3:1;RUN.kills+=k;S.stats.kills+=k;RUN.who.kills=(RUN.who.kills||0)+k;
   part(z.x,z.y,'#5a2d48',14,{v1:200,size:1.2});decal(z.x,z.y,z.type==='rotten'||z.type==='swell'?'#7ea33a':'#5b2a3f',z.r*1.3);
   if(z.type==='swell'){RUN.gas.push({x:z.x,y:z.y,r:74,t:4});part(z.x,z.y,'#b6d957',20,{k:'smoke',g:-20,size:2.4,life:2})}
+  if(z.keeper)huntKeeperDown(z);
   if(z.boss){RUN.bossXP+=30;const q=S.reqs.find(x=>x.id===z.req);if(q){RUN.reqDone.push(q.id);if(q.story)RUN.bag.push({k:'story',s:'sample'});else RUN.pendInfl+=50}msg('The plague-carrier is down!',3)}
   // drops
   const heavy=['brute','plated','juggernaut'].includes(z.type);
@@ -2091,7 +2139,7 @@ function hurtNest(N,dmg){
 }
 function hurtP(dmg,blr,sx,sy){
   const P=RUN.P,ar=ARMOR[RUN.who.gear.armor];
-  if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22);if(RUN.car.hp<=0)wreckVan();return}
+  if(RUN.inVan){RUN.car.hp=Math.max(0,RUN.car.hp-dmg*.22*(huntDone('tanker')?.5:1));if(RUN.car.hp<=0)wreckVan();return}
   dmg*=1-totalDR(RUN.who);P.hp-=dmg;hap(dmg>15?'heavy':'medium');P.hurt=.3;RUN.shake=Math.max(RUN.shake,5);RUN.flash=.35;
   if(blr){P.bl=Math.min(100,P.bl+R(blr[0],blr[1])*(1-ar.bl))}
   part(P.x,P.y,'#c43b3b',6);sfx('hurt');
@@ -2105,6 +2153,7 @@ function wreckVan(){const c=RUN.car;RUN.inVan=false;RUN.P.x=c.x+Math.cos(c.a+1.5
 function rollLoot(c){
   const L=c.loc?LOCS[c.loc]:null,C=CONT[c.kind],out=[];
   if(c.story){out.push({k:'story',s:c.story})}
+  if(c.hunt){out.push({k:'hunt',h:c.hunt.h,st:c.hunt.st})}
   const mix={};if(L)for(const r in L.sup)mix[r]=(mix[r]||0)+L.sup[r]*(C.main?.3:1);
   if(C.main)for(const r in C.main)mix[r]=(mix[r]||0)+C.main[r]*.7;
   const stock=c.loc?S.locs[c.loc].stock:80;
@@ -2134,6 +2183,7 @@ function takeItem(it,from){
   const i=from.indexOf(it);if(i>=0)from.splice(i,1);sfx('pick');
   if(it.k==='note'){msg('Found a note: '+NOTES[it.i][0])}
   if(it.k==='story'){msg('Found '+itemName(it)+'!',3)}
+  if(it.k==='hunt')huntFound(it);
   return true;
 }
 
@@ -2195,12 +2245,12 @@ function throwMolo(){
 }
 
 /* ---- searching ---- */
-function startSearch(c){if(RUN.searching)return;const s=RUN.who,g=MELEE[s.gear.melee];
-  const dur=2.1*(1-.08*s.sk.scav)*(s.spec==='scout'?.6:1)*(g.pry||1)*(c.kind==='car'?1.2:1);
-  RUN.searching={c,t:0,dur,nt:0};msg('Searching the '+CONT[c.kind].n+'…',dur)}
+function startSearch(c){if(RUN.searching||!huntCanOpen(c))return;const s=RUN.who,g=MELEE[s.gear.melee];
+  const dur=2.1*(1-.08*s.sk.scav)*(s.spec==='scout'?.6:1)*(g.pry||1)*(c.kind==='car'?1.2:1)*huntSearchMul(c);
+  RUN.searching={c,t:0,dur,nt:0};msg(c.hunt&&c.hunt.fin?'Forcing it open. Every dead thing nearby can hear you':'Searching the '+CONT[c.kind].n+'…',dur)}
 function cancelSearch(){RUN.searching=null;msg('Search stopped',1)}
 function searchTick(dt){const S2=RUN.searching,P=RUN.P;if(hyp(S2.c.x-P.x,S2.c.y-P.y)>70){cancelSearch();return}
-  S2.t+=dt;S2.nt-=dt;if(S2.nt<=0){S2.nt=.8;noise(S2.c.x,S2.c.y,hasT(RUN.who,'clumsy')?300:150,false)}
+  S2.t+=dt;S2.nt-=dt;if(S2.nt<=0){S2.nt=.8;noise(S2.c.x,S2.c.y,S2.c.hunt&&S2.c.hunt.fin?520:hasT(RUN.who,'clumsy')?300:150,!!(S2.c.hunt&&S2.c.hunt.fin))}
   if(S2.t>=S2.dur){const c=S2.c;RUN.searching=null;$('#rmsg').style.opacity=0;c.searched=true;c.items=rollLoot(c);RUN.searches++;S.stats.searches=(S.stats.searches||0)+1;skillXP(RUN.who,'scav',2);sfx('open');
     for(const it of c.items.filter(x=>!itemSlot(x)))takeItem(it,c.items);
     if(!c.items.length)msg('Nothing useful in the '+CONT[c.kind].n+'.');else openBag(c)}
@@ -2220,7 +2270,7 @@ function updateCar(dt){
   const hit=resolveCircle(c,22,M);
   if(hit&&Math.abs(c.spd)>40){const v=Math.abs(c.spd);if(v>120){c.hp=Math.max(0,c.hp-(v-100)*.06);RUN.shake=6;part(c.x+Math.cos(c.a)*24,c.y+Math.sin(c.a)*24,'#ffe28a',8,{k:'spark'});sfx('crash')}c.spd*=-.25}
   c.x=clamp(c.x,24,M.w*T-24);c.y=clamp(c.y,24,M.h*T-24);
-  const moved=hyp(c.x-px,c.y-py);RUN.fuelAcc+=moved;const per=T*(hasSpec('mechanic')?52:36)*(REGIONS[RUN.region].type==='hwy'?2:1);
+  const moved=hyp(c.x-px,c.y-py);RUN.fuelAcc+=moved;const per=T*(hasSpec('mechanic')?52:36)*(REGIONS[RUN.region].type==='hwy'?2:1)*(huntDone('tanker')?1.43:1);
   if(RUN.fuelAcc>=per){RUN.fuelAcc-=per;S.res.fuel=Math.max(0,S.res.fuel-1)}
   // run the dead down
   for(const z of RUN.zs){const d=hyp(z.x-c.x,z.y-c.y);if(d>z.r+24)continue;const v=Math.abs(c.spd);
@@ -2320,7 +2370,7 @@ function computeAct(){
   if(RUN.searching)return {t:'Searching…',ic:'search',dis:1};
   for(const d of RUN.drops){const e=hyp(d.x-P.x,d.y-P.y);if(e<46&&itemSlot(d.it)&&bagUsed()>=RUN.cap&&!(d.it.k==='gear'&&isBetter(d.it.g))){cand(e-8,{t:'Swap for '+itemName(d.it),ic:itemIc(d.it),f:()=>openBagSel({src:'ground',d,it:d.it,swap:1})});continue}if(e<46)cand(e-8,{t:(d.it.k==='gear'&&isBetter(d.it.g)?'Equip ':'Pick up ')+itemName(d.it)+(d.it.k==='gear'&&isBetter(d.it.g)?' ▲':''),ic:itemIc(d.it),f:()=>{if(takeItem(d.it,[d.it]))RUN.drops=RUN.drops.filter(x=>x!==d)}})}
   for(const n of RUN.npcs||[]){const e=hyp(n.x-P.x,n.y-P.y);if(e<56)cand(e-10,{t:'Recruit '+n.s.first,ic:'crew',f:()=>recruit(n)})}
-  for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e,{t:'Search '+CONT[c.kind].n,ic:'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
+  for(const c of RUN.M.conts){const e=hyp(c.x-P.x,c.y-P.y)-(c.kind==='car'?16:0);if(e>48)continue;if(!c.searched)cand(e-(c.hunt?6:0),{t:c.hunt?huntVerb(c)+(c.hunt.fin&&keeperAlive(c)?' (guarded)':''):'Search '+CONT[c.kind].n,ic:c.hunt?'star':'search',f:()=>startSearch(c)});else if(c.items.length)cand(e+4,{t:'Take from '+CONT[c.kind].n,ic:'hand',f:()=>openBag(c)})}
   if(RUN.mode==='quick'){const x=RUN.M.exit;const e=hyp(x.x-P.x,x.y-P.y);if(e<60)cand(e-20,{t:x.van?'Drive home':'Walk home',ic:'home',f:()=>endRun('home')})}
   else{const c=RUN.car,M=RUN.M;if(c.hp>0&&!c.away){const e=hyp(c.x-P.x,c.y-P.y);if(e<62)cand(e-20,{t:'Get in',ic:'car',f:()=>getIn()})}
     for(const g of M.gates||[]){const e=hyp(g.x-P.x,g.y-P.y);if(e<80)cand(e-30,gateAct(g))}
@@ -2357,12 +2407,13 @@ function endRun(how){
     s.hp=Math.max(1,how==='abandon'?P.hp-10:P.hp);s.bl=P.bl;
     if(s.bl>=100){kill(s,'turned from the blight');h+=`<p class="bad-t">${esc(fullName(s))} came home and turned from the blight.</p>`}
     S.pk+=RUN.pk;S.molo+=RUN.molo;
-    const got={},gear=[];let hauled=0;
+    const got={},gear=[],hl=[];let hauled=0;
     if(how!=='abandon'){for(const it of RUN.bag.concat(RUN.trunk)){
       if(it.k==='res'){const before=S.res[it.r];addRes(it.r,it.n);got[it.r]=(got[it.r]||0)+(S.res[it.r]-before);hauled++}
       else if(it.k==='gear'){stashAdd(it.g);gear.push(GEAR(it.g).n);hauled++}
       else if(it.k==='note'){if(!S.journal.notes.includes(it.i))S.journal.notes.push(it.i)}
-      else if(it.k==='story'){S.story[it.s]=1;log(`Brought home ${itemName(it)}.`)}}
+      else if(it.k==='story'){S.story[it.s]=1;log(`Brought home ${itemName(it)}.`)}
+      else if(it.k==='hunt')hl.push(huntHome(it))}
       for(const id of RUN.reqDone){const q=S.reqs.find(x=>x.id===id);if(!q)continue;S.reqs=S.reqs.filter(x=>x!==q);if(q.t==='stranded')addInfl(15);addMorale(4)}
       if(RUN.pendInfl)addInfl(RUN.pendInfl)}
     const infl=addInfl(RUN.kills+hauled*3);
@@ -2372,6 +2423,7 @@ function endRun(how){
     h+=how==='abandon'?'<p>You dropped everything and ran. −10 health.</p>':'';
     h+=`<div class="chips">${Object.keys(got).map(r=>`<span class="chip" style="--c:${RES_C[r]}">${ic(r)}+${got[r]} ${RES_S[r]}</span>`).join('')}</div>`;
     if(gear.length)h+=`<p><b>Gear to the stash:</b> ${esc(gear.join(', '))}</p>`;
+    h+=hl.join('');
     h+=`<ul><li>${plural(RUN.kills,'kill')}, ${plural(RUN.searches,'search','searches')}</li><li>+${xp} XP for ${esc(s.first)}${lvl(s)>RUN.lvl0?` · <b>level ${lvl(s)}!</b> Spend the new stat point on the Crew tab.`:''}</li><li>+${infl} influence</li>${RUN.recruits.length?`<li>${RUN.recruits.map(r=>esc(r.first)).join(', ')} ${RUN.recruits.length>1?'are':'is'} coming to the base</li>`:''}</ul>`;
     log(`${s.first} came home from ${place} with ${plural(hauled,'item')} and ${plural(RUN.kills,'kill')}.`);
   }
@@ -2487,7 +2539,7 @@ function drawHead(c,x,y,r,look,face,o={}){
   if(o.hat==='hood'){c.beginPath();c.arc(x,y,r*1.18,Math.PI*.85,Math.PI*2.15);c.arc(x,y,r*.92,Math.PI*2.1,Math.PI*.9,true);c.closePath();fs(c,'#4f8a48',2.2)}
 }
 function weaponShape(c,k,len){
-  c.lineCap='round';
+  c.lineCap='round';k=lookOf(k);
   if(GUNS[k]){const L=k==='rifle'||k==='shotgun'?26:k==='smg'?18:k==='crossbow'?20:14;rr(c,0,-3,L,6,2);fs(c,'#3c3f4a',2);if(k==='crossbow'){c.beginPath();c.moveTo(L-4,-10);c.quadraticCurveTo(L+2,0,L-4,10);c.lineWidth=2.5;c.strokeStyle='#7a4a26';c.stroke()}if(k==='rifle'||k==='shotgun'){rr(c,-6,-3.5,10,7,2);fs(c,'#8a5a2e',2)}return}
   const col={pipe:'#9aa3ad',bat:'#c98a4a',crowbar:'#c0392b',machete:'#d5dde3',axe:'#8a5a2e',sledge:'#7a5a3a'}[k]||'#999';
   c.strokeStyle=INK;c.lineWidth=7;c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.strokeStyle=col;c.lineWidth=4;c.stroke();
@@ -2550,7 +2602,7 @@ function drawZombie(c,z,t){
   if(z.type==='juggernaut'){c.beginPath();c.arc(fx*1.5,-25,hr*1.05,Math.PI,0);fs(c,'#4a5868',2)}
   if(z.ht>0){c.globalCompositeOperation='source-atop';c.fillStyle='rgba(255,255,255,.7)';c.fillRect(-30,-45,60,62);c.globalCompositeOperation='source-over'}
   c.restore();
-  if(z.hp<z.max||z.boss){const w=z.r*2.4;rr(c,z.x-w/2,z.y-z.r*3.2,w,5,2.5);fs(c,'#3a2a22',0);c.fillStyle=z.boss?'#9fd24a':z.elite?'#ffcf4a':'#ef6f6c';c.fillRect(z.x-w/2+1,z.y-z.r*3.2+1,(w-2)*Math.max(0,z.hp/z.max),3)}
+  if(z.hp<z.max||z.boss||z.keeper){const w=z.r*2.4;rr(c,z.x-w/2,z.y-z.r*3.2,w,5,2.5);fs(c,'#3a2a22',0);c.fillStyle=z.keeper?'#ff8a3a':z.boss?'#9fd24a':z.elite?'#ffcf4a':'#ef6f6c';c.fillRect(z.x-w/2+1,z.y-z.r*3.2+1,(w-2)*Math.max(0,z.hp/z.max),3);if(z.keeper)keeperTag(c,z.kn,z.x,z.y-z.r*3.2-5)}
 }
 function drawVan(c,v,t){
   c.save();c.translate(v.x,v.y);ell(c,0,8,34,16,'rgba(0,0,0,.25)');c.rotate(v.a);
@@ -2593,7 +2645,7 @@ function drawCont(c,o,t){
   if(o.kind==='car'){drawCar(c,{x:o.x,y:o.y,a:o.a,col:o.col,cont:o})}
   else{c.save();c.translate(o.x,o.y);ell(c,0,8,15,5,'rgba(0,0,0,.2)');CONT_DRAW[o.kind](c,o.searched&&!(o.items&&o.items.length));c.restore()}
   const live=!o.searched||(o.items&&o.items.length);
-  if(live){const g=o.story?'#cfe4ff':o.searched?'#fff':contGlint(o.kind),p=(Math.sin(t*4+o.x)+1)/2;c.save();c.translate(o.x+10,o.y-26);c.rotate(t*1.5);c.globalAlpha=.55+p*.45;c.fillStyle=g;c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();for(let k=0;k<8;k++){const r=k%2?2.2:6+p*2;c.lineTo(Math.cos(k*Math.PI/4)*r,Math.sin(k*Math.PI/4)*r)}c.closePath();c.fill();c.stroke();c.restore()}
+  if(live){const g=o.hunt&&!o.searched?'#ffb21e':o.story?'#cfe4ff':o.searched?'#fff':contGlint(o.kind),p=(Math.sin(t*4+o.x)+1)/2;c.save();c.translate(o.x+10,o.y-26);c.rotate(t*1.5);c.globalAlpha=.55+p*.45;c.fillStyle=g;c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();const hs=o.hunt&&!o.searched?1.8:1;for(let k=0;k<8;k++){const r=(k%2?2.2:6+p*2)*hs;c.lineTo(Math.cos(k*Math.PI/4)*r,Math.sin(k*Math.PI/4)*r)}c.closePath();c.fill();c.stroke();c.restore()}
 }
 function drawTree(c,s,t){
   const k=s.kind,sc=s.s||1,sway=Math.sin(t*1.3+s.x*.01)*1.5;
@@ -3599,7 +3651,7 @@ function person3(look,o={}){
   outline3(g);g.userData={lL,lR,aL,aR,wp,key:''};return g;
 }
 function weapon3(g,k,len){
-  const u=g.userData;if(u.key===k)return;u.key=k;while(u.wp.children.length)u.wp.remove(u.wp.children[0]);
+  const u=g.userData;if(u.key===k)return;u.key=k;k=lookOf(k);while(u.wp.children.length)u.wp.remove(u.wp.children[0]);
   const mk=(col,sx,sy,sz,x,y,z)=>{const m=new THREE.Mesh(G3.box,mat3(col));m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.add(new THREE.Mesh(G3.box,outMat3()));u.wp.add(m)};
   if(GUNS[k]){const L=k==='rifle'||k==='shotgun'?24:k==='smg'?16:k==='crossbow'?18:11;mk('#3c3f4a',3,3.4,L,0,0,L/2);if(k==='rifle'||k==='shotgun')mk('#8a5a2e',3.2,4.4,8,0,-1,-2);if(k==='crossbow')mk('#7a4a26',18,2,2,0,0,L-3);return}
   const col={pipe:'#9aa3ad',bat:'#c98a4a',crowbar:'#c0392b',machete:'#d5dde3',axe:'#8a5a2e',sledge:'#7a5a3a'}[k]||'#999',L=Math.max(18,len||22);
@@ -3693,11 +3745,12 @@ function draw3D(t,dt){
   for(const N of RUN.nests){const [a,b,k]=P3(N.x,N.y,40*N.s);if(!on(a,b))continue;const bi=M.b[Math.floor(N.y/T)*M.w+Math.floor(N.x/T)],f=bi>=0?M.bld[bi].fade:0;
     if(f>.5){c.globalAlpha=.6*f;circ(c,a,b+26*k,16*N.s*k,'#a04a7a',2);c.globalAlpha=1}
     const w=50*N.s*k;rr(c,a-w/2,b,w,6,3);fs(c,INK,0);c.fillStyle='#b24ad1';c.fillRect(a-w/2+1,b+1,(w-2)*N.hp/N.max,4)}
-  for(const z of RUN.zs){if(z.dead||!(z.hp<z.max||z.boss)||!near2(z.x,z.y))continue;const [a,b,k]=P3(z.x,z.y,44*z.r/12);const w=z.r*2.4*k;rr(c,a-w/2,b,w,5,2.5);fs(c,INK,0);c.fillStyle=z.boss?'#9fd24a':z.elite?'#ffcf4a':'#ef6f6c';c.fillRect(a-w/2+1,b+1,(w-2)*Math.max(0,z.hp/z.max),3)}
+  for(const z of RUN.zs){if(z.dead||!(z.hp<z.max||z.boss||z.keeper)||!near2(z.x,z.y))continue;const [a,b,k]=P3(z.x,z.y,44*z.r/12);const w=z.r*2.4*k;rr(c,a-w/2,b,w,5,2.5);fs(c,INK,0);c.fillStyle=z.keeper?'#ff8a3a':z.boss?'#9fd24a':z.elite?'#ffcf4a':'#ef6f6c';c.fillRect(a-w/2+1,b+1,(w-2)*Math.max(0,z.hp/z.max),3);if(z.keeper)keeperTag(c,z.kn,a,b-5)}
   // sparkles on containers that still hold something, labels on gear
   for(const k2 of M.conts){if(!near2(k2.x,k2.y))continue;const live=!k2.searched||(k2.items&&k2.items.length);if(!live)continue;const bi=k2.bid;if(bi>=0&&M.bld[bi].fade>.5)continue;
-    const [a,b,k]=P3(k2.x,k2.y,(k2.kind==='car'?30:46)*HS+6);if(!on(a,b))continue;const g=k2.story?'#cfe4ff':k2.searched?'#fff':contGlint(k2.kind),p=(Math.sin(t*4+k2.x)+1)/2;
-    c.save();c.translate(a,b);c.rotate(t*1.5);c.globalAlpha=.6+p*.4;c.fillStyle=g;c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();for(let q=0;q<8;q++){const r=(q%2?2.4:7+p*2)*k;c.lineTo(Math.cos(q*Math.PI/4)*r,Math.sin(q*Math.PI/4)*r)}c.closePath();c.fill();c.stroke();c.restore()}
+    const [a,b,k]=P3(k2.x,k2.y,(k2.kind==='car'?30:46)*HS+6);if(!on(a,b))continue;const g=k2.hunt&&!k2.searched?'#ffb21e':k2.story?'#cfe4ff':k2.searched?'#fff':contGlint(k2.kind),p=(Math.sin(t*4+k2.x)+1)/2;
+    const hs=k2.hunt&&!k2.searched?1.8:1;if(hs>1){c.save();c.globalAlpha=.25+p*.25;c.fillStyle='#ffcf4a';c.beginPath();c.arc(a,b,(15+p*7)*k,0,6.3);c.fill();c.restore()}
+    c.save();c.translate(a,b);c.rotate(t*1.5);c.globalAlpha=.6+p*.4;c.fillStyle=g;c.strokeStyle=INK;c.lineWidth=1.5;c.beginPath();for(let q=0;q<8;q++){const r=(q%2?2.4:7+p*2)*k*hs;c.lineTo(Math.cos(q*Math.PI/4)*r,Math.sin(q*Math.PI/4)*r)}c.closePath();c.fill();c.stroke();c.restore()}
   for(const d of RUN.drops){if(d.it.k!=='gear'||!RUN.who||!near2(d.x,d.y))continue;const [a,b]=P3(d.x,d.y,26);const bt=isBetter(d.it.g),w2=gearScore(d.it.g)<gearScore(RUN.who.gear[slotOf(d.it.g)])-1e-6;c.font='700 12px Fredoka, sans-serif';c.textAlign='center';const txt=GEAR(d.it.g).n+(bt?' ▲':w2?' ▼':' =');const tw=c.measureText(txt).width+12;rr(c,a-tw/2,b-13,tw,18,9);fs(c,bt?'#c7ef9e':w2?'#ffd0c6':'#fff6e6',2);c.fillStyle=INK;c.fillText(txt,a,b)}
   for(const n of RUN.npcs||[]){if(!near2(n.x,n.y))continue;const [a,b]=P3(n.x,n.y,52);bubble(c,a,b,n.req?'Help!':'Hey!',t)}
   c.font='700 11px Fredoka, sans-serif';c.textAlign='center';
@@ -3807,7 +3860,7 @@ function itemPic(it){
   else{rr(c,9,13,30,24,3);fs(c,'#cfe4ff');rr(c,9,10,13,6,2);fs(c,'#a7c8f0',2);c.fillStyle='#6b4fa8';c.fillRect(17,22,14,3)}
   return PICC[key]=cv.toDataURL();
 }
-function gunPic(c,g){const M='#3c3f4a',W='#8a5a2e';
+function gunPic(c,g){const M='#3c3f4a',W='#8a5a2e';g=lookOf(g);
   if(g==='pistol'||g==='revolver'){rr(c,-14,-9,26,9,2);fs(c,M,2.2);c.beginPath();c.moveTo(2,-1);c.lineTo(10,-1);c.lineTo(13,14);c.lineTo(4,14);c.closePath();fs(c,W,2.2);c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(1,3,4,0,Math.PI);c.stroke();if(g==='revolver'){rr(c,-4,-12,10,12,3);fs(c,'#6c7480',2)}}
   else if(g==='smg'){rr(c,-18,-7,32,10,2);fs(c,M,2.2);rr(c,-4,2,7,15,2);fs(c,M,2);rr(c,8,1,7,10,2);fs(c,W,2);rr(c,14,-6,8,6,2);fs(c,'#6c7480',2)}
   else if(g==='crossbow'){rr(c,-18,-3,34,7,2);fs(c,W,2.2);c.strokeStyle=INK;c.lineWidth=3.5;c.beginPath();c.moveTo(-12,-17);c.quadraticCurveTo(-20,0,-12,17);c.stroke();c.strokeStyle='#8a939c';c.lineWidth=1.5;c.beginPath();c.moveTo(-12,-16);c.lineTo(6,0);c.lineTo(-12,16);c.stroke()}
@@ -4337,7 +4390,9 @@ const ACHS=[
   ['out3','Spreading out','Hold 3 outposts at once','flag',()=>[outpostCount(),3]],
   ['ch4','Halfway there','Reach chapter 4 of the story','log',()=>[S.chapter+1,4]],
   ['won','The valley is free','Burn every rot nest and finish the story','smile',()=>[S.won?1:0,1]],
-  ['hard30','Hard as nails','Survive 30 days on Hard','shield',()=>[stc('hardDays'),30]]];
+  ['hard30','Hard as nails','Survive 30 days on Hard','shield',()=>[stc('hardDays'),30]],
+  ['hunt1','On the trail','Finish a long hunt','star',()=>[huntsDone(),1]],
+  ['hunt4','Legend hunter','Finish all four long hunts','star',()=>[huntsDone(),4]]];
 function achProg(a){try{const [v,n]=a[4]();return [Math.max(0,Math.min(v,n)),n]}catch(e){return [0,1]}}
 function achCheck(){
   if(!S)return;const got=[];
@@ -4375,4 +4430,103 @@ setInterval(()=>{try{if(window.RUN&&!RUN.paused&&!$('#run').hidden)achCheck()}ca
 .ach b{display:block;font-size:14px}.ach small{display:block;font-size:12px;font-weight:700;color:var(--ink-2)}
 .ach .ap{display:flex;align-items:center;gap:6px;margin-top:3px}.ach .ap .bar{flex:1}.ach .ap em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--ink-2)}
 #rmsg svg{width:18px;height:18px;vertical-align:-3px}`;document.head.appendChild(st)})();
+/* ================= long hunts: hard "find something" quests with a big reward ================= */
+// Each hunt (HUNTS in p2.js) is three finds in a row. A find sits in one glowing gold container at a named place, with
+// elite dead around it. The last one is held by a keeper, a boss with a name, and opening it is slow and loud.
+// A find only counts once it is carried home alive: die or drop everything and it stays out there for the next try.
+// State lives in S.hunts {key:{st,seen,done}}; old saves get an empty one in migrate().
+function hst(k){if(!S.hunts)S.hunts={};return S.hunts[k]||(S.hunts[k]={st:0})}
+function huntDone(k){return !!(S&&S.hunts&&S.hunts[k]&&S.hunts[k].done)}
+function huntsDone(){return S&&S.hunts?Object.keys(HUNTS).filter(huntDone).length:0}
+function huntOpen(k){try{return !!HUNTS[k].need()}catch(e){return false}}
+function huntStep(k){if(!huntOpen(k)||huntDone(k))return null;return HUNTS[k].steps[hst(k).st]||null}
+function huntAt(loc){return Object.keys(HUNTS).filter(k=>{const s=huntStep(k);return s&&s.loc===loc})}
+function huntItemName(it){const H=HUNTS[it.h];return H&&H.steps[it.st]?H.steps[it.st].it:'A find'}
+
+/* ---- out on a run ---- */
+// called from storyHooks for every place on the map that is being built
+function huntHooks(M,k){
+  for(const h of huntAt(k)){
+    const H=HUNTS[h],n=hst(h).st,fin=n===H.steps.length-1;
+    if(RUN.bag.some(b=>b.k==='hunt'&&b.h===h&&b.st===n))continue;
+    const cs=M.conts.filter(c=>c.loc===k&&c.bid>=0&&c.kind!=='car'&&!c.story&&!c.hunt);
+    const c=cs.length?pick(cs):M.conts.find(c=>c.loc===k&&!c.story&&!c.hunt);if(!c)continue;
+    c.hunt={h,st:n,fin};
+    const guards=[['runner','hollow','runner'],['stalker','brute','runner','plated'],['plated','stalker','brute','runner','stalker']][Math.min(2,n)];
+    const at=(d)=>{const a=R(0,6.28),r=R(d*.5,d);return {x:c.x+Math.cos(a)*r,y:c.y+Math.sin(a)*r}};
+    for(const t of guards){const p=at(110);const z=spawnZ(t,p.x,p.y,{elite:true});if(z){z.guard=1;resolveCircle(z,z.r,M)}}
+    if(fin){const p=at(60);const z=spawnZ(H.keeper.type,p.x,p.y,{elite:true,hpMul:2.6});
+      if(z){z.keeper=h;z.kn=H.keeper.n;z.r*=1.2;z.dmg*=1.15;resolveCircle(z,z.r,M);c.kid=z.id}}
+  }
+}
+function keeperAlive(c){return !!(c.kid&&RUN.zs.some(z=>z.id===c.kid&&!z.dead))}
+function huntVerb(c){const s=HUNTS[c.hunt.h].steps[c.hunt.st];return s.verb||'Search for '+s.it.replace(/^The /,'the ')}
+// false while the keeper still stands guard
+function huntCanOpen(c){
+  if(!c.hunt||!c.hunt.fin||!keeperAlive(c))return true;
+  msg(`${esc(HUNTS[c.hunt.h].keeper.n)} is still guarding the ${esc(HUNTS[c.hunt.h].steps[c.hunt.st].cache||'place')}. Kill it first.`,3);sfx('hurt');return false;
+}
+function huntSearchMul(c){return c.hunt?(c.hunt.fin?4:1.6):1}
+function huntFound(it){const H=HUNTS[it.h];msg(`${ic('star')} Found ${esc(huntItemName(it))}! Get it home alive.`,4);ftext(RUN.P.x,RUN.P.y-44,'★ '+huntItemName(it),'#ffcf4a');sfx('pick');hap&&hap('medium')}
+function huntKeeperDown(z){
+  const H=HUNTS[z.keeper];RUN.bossXP+=60;S.stats.keepers=(S.stats.keepers||0)+1;
+  msg(`${ic('star')} ${esc(z.kn)} is down! Now open the ${esc(H.steps[H.steps.length-1].cache||'cache')}.`,4);RUN.shake=Math.max(RUN.shake,10);sfx('boom');hap&&hap('heavy');
+  [randGearItem(),{k:'gear',g:rollGear('armor')},randDrop(),randDrop()].forEach((it,i)=>RUN.drops.push({x:z.x+R(-16,16)+i*10,y:z.y+R(-12,12),it,bob:R(0,6)}));
+}
+// the keeper's name over its health bar (2D and 3D views)
+function keeperTag(c,n,x,y){c.save();c.font='700 13px Fredoka, sans-serif';c.textAlign='center';c.textBaseline='bottom';c.lineJoin='round';c.lineWidth=4;c.strokeStyle='#3a2a22';c.strokeText('★ '+n,x,y);c.fillStyle='#ffcf4a';c.fillText('★ '+n,x,y);c.restore()}
+// names the keeper the first time you get close
+setInterval(()=>{try{if(!window.RUN||!RUN.zs||RUN.paused||$('#run').hidden)return;const P=RUN.P;
+  for(const z of RUN.zs)if(z.keeper&&!z.ann&&hyp(z.x-P.x,z.y-P.y)<340){z.ann=1;msg(`${ic('skull')} <b>${esc(z.kn)}</b> guards this place.`,3.5);break}}catch(e){}},400);
+
+/* ---- home ---- */
+// a find carried home; returns a line for the run summary
+function huntHome(it){
+  const H=HUNTS[it.h];if(!H||huntDone(it.h))return '';
+  const st=hst(it.h);if(st.st!==it.st)return '';
+  st.st++;log(`Long hunt, ${H.n}: brought home ${huntItemName(it).replace(/^The /,'the ')}.`);
+  if(st.st<H.steps.length)return `<p class="note hunt">${ic('star')}<span><b>${esc(H.n)}</b>: ${esc(huntItemName(it))} is safe at home. Next: ${esc(H.steps[st.st].t)}.</span></p>`;
+  huntReward(it.h);
+  setTimeout(()=>modal({t:`${ic('star')} Long hunt complete`,h:`<div class="eyebrow">${esc(H.n)}</div>${H.outro}<div class="hunt-win">${ic('star')}<span>${esc(H.rd)}.</span></div>`}),0);
+  return `<p class="note hunt">${ic('star')}<span><b>${esc(H.n)}</b> is complete!</span></p>`;
+}
+function huntReward(k){
+  const H=HUNTS[k],W=H.reward,st=hst(k);st.done=1;st.day=S.day;
+  if(W.gear)stashAdd(W.gear);
+  // the haul is allowed past the storage limit, so none of it goes to waste
+  for(const r in W.res||{})S.res[r]=(S.res[r]||0)+W.res[r];
+  if(W.infl)addInfl(W.infl);addMorale(15);
+  if(W.wren){const s=genSurvivor({lv:8});Object.assign(s,{first:'Wren',last:'Halvorsen',spec:'scout',traits:['lightfoot','steady']});s.gear.gun='whisper';s.hp=maxHp(s);
+    if(alive().length<beds()){S.surv.push(s);log('Wren Halvorsen joined the community.')}else{S.recruits.push(s);log('Wren Halvorsen waits at the gate for a free bed.')}}
+  S.stats.hunts=(S.stats.hunts||0)+1;log(`Long hunt complete: ${H.n}.`);save();
+}
+// end of day: tell the player when a new hunt opens up
+function huntsDaily(R){for(const k in HUNTS){if(!huntOpen(k)||huntDone(k))continue;const st=hst(k);if(st.seen)continue;st.seen=1;R.push(`<b>A lead:</b> ${esc(HUNTS[k].n)}. See Long hunts on the Crew tab.`)}}
+
+/* ---- the Crew tab and the map ---- */
+function huntsSection(){
+  let h=`<div class="sec"><h2>Long hunts</h2><span>${huntsDone()} of ${Object.keys(HUNTS).length} done · very hard</span></div>`;
+  for(const k in HUNTS){const H=HUNTS[k],open=huntOpen(k),done=huntDone(k),n=done?H.steps.length:hst(k).st;
+    const steps=H.steps.map((s,i)=>i<n?`<li class="ok">${esc(s.t)}</li>`:i===n&&open?`<li class="cur">${esc(s.t)}</li>`:`<li class="unk">???</li>`).join('');
+    h+=`<div class="card hunt${done?' done':''}${open?'':' locked'}"><div class="c-h"><div><div class="eyebrow">${ic('star')}${esc(H.where)} · ${done?'Complete':open?`Find ${Math.min(n+1,H.steps.length)} of ${H.steps.length}`:'Locked'}</div><div class="c-t">${esc(H.n)}</div></div>${done?'<span class="pill ok">Done</span>':open?'<span class="pill bad">Very hard</span>':''}</div>
+    <p>${esc(open||done?H.lead:H.lock+'.')}</p>${open||done?`<ul class="goals hsteps">${steps}</ul>`:''}
+    <div class="hunt-rw">${ic('star')}<span><b>Reward:</b> ${esc(H.rd)}</span></div>
+    ${open&&!done?`<div class="row"><button class="btn sm" data-a="showloc" data-g="${H.steps[n].loc}">${ic('map')}Show on map</button>${n===H.steps.length-1?`<span class="muted hk">${ic('skull')}Held by ${esc(H.keeper.n)}</span>`:''}</div>`:''}</div>`}
+  return h;
+}
+function huntPin(x,y){return `<g class="hpin"><circle cx="${x+5}" cy="${y-5}" r="3.4" fill="#ffcf4a" stroke="#3a2a22" stroke-width=".8"/><path d="M${x+5} ${y-7.4} l.75 1.6 1.7 .2 -1.25 1.15 .35 1.7 -1.55 -.85 -1.55 .85 .35 -1.7 -1.25 -1.15 1.7 -.2z" fill="#3a2a22"/></g>`}
+function huntNotes(k){return huntAt(k).map(h=>{const s=huntStep(h),fin=s===HUNTS[h].steps[HUNTS[h].steps.length-1];return `<div class="note hunt">${ic('star')}<span><b>${esc(HUNTS[h].n)}:</b> ${esc(s.t)}.${fin?` ${esc(HUNTS[h].keeper.n)} and its pack are waiting.`:' Elite dead guard it.'}</span></div>`}).join('')}
+
+(function(){const st=document.createElement('style');st.textContent=`
+.card.hunt{border-color:#3a2a22;background:linear-gradient(180deg,#fff4d6,#fffaf0 60%)}
+.card.hunt .eyebrow{display:flex;align-items:center;gap:4px;color:#9a6a12}.card.hunt .eyebrow svg{width:13px;height:13px}
+.card.hunt.locked{background:#efe6d6;opacity:.85}.card.hunt.locked .c-t{color:#7a6a58}
+.card.hunt.done{background:linear-gradient(180deg,#e6f6d8,#fbfff4 60%)}
+.hsteps li.cur{font-weight:800}.hsteps li.unk{color:#a8977e;font-style:italic}
+.hunt-rw,.hunt-win{display:flex;gap:7px;align-items:flex-start;margin:8px 0 2px;padding:7px 9px;border-radius:11px;background:#ffe9a8;border:2px solid #e0b64a;font-weight:700;font-size:13px;line-height:1.3}
+.hunt-rw svg,.hunt-win svg{flex:none;width:17px;height:17px;color:#9a6a12}
+.hunt-win{font-size:14.5px;background:#ffe17a;border-color:#3a2a22}
+.hk{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800}.hk svg{width:15px;height:15px}
+.note.hunt{display:flex;gap:6px;align-items:flex-start;background:#fff1c4;border-color:#e0b64a}.note.hunt svg{flex:none;color:#9a6a12}
+#rmsg b{color:#ffcf4a}`;document.head.appendChild(st)})();
 </script></body></html>

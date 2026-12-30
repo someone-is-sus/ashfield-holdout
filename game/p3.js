@@ -57,7 +57,7 @@ const bestLvl=()=>Math.max(1,...alive().map(lvl));
 function baseTier(){return Math.min(5,Math.max(Math.floor((bestLvl()-1)/2),S.chapter))}
 function tierFor(region){return Math.min(5,baseTier()+(REGIONS[region]?.dg||0))}
 function capOf(r){const c=30+25*S.fac.storage;return r==='ammo'?c*2:c}
-function addRes(r,n){S.res[r]=clamp(S.res[r]+n,0,capOf(r));}
+function addRes(r,n){S.res[r]=clamp(S.res[r]+n,0,Math.max(capOf(r),S.res[r]));}  // a long-hunt haul may sit above the limit; it is never cut back
 function beds(){return 2+2*S.fac.beds+BASES[S.base].beds}
 function plots(){return BASES[S.base].plots}
 function plotsUsed(){return Object.keys(FAC).filter(k=>k!=='beds'&&(S.fac[k]>0||(S.build&&S.build.k===k))).length}
@@ -80,7 +80,7 @@ function newGame(diff){
     fac:Object.fromEntries(Object.keys(FAC).map(k=>[k,0])),build:null,surv:[],dead:[],stash:{},pk:2,molo:1,
     upg:{},region:'valley',visited:{valley:1,ashfield:1},locs:{},reqs:[],chapter:0,story:{n0:0},nestsBurned:0,
     stats:{runs:0,kills:0,nests:0},log:[],journal:{radio:[],notes:[]},radioIdx:0,van:{hp:100},leader:null,
-    recruits:[],pendingSpec:[],won:false,lastDeath:0,seenIntro:false,nextReq:2};
+    recruits:[],pendingSpec:[],won:false,lastDeath:0,seenIntro:false,nextReq:2,hunts:{}};
   S.fac.beds=1;
   for(const k in LOCS)S.locs[k]={stock:100,nest:0,outpost:false,visits:0};
   seedNests('ashfield',2);
@@ -96,7 +96,7 @@ function save(){if(!S)return;KV.set(SAVE_KEY,JSON.stringify(S))}
 function load(){try{const t=KV.get(SAVE_KEY);if(!t)return null;const d=JSON.parse(t);return migrate(d)}catch(e){try{console.error('save could not be opened',e)}catch(x){}return null}}
 function migrate(d){
   if(!d||!d.surv)return null;
-  const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0}};
+  const fresh={stash:{},upg:{},recruits:[],pendingSpec:[],visited:{ashfield:1},journal:{radio:[],notes:[]},story:{n0:0},van:{hp:100},stats:{runs:0,kills:0,nests:0},hunts:{}};
   for(const k in fresh)if(d[k]==null)d[k]=fresh[k];
   for(const k in FAC)if(d.fac[k]==null)d.fac[k]=0;
   for(const k in LOCS)if(!d.locs[k])d.locs[k]={stock:100,nest:0,outpost:false,visits:0};
@@ -207,7 +207,7 @@ function endDay(){
   // generator
   const power=hasPower();if(power){S.res.fuel--;R.push('The generator burned 1 fuel.')}
   // gardens and outposts
-  if(S.fac.garden){let f=3*S.fac.garden;if(power)f+=Math.ceil(f/2);f+=2*alive().filter(s=>hasT(s,'greenthumb')).length;addRes('food',f)}
+  if(S.fac.garden){let f=3*S.fac.garden;if(power)f+=Math.ceil(f/2);f+=2*alive().filter(s=>hasT(s,'greenthumb')).length;if(huntDone('vault'))f*=2;addRes('food',f)}
   for(const k of outposts())addRes(mainSup(k),2);
   for(const o of cityOutposts())addRes(o.sup,2);
   if(leaderType()==='shoot')addRes('ammo',2);
@@ -231,7 +231,7 @@ function endDay(){
   // construction
   if(S.build){S.build.left--;if(S.build.left<=0){const b=finishBuild();R.push(`<b>${FAC[b.k].n}</b> is finished (level ${b.l}).`)}}
   // van
-  const fix=20+(hasSpec('mechanic')?40:0)+(S.fac.workshop>=2?30:0);S.van.hp=Math.min(100,S.van.hp+fix);
+  const fix=20+(hasSpec('mechanic')?40:0)+(S.fac.workshop>=2?30:0)+(huntDone('tanker')?30:0);S.van.hp=Math.min(100,S.van.hp+fix);
   // morale
   let dm=0;if(S.fac.kitchen)dm+=4*S.fac.kitchen;dm+=4*countSpec('cook');
   const over=alive().length-beds();if(over>0){dm-=5*over;R.push(`<span class="bad-t">Overcrowded: ${over} without a bed.</span>`)}
@@ -241,6 +241,7 @@ function endDay(){
   if(S.reqs.filter(q=>!q.story).length<2&&--S.nextReq<=0&&alive().length){S.reqs.push(genRequest());S.nextReq=RI(1,3);R.push('Someone has a new request (Crew tab).')}
   // restock
   for(const k in S.locs)S.locs[k].stock=Math.min(100,S.locs[k].stock+4);
+  huntsDaily(R);
   // horde
   const rise=hordeRise();S.horde=Math.min(100,S.horde+rise);
   if(S.diff==='hard'&&alive().length)S.stats.hardDays=(S.stats.hardDays||0)+1;

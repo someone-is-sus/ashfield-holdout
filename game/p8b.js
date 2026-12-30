@@ -22,7 +22,7 @@ function itemPic(it){
   else{rr(c,9,13,30,24,3);fs(c,'#cfe4ff');rr(c,9,10,13,6,2);fs(c,'#a7c8f0',2);c.fillStyle='#6b4fa8';c.fillRect(17,22,14,3)}
   return PICC[key]=cv.toDataURL();
 }
-function gunPic(c,g){const M='#3c3f4a',W='#8a5a2e';
+function gunPic(c,g){const M='#3c3f4a',W='#8a5a2e';g=lookOf(g);
   if(g==='pistol'||g==='revolver'){rr(c,-14,-9,26,9,2);fs(c,M,2.2);c.beginPath();c.moveTo(2,-1);c.lineTo(10,-1);c.lineTo(13,14);c.lineTo(4,14);c.closePath();fs(c,W,2.2);c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(1,3,4,0,Math.PI);c.stroke();if(g==='revolver'){rr(c,-4,-12,10,12,3);fs(c,'#6c7480',2)}}
   else if(g==='smg'){rr(c,-18,-7,32,10,2);fs(c,M,2.2);rr(c,-4,2,7,15,2);fs(c,M,2);rr(c,8,1,7,10,2);fs(c,W,2);rr(c,14,-6,8,6,2);fs(c,'#6c7480',2)}
   else if(g==='crossbow'){rr(c,-18,-3,34,7,2);fs(c,W,2.2);c.strokeStyle=INK;c.lineWidth=3.5;c.beginPath();c.moveTo(-12,-17);c.quadraticCurveTo(-20,0,-12,17);c.stroke();c.strokeStyle='#8a939c';c.lineWidth=1.5;c.beginPath();c.moveTo(-12,-16);c.lineTo(6,0);c.lineTo(-12,16);c.stroke()}

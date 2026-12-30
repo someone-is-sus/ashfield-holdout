@@ -50,7 +50,9 @@ const ACHS=[
   ['out3','Spreading out','Hold 3 outposts at once','flag',()=>[outpostCount(),3]],
   ['ch4','Halfway there','Reach chapter 4 of the story','log',()=>[S.chapter+1,4]],
   ['won','The valley is free','Burn every rot nest and finish the story','smile',()=>[S.won?1:0,1]],
-  ['hard30','Hard as nails','Survive 30 days on Hard','shield',()=>[stc('hardDays'),30]]];
+  ['hard30','Hard as nails','Survive 30 days on Hard','shield',()=>[stc('hardDays'),30]],
+  ['hunt1','On the trail','Finish a long hunt','star',()=>[huntsDone(),1]],
+  ['hunt4','Legend hunter','Finish all four long hunts','star',()=>[huntsDone(),4]]];
 function achProg(a){try{const [v,n]=a[4]();return [Math.max(0,Math.min(v,n)),n]}catch(e){return [0,1]}}
 function achCheck(){
   if(!S)return;const got=[];

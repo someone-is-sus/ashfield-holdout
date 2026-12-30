@@ -190,6 +190,9 @@ const GUNS={
   smg:{n:'SMG',dmg:.55,cd:.13,am:1,range:9,noise:600,acc:-.08,rar:2,d:'Hold to spray. Eats ammo.'},
   rifle:{n:'Hunting rifle',dmg:2.6,cd:1.15,am:1,range:18,noise:820,acc:.15,ap:1,rar:2,d:'Long range, punches through armor.'},
   crossbow:{n:'Crossbow',dmg:1.8,cd:1,am:1,range:11,noise:70,acc:.05,rar:2,d:'Almost silent. The dead nearby will not hear it.'},
+  // one of a kind: only from the long hunts (no rar, so they never drop or get crafted); look = the model they borrow
+  lawkeeper:{n:'Lawkeeper',look:'revolver',dmg:2.5,cd:.5,am:1,range:13,noise:600,acc:.14,ap:1,u:1,d:"Sheriff Pruitt's own revolver. Quick, accurate and armor-piercing. One of a kind."},
+  whisper:{n:"Wren's Whisper",look:'crossbow',dmg:2.6,cd:.75,am:1,range:13,noise:40,acc:.1,ap:1,u:1,d:'A hand-tuned crossbow. Silent, fast to reload, armor-piercing. One of a kind.'},
 };
 const ARMOR={
   clothes:{n:'Street clothes',dr:0,bl:0,spd:1,d:'No protection at all.'},
@@ -201,6 +204,7 @@ const ARMOR={
   riot:{n:'Riot vest',dr:.22,bl:.1,spd:.93,rar:3,col:'#33404f',d:'Stops bites cold, but it is heavy.'},
   tactical:{n:'Tactical armor',dr:.27,bl:.2,spd:.91,rar:2,col:'#2a3140',d:'Police-grade plates and a sealed collar.'},
   plate:{n:'Army plate carrier',dr:.32,bl:.15,spd:.88,rar:1,col:'#5d6b3e',d:'The best protection there is. You will feel the weight.'},
+  warden:{n:'Warden plate',dr:.36,bl:.45,spd:.95,u:1,col:'#2f5a4c',d:'Sealed army armor from the cold vault. Light, nearly bite-proof, keeps the blight out. One of a kind.'},
 };
 const BAGS={
   satchel:{n:'Old satchel',cap:0,spd:1,col:'#8a6a44',d:'Better than nothing.'},
@@ -208,10 +212,12 @@ const BAGS={
   hiking:{n:'Hiking pack',cap:4,spd:.97,rar:3,col:'#d8562e',d:'Lots of room, barely slows you.'},
   duffel:{n:'Duffel bag',cap:6,spd:.91,rar:2,col:'#355a46',d:'Huge, but awkward to run with.'},
   military:{n:'Military rucksack',cap:6,spd:.97,rar:1,col:'#6b7046',d:'Huge and built for running.'},
+  courier:{n:'Kovac courier pack',cap:8,spd:.99,u:1,col:'#c0412c',d:'The tanker driver\'s pack. Eight more slots and you barely feel it. One of a kind.'},
 };
 const SLOTS=[['melee','Melee',MELEE,'pipe','strike'],['gun','Gun',GUNS,'pistol','shoot'],['armor','Armor',ARMOR,'clothes','shield'],['bag','Bag',BAGS,'satchel','bag']];
 const STARTER={melee:'pipe',gun:'pistol',armor:'clothes',bag:'satchel'};
 const GEAR=k=>MELEE[k]||GUNS[k]||ARMOR[k]||BAGS[k];
+const lookOf=k=>(GEAR(k)&&GEAR(k).look)||k;
 const slotOf=k=>MELEE[k]?'melee':GUNS[k]?'gun':ARMOR[k]?'armor':'bag';
 const SLOT_N={melee:'Melee',gun:'Gun',armor:'Armor',bag:'Bag'};
 
@@ -295,5 +301,43 @@ const HOWTO=`<p><b>At the base.</b> Each survivor can make one run a day. Pick a
 <p><b>The backpack.</b> Tap the bag to see what you carry, swap gear, drop things or take single items. Only what's in the backpack or the van comes home.</p>
 <p><b>Getting stronger.</b> Fighting, Shooting and Scavenging grow as you use them. Every new level also gives a stat point: spend it on the Crew tab on Strength (melee damage), Endurance (health and stamina), Aim (gun damage) or Stealth (the dead notice you later).</p>
 <p><b>Death is permanent.</b> If a survivor dies out there, they and everything they carried are gone. Blight from bites grows every day. Treat it with meds before it reaches 100%.</p>
+<p><b>Long hunts.</b> Hard side quests on the Crew tab. Each one is three finds in a row, guarded by elite dead, and the last is held by a boss. Carry each find home alive and the reward is big: gear that exists nowhere else and lasting upgrades for the community.</p>
 <p><b>The horde.</b> Horde pressure rises every day, faster for each rot nest. At 100% the horde hits the base. Build defenses, keep ammo, and burn the nests.</p>
 <p class="muted">Keyboard: WASD or arrows to move, J or Space to strike, K to shoot, Q for a molotov, E for the yellow button, I or Tab for the backpack, Esc to pause.</p>`;
+
+/* long hunts: hard, optional "find something" quests with a big reward (rules in p9f.js, state in S.hunts).
+   Three finds in a row at named places. The last one is guarded by a keeper (a boss). Only finds carried home count. */
+const HUNTS={
+  lawman:{n:"The sheriff's last case",where:'Ashfield',keeper:{type:'juggernaut',n:'The Foreman'},
+    lead:"Sheriff Dale Pruitt locked something away the week Ashfield fell, and people still argue about what. His deputies never came back for it.",
+    lock:'Opens after chapter 1',need:()=>S.chapter>=1,
+    steps:[{loc:'sheriff',it:"Pruitt's case file",t:"Find Sheriff Pruitt's case file at the Sheriff Substation"},
+      {loc:'rail',it:'The evidence key',t:'Take the evidence key from a locker at the Ashfield Rail Yard'},
+      {loc:'site',it:"Pruitt's lockbox",t:"Kill the Foreman and break open Pruitt's lockbox at the Delgado Construction Site",cache:'lockbox',verb:'Break open the lockbox'}],
+    reward:{gear:'lawkeeper',res:{ammo:50},infl:150},rd:"Lawkeeper, Pruitt's own revolver (one of a kind), 50 ammo and 150 influence",
+    outro:"<p>Under the oilcloth is the sheriff's revolver, cleaned and loaded, and every box of rounds he could find. A note in his hand: <i>For whoever is still standing.</i></p>"},
+  tanker:{n:'The last full tanker',where:'Bramwell',keeper:{type:'plague',n:'The Driver'},
+    lead:'A fuel tanker left the Kovac depot the day the roads closed and never made its delivery. Somewhere in Bramwell it is still full.',
+    lock:'Opens when you reach Bramwell',need:()=>!!S.visited.bramwell,
+    steps:[{loc:'warehouse',it:'The dispatch log',t:'Find the dispatch log at Kovac Freight Warehouse'},
+      {loc:'policehq',it:'The tanker keys',t:'Find the tanker keys in the impound lockers at Bramwell Police HQ'},
+      {loc:'mall',it:'The tanker',t:"Kill the Driver and get into the tanker's cab at Riverside Mall",cache:'tanker cab',verb:"Get into the tanker's cab"}],
+    reward:{gear:'courier',res:{fuel:60},infl:120,perk:'Armored van: the van takes half damage and burns 30% less fuel'},rd:"60 fuel, the driver's courier pack (one of a kind), armor plates for the van for good, and 120 influence",
+    outro:"<p>The tanker crawls home behind the van, its tank still sloshing. You bolt its cab plates onto the van. From now on it takes half the damage and burns less fuel.</p>"},
+  wren:{n:'Missing: Wren Halvorsen',where:'Bramwell and the valley',keeper:{type:'stalker',n:'The Watcher'},
+    lead:'Every night at nine the same tired voice comes over the radio: "This is Wren. I am still here." Then static.',
+    lock:'Opens with a radio station and a trip to Bramwell',need:()=>S.fac.radio>0&&!!S.visited.bramwell,
+    steps:[{loc:'church',it:"Wren's letter",t:'Find the letter Wren left at St. Anselm Church'},
+      {loc:'apts',it:"Wren's map",t:"Find the map in Wren's flat at Elm Street Apartments"},
+      {loc:'lodge',it:'Wren Halvorsen',t:"Kill the Watcher and open Wren's barricade at Pinecrest Motor Lodge",cache:'barricade',verb:'Open the barricade'}],
+    reward:{wren:1,infl:100},rd:"Wren joins you: a level 8 scout with Wren's Whisper, a silent crossbow (one of a kind), and 100 influence",
+    outro:'<p>Behind the barricade, Wren has been living on rainwater and radio batteries for weeks. She shoulders her crossbow and walks out with you without a word. At the farmhouse she finally sleeps.</p>'},
+  vault:{n:"The army's cold vault",where:'Cedar Falls',keeper:{type:'juggernaut',n:'The Colonel'},
+    lead:'Before the army pulled out of Cedar Falls they sealed a supply vault. The rangers knew where. The soldiers had the codes.',
+    lock:'Opens when you reach Cedar Falls',need:()=>!!S.visited.cedar,
+    steps:[{loc:'ranger',it:'The patrol logbook',t:'Find the patrol logbook at the Ranger Station'},
+      {loc:'checkpoint',it:'The vault codes',t:'Find the vault codes at the Army Checkpoint'},
+      {loc:'lumber',it:'The vault manifest',t:'Kill the Colonel and open the vault under Hollis Lumber Mill',cache:'vault door',verb:'Open the vault door'}],
+    reward:{gear:'warden',res:{meds:40,food:40},infl:200,perk:'Seed stock: gardens grow double food'},rd:'Warden plate armor (one of a kind), 40 meds, 40 food, seed stock that doubles your gardens for good, and 200 influence',
+    outro:'<p>Cold air, crates stencilled in green, and racks of sealed seed trays. You take the best armor in the valley and enough seed stock to double every garden you will ever plant.</p>'},
+};
