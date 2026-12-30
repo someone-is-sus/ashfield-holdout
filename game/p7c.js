@@ -164,12 +164,14 @@ function build3D(){
     if(hz){b.box(x,8,z,T,3,2,'#f6ead2');b.box(x,15,z,T,3,2,'#f6ead2');for(const k of [-8,8])b.box(x+k,0,z,4,22,4,'#efe0c2')}
     else{b.box(x,8,z,2,3,T,'#f6ead2');b.box(x,15,z,2,3,T,'#f6ead2');for(const k of [-8,8])b.box(x,0,z+k,4,22,4,'#efe0c2')}}
   for(const f of M.furn||[]){const A=F3[f.k];if(!A)continue;const b=cb(f.x+f.w/2,f.y+f.h/2);A((x,z,w,d,y,h,col)=>b.box(f.x+x+w/2,y*HS,f.y+z+d/2,w,h*HS,d,col),f,f.w,f.h,b,f.x,f.y)}
-  for(const c of M.conts){const b=cb(c.x,c.y);if(c.kind==='car'){b.mid=11;car3(b,c.x,c.y,c.a,c.col,false)}else{const A=C3[c.kind];if(A)A((x,z,w,d,y,h,col)=>b.box(c.x+x+w/2,y*HS,c.y+z+d/2,w,h*HS,d,col))}}
+  const hdv=HDM.on();if(hdv)HDV.reset();
+  for(const c of M.conts){const b=cb(c.x,c.y);if(c.kind==='car'){if(hdv)HDV.car(c.x,c.y,c.a,c.col,0);else{b.mid=11;car3(b,c.x,c.y,c.a,c.col,false)}}else{const A=C3[c.kind];if(A)A((x,z,w,d,y,h,col)=>b.box(c.x+x+w/2,y*HS,c.y+z+d/2,w,h*HS,d,col))}}
   for(const o of M.solids){if(o.cont||o.nest||o.furn)continue;const b=cb(o.x,o.y);
-    if(o.k==='tree'){const k=o.s||1;b.mid=5;b.box(o.x,0,o.y,7*k,22*k,7*k,'#8a5a32');
+    if(o.k==='tree'&&hdv){const k=o.s||1,pn=o.kind==='pine';HDV.tree(o);b.mid=4;b.geo(S.cyl,o.x,(pn?44:16)*k,o.y,(pn?3.4:4)*k,(pn?88:32)*k,(pn?3.4:4)*k,'#8a5a32')}
+    else if(o.k==='tree'){const k=o.s||1;b.mid=5;b.box(o.x,0,o.y,7*k,22*k,7*k,'#8a5a32');
       if(o.kind==='pine'){for(let i=0;i<3;i++)b.geo(S.cone,o.x,(24+i*15)*k,o.y,(21-i*5)*k,24*k,(21-i*5)*k,i%2?'#2f7a4f':'#3b8f5b')}
       else{const col=o.kind==='autumn'?pick2(o,['#e8893a','#d9592f','#f0b23e']):pick2(o,['#5daa4a','#4f9a44','#6dbb52']);b.geo(S.ico,o.x,34*k,o.y,20*k,17*k,20*k,col);b.geo(S.ico,o.x+9*k,46*k,o.y-3*k,13*k,12*k,13*k,shade(col,.12));b.geo(S.ico,o.x-10*k,43*k,o.y+4*k,12*k,10*k,12*k,shade(col,-.08))}}
-    else if(o.k==='car'){b.mid=6;car3(b,o.x,o.y,o.a||0,o.col||'#888',true)}
+    else if(o.k==='car'){if(hdv)HDV.car(o.x,o.y,o.a||0,o.col||'#888',1);else{b.mid=6;car3(b,o.x,o.y,o.a||0,o.col||'#888',true)}}
     else if(o.k==='tank'){b.geo(S.cyl,o.x,24,o.y,o.r,48,o.r,'#c9cfd4');b.geo(S.cyl,o.x,49,o.y,o.r*.92,3,o.r*.92,'#aab3bc');b.box(o.x+o.r-2,0,o.y,4,48,4,'#8f97a0')}
     else if(o.k==='fountain'){b.geo(S.cyl,o.x,5,o.y,o.r,10,o.r,'#c9c2b0');b.geo(S.cyl,o.x,5.5,o.y,o.r-5,10,o.r-5,'#5fb0e6');b.geo(S.cyl,o.x,14,o.y,5,28,5,'#d8d2c6');b.geo(S.cyl,o.x,28,o.y,11,4,11,'#c9c2b0')}
     else if(o.k==='lamp'){b.box(o.x,0,o.y,3,60,3,'#4a4f5c');b.box(o.x,58,o.y+5,4,3,12,'#4a4f5c');b.box(o.x,55,o.y+10,7,4,7,'#ffe9a8')}
@@ -178,7 +180,7 @@ function build3D(){
       if(o.k==='wtower')b.geo(S.cyl,o.x,H2+18,o.y,22,36,22,'#9fb2c6');else if(o.k==='ftower'){b.box(o.x,H2,o.y,34,4,34,col);b.box(o.x,H2+4,o.y,30,18,30,'#c9a06a');b.geo(S.cone,o.x,H2+30,o.y,24,14,24,'#7d4433')}else{b.box(o.x,H2,o.y,4,30,4,'#e8573f');b.box(o.x,H2+30,o.y,6,4,6,'#ffd36a')}}
     else if(o.k==='sign'){for(const k of [-22,22])b.box(o.x+k,0,o.y,4,34,4,'#6b4a2e');b.box(o.x,20,o.y,78,26,3,'#3f7a4a');b.box(o.x,19,o.y,82,2,4,'#fff6e6')}
     else if(o.k==='barrel'){b.geo(S.cyl,o.x,12,o.y,10,24,10,'#5a6b7a');b.geo(S.cone,o.x,30,o.y,6,12,6,'#ff9a3c');b.geo(S.cone,o.x+2,28,o.y+1,3.5,8,3.5,'#ffdf6a')}}
-  for(const d of M.deco)if(d.k==='trash'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,5*d.s,d.y,7*d.s,6*d.s,7*d.s,d.c);b.geo(S.ico,d.x+6,4*d.s,d.y+3,5*d.s,5*d.s,5*d.s,d.c)}else if(d.k==='bush'){const b=cb(d.x,d.y);b.mid=5;b.geo(S.ico,d.x,7*d.s,d.y,13*d.s,9*d.s,11*d.s,'#5aa648');b.geo(S.ico,d.x+7*d.s,6*d.s,d.y+3,8*d.s,7*d.s,8*d.s,'#69b356')}
+  for(const d of M.deco)if(d.k==='trash'){const b=cb(d.x,d.y);b.geo(S.ico,d.x,5*d.s,d.y,7*d.s,6*d.s,7*d.s,d.c);b.geo(S.ico,d.x+6,4*d.s,d.y+3,5*d.s,5*d.s,5*d.s,d.c)}else if(d.k==='bush'&&hdv)HDV.bush(d);else if(d.k==='bush'){const b=cb(d.x,d.y);b.mid=5;b.geo(S.ico,d.x,7*d.s,d.y,13*d.s,9*d.s,11*d.s,'#5aa648');b.geo(S.ico,d.x+7*d.s,6*d.s,d.y+3,8*d.s,7*d.s,8*d.s,'#69b356')}
   const sm=S.smat=HDM.on()?HDM.worldMat({side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
   for(const b of chunks.values()){if(!b.p.length)continue;const m=b.mesh(sm);m.castShadow=full;m.receiveShadow=HDM.on();sc.add(m)}
   // roofs: one mesh each so they can fade
@@ -213,7 +215,7 @@ function build3D(){
   if(RUN.mode==='quick'){const e=M.exit;if(e.van){const b=new Batch();van3(b,false);const m=b.mesh(sm);m.position.set(e.x,0,e.y);m.castShadow=full;sc.add(m)}
     else{const b=new Batch();b.box(e.x,0,e.y,4,14,4,'#c0392b');b.box(e.x,14,e.y,5,5,5,'#ffdf6a');const m=b.mesh(sm);sc.add(m)}}
   S.mB=new THREE.Matrix4();S.mA=new THREE.Matrix4();S.mC=new THREE.Matrix4();S.col=new THREE.Color();
-  if(HDM.on())HDM.build(S,L,full);
+  if(HDM.on()){HDV.build(S,full);HDM.build(S,L,full)}
 }
 /* a chunky cartoon person built from boxes and a round head */
 function person3(look,o={}){

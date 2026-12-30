@@ -1,9 +1,9 @@
 // Screenshots of the 3D run view for comparing graphics changes: valley home, forest, town street, dusk and night, plus fps.
-//   node tools/gfxshots.js <tag> [quality: full|light]
+//   node tools/gfxshots.js <tag> [quality: full|light]   (GPU=1 uses the real graphics card, for fps and context-loss checks)
 const { chromium } = require('playwright-core');
 const PORT = process.env.PORT || 8791, tag = process.argv[2] || 'now', Q = process.argv[3] || 'full';
 (async () => {
-  const b = await chromium.launch({ headless: false, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ headless: false, executablePath: 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', args: process.env.GPU ? ['--headless=new', '--enable-gpu', '--ignore-gpu-blocklist'] : ['--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ viewport: { width: 832, height: 384 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   await p.addInitScript(() => { let a = 1234567; Math.random = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }; });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()) });

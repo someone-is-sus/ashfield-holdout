@@ -6,7 +6,7 @@
    Pause > Look: HD / Classic switches it off; the light graphics setting keeps HD but drops the costly passes. */
 const HDM=(function(){
   const on=()=>PREFS.look!=='classic'&&typeof THREE!=='undefined'&&!(typeof G3!=='undefined'&&G3&&G3.rd&&!G3.rd.capabilities.isWebGL2);
-  let TX=null;
+  let TX=null,TM=null;
   const NOISE=`float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
   // a tile of an atlas, repeated; gradients come from the unwrapped coordinates so mip levels stay right
@@ -45,7 +45,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
   /* ---- the ground: the painted 2D ground gives colour and detail, a photo per tile type gives the surface ---- */
   function groundMat(paint,M){const t=tex(),W=M.w,H=M.h,RG=REGIONS[RUN.region];paint.encoding=THREE.sRGBEncoding;
     const d=new Uint8Array(W*H*4);for(let i=0;i<W*H;i++){const v=M.t[i];d[i*4]=v===3&&M.b[i]>=0?2:v;}
-    const tm=new THREE.DataTexture(d,W,H,THREE.RGBAFormat);tm.minFilter=tm.magFilter=THREE.NearestFilter;tm.needsUpdate=true;
+    const tm=new THREE.DataTexture(d,W,H,THREE.RGBAFormat);tm.minFilter=tm.magFilter=THREE.NearestFilter;tm.needsUpdate=true;TM=tm;
     const grassA=RG.trees==='autumn'?'#b5c66a':RG.trees==='pine'?'#7fb768':'#94d066',L=h=>{const c=col3(h);return new THREE.Vector3(c[0],c[1],c[2])};
     const base=[L(grassA),L('#6f6a7c'),L('#e6c999'),L('#9a948a'),L('#9a948a'),L('#5fb0e6'),L('#cfa874'),L('#d9d2c4'),L('#837f90')];
     const m=new THREE.MeshStandardMaterial({map:paint,roughness:1,metalness:0});
@@ -150,7 +150,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
     S.pl.position.set(x,46,y);S.pl.intensity=(RUN.night?1.1:.5)+(RUN.muzzle>0?3:0);
     near.length=0;const o=tgt();for(const l of RUN.M.lights)near.push([Math.hypot(l.x-o.x,l.y-o.y),l.x,l.y,l.r,l.fire?1:0]);for(const f of RUN.fires)near.push([Math.hypot(f.x-o.x,f.y-o.y),f.x,f.y,180,1]);
     near.sort((p,q)=>p[0]-q[0]);S.hdL.forEach((L,i)=>{const n=near[i];if(!n||n[0]>1400){L.intensity=0;return}L.position.set(n[1],n[4]?34:58,n[2]);L.distance=n[3]*2.2;L.color.setHex(n[4]?0xff8a3a:0xffb060);L.intensity=(n[4]?2.6:2.2)*(1+Math.sin(t*9+n[1])*.06*n[4])*(RUN.night?1:.5)})}
-  function frame(S,cam,t){const rd=S.rd,full=S.hd.full;lights(S,t);
+  function frame(S,cam,t){const rd=S.rd,full=S.hd.full;lights(S,t);if(typeof HDV!=='undefined')HDV.frame(t);
     rd.setRenderTarget(RT);rd.clear();rd.render(S.scene,cam);
     const useAO=full;if(useAO){AO.uniforms.tD.value=RT.depthTexture;AO.uniforms.P.value.copy(cam.projectionMatrix);AO.uniforms.Pi.value.copy(cam.projectionMatrixInverse);pass(AO,RTA)}
     BRIGHT.uniforms.tC.value=RT.texture;BRIGHT.uniforms.thr.value=FL?(RUN.night?1.6:1.8):.9;pass(BRIGHT,RTB1);
@@ -158,7 +158,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
     const U2=COMP.uniforms;U2.tC.value=RT.texture;U2.tA.value=RTA.texture;U2.tD.value=RT.depthTexture;U2.tB.value=RTB1.texture;U2.ex.value=S.hd.ex;U2.night.value=RUN.night?1:0;U2.ao.value=useAO?1:0;U2.bl.value=1;U2.hdr.value=FL?1:0;pass(COMP,RTL);
     FXAA.uniforms.tC.value=RTL.texture;FXAA.uniforms.t.value=t%100;FXAA.uniforms.gr.value=RUN.night?.045:.03;pass(FXAA,null)}
   if(typeof window!=='undefined')setTimeout(()=>{try{if(on())tex()}catch(e){}},0);
-  return {on,worldMat,groundMat,build,frame,resize,_d:()=>({RT,RTA,RTB1,RTL,FL,TX})}})();
+  return {on,worldMat,groundMat,build,frame,resize,tile:()=>TM,U,NOISE,_d:()=>({RT,RTA,RTB1,RTL,FL,TX})}})();
 /* which photo the walls of a building get */
 function wallMid(B){return B.big?7:RUN.M.town?(hash(B.id,11)<.75?1:7):(hash(B.id,5)<.5?2:0)}
 /* ================= HD people =================
@@ -246,3 +246,127 @@ float vnp(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(
   function reset(){for(const [k,r] of used){r.g.parent&&r.g.parent.remove(r.g);r.key=null;pool.push(r)}used.clear()}
   if(typeof window!=='undefined')setTimeout(()=>{try{if(HDM.on())load()}catch(e){}},0);
   return {on,load,player,npc,zombie,end,reset,cap:()=>PREFS.quality==='light'?14:32}})();
+/* ================= HD look, stage 3: trees, bushes, grass and cars =================
+   Trees and bushes are crowns of leaf cards (single leaves and blades photographed by ambientCG, CC0, composed by
+   tools/hdfoliage.py) that sway in the wind. The grass is a field of tufts that follows the camera and grows only on
+   grass tiles. Cars are smooth bodies with glass, tyres and lamps; parked cars have shiny paint that mirrors the sky,
+   wrecks are faded, dusty and rusty with broken windows. */
+const HDV=(function(){
+  let TF=null,trees=[],bushes=[],cars=[],gm=null;const UT={value:0},UC={value:null};
+  function ftex(){if(TF)return TF;TF=new THREE.TextureLoader().load('hd/foliage.png',undefined,undefined,()=>console.warn('hd foliage missing'));TF.encoding=THREE.sRGBEncoding;TF.anisotropy=4;TF.keepTex=true;return TF}
+  const reset=()=>{trees=[];bushes=[];cars=[];gm=null};
+  /* ---- leaf cards ---- */
+  function Cards(){this.p=[];this.n=[];this.c=[];this.uv=[];this.sw=[]}
+  // a quad: centre c, half axes ax (across) and ay (up the picture), atlas tile, colour, sway at the bottom and top edge, normal from nf(corner)
+  Cards.prototype.q=function(c,ax,ay,tile,col,s0,s1,nf){const u0=(tile%2)*.5+.004,v1=1-Math.floor(tile/2)*.5-.004,u1=u0+.492,v0=v1-.492;
+    const P=[[c[0]-ax[0]-ay[0],c[1]-ax[1]-ay[1],c[2]-ax[2]-ay[2],u0,v0,s0],[c[0]+ax[0]-ay[0],c[1]+ax[1]-ay[1],c[2]+ax[2]-ay[2],u1,v0,s0],[c[0]+ax[0]+ay[0],c[1]+ax[1]+ay[1],c[2]+ax[2]+ay[2],u1,v1,s1],[c[0]-ax[0]+ay[0],c[1]-ax[1]+ay[1],c[2]-ax[2]+ay[2],u0,v1,s1]];
+    for(const i of [0,1,2,0,2,3]){const v=P[i];this.p.push(v[0],v[1],v[2]);const n=nf(v);this.n.push(n[0],n[1],n[2]);this.c.push(col[0],col[1],col[2]);this.uv.push(v[3],v[4]);this.sw.push(v[5])}};
+  Cards.prototype.mesh=function(mat,dm){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(this.uv,2));g.setAttribute('sw',new THREE.Float32BufferAttribute(this.sw,1));
+    const m=new THREE.Mesh(g,mat);m.customDepthMaterial=dm;return m};
+  const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sc=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+  const rng=s=>{let r=(Math.floor(Math.abs(s))%2147483646)+1;return ()=>(r=r*16807%2147483647)/2147483647};
+  // a round crown: cards on an ellipsoid, facing out and up, darker inside and underneath; normals point away from the middle so it shades like a ball
+  function crown(G,x,y,z,rx,ry,n,size,tile,tint,seed){const rn=rng(seed),C=[x,y,z];
+    for(let i=0;i<n;i++){const dy=rn()*1.35-.4,a=rn()*6.283,h=Math.sqrt(Math.max(0,1-dy*dy)),dx=Math.cos(a)*h,dz=Math.sin(a)*h,f=.4+.6*Math.sqrt(rn());
+      const c=[x+dx*rx*f,y+dy*ry*f,z+dz*rx*f],nn=nrm([dx*.7,dy*.5+.85,dz*.7]),t0=nrm(cross(nn,Math.abs(nn[1])>.95?[1,0,0]:[0,1,0])),t1=cross(nn,t0),sp=rn()*6.283,cs=Math.cos(sp),sn=Math.sin(sp);
+      const s=size*(.8+rn()*.45),ax=sc([t0[0]*cs+t1[0]*sn,t0[1]*cs+t1[1]*sn,t0[2]*cs+t1[2]*sn],s),ay=sc([t1[0]*cs-t0[0]*sn,t1[1]*cs-t0[1]*sn,t1[2]*cs-t0[2]*sn],s);
+      const sh=Math.min(1.15,.5+.35*f+.3*(dy+.4)/1.35)*(.92+rn()*.16),col=[tint[0]*sh,tint[1]*sh,tint[2]*sh],sw=.35+.65*f;
+      G.q(c,ax,ay,tile,col,sw,sw,v=>nrm([v[0]-C[0],(v[1]-C[1])*1.3+ry*.6,v[2]-C[2]]))}}
+  // a pine: rings of drooping branch cards round the trunk, shorter towards the top
+  function pine(G,x,z,k,tint,seed){const rn=rng(seed),NL=6;
+    for(let l=0;l<NL;l++){const f=l/(NL-1),y=(22+f*62)*k,R=(27-f*19)*k,m=Math.round(9-f*4);
+      for(let j=0;j<m;j++){const a=j/m*6.283+rn()*.6+l*.9,dx=Math.cos(a),dz=Math.sin(a),dr=-.3-rn()*.2,L=R*(.85+rn()*.3);
+        const b=[x+dx*1.2*k,y,z+dz*1.2*k],tp=[x+dx*L,y+dr*L,z+dz*L],c=[(b[0]+tp[0])/2,(b[1]+tp[1])/2,(b[2]+tp[2])/2],ay=[(tp[0]-b[0])/2,(tp[1]-b[1])/2,(tp[2]-b[2])/2];
+        const tl=(rn()-.5)*.5,ax=sc([-dz,tl,dx],L*.5),sh=(.55+.45*f)*(.9+rn()*.2),col=[tint[0]*sh,tint[1]*sh,tint[2]*sh];
+        G.q(c,ax,ay,2,col,.1,.8,v=>nrm([v[0]-x,(v[1]-y)+10*k,v[2]-z]))}}
+    for(const a of [0,1.571])G.q([x,92*k,z],[Math.cos(a)*7*k,0,Math.sin(a)*7*k],[0,12*k,0],2,[tint[0],tint[1],tint[2]],.3,.9,()=>[0,1,0])}
+  function leafMat(){const m=new THREE.MeshStandardMaterial({map:ftex(),alphaTest:.42,side:THREE.DoubleSide,vertexColors:true,roughness:.78,metalness:0});
+    m.onBeforeCompile=sh=>{sh.uniforms.uT=UT;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float sw;uniform float uT;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\n{float ph=position.x*.013+position.z*.011;transformed.x+=sw*(sin(uT*1.3+ph)*1.5+sin(uT*3.3+ph*2.7)*.45);transformed.z+=sw*sin(uT*1.1+ph*1.3)*1.1;}');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.05;')};
+    m.customProgramCacheKey=()=>'hdleaf';m.keep=true;return m}
+  const depthMat=()=>{const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:ftex(),alphaTest:.42,side:THREE.DoubleSide});d.keep=true;return d};
+  /* ---- grass: one tuft per cell of a grid round the camera, placed and hidden in the vertex shader ---- */
+  function grass(S,M,full){const N=full?84:44,SP=full?10.5:17,H=13,Wd=17,p=[],uv=[],cl=[];
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++)for(let q=0;q<3;q++){const a=q*1.047+.3,ax=Math.cos(a)*Wd/2,az=Math.sin(a)*Wd/2,C=[[-ax,0,-az,.504,.504],[ax,0,az,.996,.504],[ax,H,az,.996,.996],[-ax,H,-az,.504,.996]];
+      for(const k of [0,1,2,0,2,3]){const v=C[k];p.push(v[0],v[1],v[2]);uv.push(v[3],v[4]-.5);cl.push(i,j)}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('cell',new THREE.Float32BufferAttribute(cl,2));
+    const RG=REGIONS[RUN.region],gc=col3(RG.trees==='autumn'?'#b5c66a':RG.trees==='pine'?'#6f9a58':'#94d066'),av=(gc[0]+gc[1]+gc[2])/3||1;
+    const m=new THREE.MeshStandardMaterial({map:ftex(),alphaTest:.4,side:THREE.DoubleSide,roughness:.9,metalness:0});m.keep=true;
+    UC.value=new THREE.Vector2();
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uT:UT,uCam:UC,uN:{value:N},uSP:{value:SP},uT32:{value:T},tTile:{value:HDM.tile()},uMap:{value:new THREE.Vector2(M.w,M.h)},uTint:{value:new THREE.Vector3(gc[0]/av,gc[1]/av,gc[2]/av)}});
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 cell;uniform float uT,uN,uSP,uT32;uniform vec2 uCam,uMap;uniform sampler2D tTile;varying float vGr;')
+        .replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
+        .replace('#include <begin_vertex>',`vec3 transformed=position;
+          {vec2 ci=floor(uCam/uSP)-floor(uN*.5)+cell;float h1=fract(sin(dot(ci,vec2(12.9898,78.233)))*43758.5453),h2=fract(sin(dot(ci,vec2(39.346,11.135)))*24634.634);
+           vec2 wp=(ci+vec2(h1,h2))*uSP;vec2 jt=(vec2(fract(h1*91.7),fract(h2*53.3))-.5)*uT32*.7;float id=floor(textureLod(tTile,(floor((wp+jt)/uT32)+.5)/uMap,0.).r*255.+.5);
+           vec2 dd=abs(wp-uCam)/(uN*.5*uSP);float e=max(dd.x,dd.y);float s=(id<.5?1.:0.)*(1.-smoothstep(.72,.98,e))*(.65+h1*.7);
+           float ra=h2*6.283,c=cos(ra),sn=sin(ra);transformed.xz=mat2(c,-sn,sn,c)*transformed.xz;transformed*=s;vGr=position.y/13.;
+           transformed.x+=vGr*s*(sin(uT*1.7+wp.x*.021+wp.y*.013)*2.2+sin(uT*4.1+wp.x*.05)*.5);transformed.z+=vGr*s*sin(uT*1.3+wp.y*.02)*1.4;transformed.xz+=wp;}`);
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;varying float vGr;')
+        .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=mix(vec3(1.),uTint,.55)*mix(.6,1.1,vGr);')};
+    m.customProgramCacheKey=()=>'hdgrass';
+    const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;o.castShadow=false;o.renderOrder=0;S.scene.add(o);gm=o}
+  /* ---- cars: a height field over the car's footprint gives a rounded body with a cabin; parts: 0 paint 1 glass 2 tyre 3 head lamp 4 tail lamp 5 trim ---- */
+  const BODY={sedan:[[-1,13,13],[-.86,15.5,15.5],[-.56,16.5,16.5],[-.4,16.5,23],[-.22,16.5,25.5],[.1,16.5,25.5],[.42,16,16.6],[.88,14.5,14.5],[1,11.5,11.5]],
+    hatch:[[-1,14,19],[-.9,15.5,24],[-.74,16,25.5],[.16,16,25.5],[.45,15.5,16.2],[.88,14,14],[1,11.5,11.5]],
+    pickup:[[-1,15,15],[-.14,15.5,15.5],[-.11,16.5,26.5],[.26,16.5,26.5],[.43,16.5,17],[.9,16,16],[1,12.5,12.5]]};
+  const ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  function prof(P,u){for(let i=1;i<P.length;i++)if(u<=P[i][0]){const a=P[i-1],b=P[i],t=ss(a[0],b[0],u);return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}const l=P[P.length-1];return [l[1],l[2]]}
+  const CG={};
+  function carGeo(type){if(CG[type])return CG[type];const P=BODY[type],L=27,W=15,Y0=3.2,NU=34,NV=18,pos=[],cp=[],idx=[];
+    for(let j=0;j<=NV;j++)for(let i=0;i<=NU;i++){const u=-Math.cos(i/NU*Math.PI),v=-Math.cos(j/NV*Math.PI),au=Math.abs(u),av=Math.abs(v),[belt,top]=prof(P,u);
+      const ar=Math.sqrt(Math.max(0,1-Math.pow((au-.61)/.25,2))),y0=Y0+ar*9.5,rr=Math.max(0,1-Math.pow(au,10)-Math.pow(av,8)),yb=y0+(belt-y0)*Math.pow(rr,.3),g=ss(.95,.58,av),h=top-belt;let y=yb+h*g;
+      const bed=type==='pickup'&&u<-.16,gb=bed?ss(.86,.76,av)*ss(-.985,-.93,u):0;y-=gb*6;
+      pos.push(u*L*(1-.1*Math.pow(av,6)),y,v*W*(1-.14*Math.pow(au,6)));
+      const [,t1]=prof(P,Math.min(1,u+.03)),[,t0]=prof(P,Math.max(-1,u-.03)),slope=Math.abs(t1-t0)/(.06*L);
+      const hc=ss(.8,2.2,h),side=ss(.03,.1,g)*(1-ss(.9,.95,g)),wind=ss(.18,.34,slope)*ss(.5,.85,g);
+      const hy=ss(belt-5.5,belt-4,y)*(1-ss(belt-.6,belt+.2,y)),gy=ss(Y0+2.5,Y0+4,y)*(1-ss(belt-5,belt-4,y));
+      cp.push(Math.max(side,wind)*hc,ss(.9,.94,u)*ss(.5,.56,av)*(1-ss(.8,.86,av))*hy,(1-ss(-.96,-.92,u))*ss(.55,.6,av)*(1-ss(.86,.92,av))*hy,Math.max(ss(.93,.965,u)*(1-ss(.4,.46,av))*gy,gb))}
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=j*(NU+1)+i,b=a+1,c=a+NU+1,d=c+1;idx.push(a,c,b,b,c,d)}
+    let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('cp',new THREE.Float32BufferAttribute(cp,4));g.setIndex(idx);g.computeVertexNormals();
+    g=g.toNonIndexed();const P2=Array.from(g.attributes.position.array),N2=Array.from(g.attributes.normal.array),C2=Array.from(g.attributes.cp.array),pa=new Array(P2.length/3).fill(0);
+    for(const [wx,wz] of [[-16.5,-1],[16.5,-1],[-16.5,1],[16.5,1]]){const w=new THREE.CylinderGeometry(6,6,4.6,14).toNonIndexed();w.rotateX(Math.PI/2);w.translate(wx,6,wz*(W-2.1));
+      const wp=w.attributes.position.array,wn=w.attributes.normal.array;for(let i=0;i<wp.length;i+=3){P2.push(wp[i],wp[i+1],wp[i+2]);N2.push(wn[i],wn[i+1],wn[i+2]);pa.push(Math.abs(wn[i+2])>.9?5:2);C2.push(0,0,0,0)}w.dispose()}
+    const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3));o.setAttribute('part',new THREE.Float32BufferAttribute(pa,1));o.setAttribute('cp',new THREE.Float32BufferAttribute(C2,4));
+    return CG[type]=o}
+  function carMat(){const m=new THREE.MeshStandardMaterial({roughness:.4,metalness:0});m.keep=true;
+    m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float part;attribute vec2 iw;attribute vec4 cp;varying float vPart;varying vec2 vIW;varying vec3 vOP;varying vec4 vCp;')
+        .replace('#include <begin_vertex>','#include <begin_vertex>\nvPart=part;vIW=iw;vOP=position;vCp=cp;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vPart;varying vec2 vIW;varying vec3 vOP;varying vec4 vCp;float hdR,hdM;\n'+HDM.NOISE)
+        .replace('#include <color_fragment>',`#include <color_fragment>
+          {float p=floor(vPart+.5),wr=vIW.x;if(p<.5)p=vCp.x>.5?1.:vCp.y>.5?3.:vCp.z>.5?4.:vCp.w>.5?5.:0.;vec3 base=diffuseColor.rgb;hdR=.3;hdM=0.;
+           float n1=vn(vOP*.13+vIW.y*37.),n2=vn(vOP*.42+vIW.y*11.)*.6+vn(vOP*1.3)*.4,dust=smoothstep(.25,.9,n2)*(.4+.6*smoothstep(4.,16.,vOP.y));float rust=smoothstep(.6,.8,n1*.65+n2*.35)*wr*(.55+.45*smoothstep(8.,3.,vOP.y)+.3);
+           if(p<.5){vec3 c=base;if(wr>.5){c=mix(vec3(dot(c,vec3(.333))),c,.42)*.62;c=mix(c,vec3(.16,.14,.11),.2+dust*.25);c=mix(c,vec3(.13,.06,.025)*(.7+n2*.5),rust);}
+             diffuseColor.rgb=c;hdR=wr>.5?mix(.5,.95,max(rust,dust*.6)):.22;hdM=wr>.5?.1*(1.-rust):.3;}
+           else if(p<1.5){diffuseColor.rgb=vec3(.012,.014,.018);hdR=.03;if(wr>.5){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.12,.1),dust*.7);hdR=mix(.04,.7,dust);if(n1>.58){diffuseColor.rgb=vec3(.004);hdR=1.;}}}
+           else if(p<2.5){diffuseColor.rgb=vec3(.018);hdR=.92;}
+           else if(p<3.5){diffuseColor.rgb=wr>.5?vec3(.25,.24,.22):vec3(.85,.85,.8);hdR=.08;}
+           else if(p<4.5){diffuseColor.rgb=vec3(.4,.02,.015)*(wr>.5?.5:1.);hdR=.12;}
+           else{diffuseColor.rgb=vec3(.03);hdR=.6;hdM=.5;}}`)
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=hdR;')
+        .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=hdM;')};
+    m.customProgramCacheKey=()=>'hdcar';return m}
+  const PAINT=['#dcdcd8','#e9e6df','#202125','#2a2b30','#8c8f94','#5d6166','#6b1118','#8a1d1d','#1f3552','#2c4f7c','#3f4c3c','#b7ae98','#c8c3b6','#4a3a2c'];
+  function buildCars(S,full){const by={sedan:[],hatch:[],pickup:[]};for(const c of cars){const h=hash(Math.round(c.x),Math.round(c.z));by[h<.45?'sedan':h<.78?'hatch':'pickup'].push(c)}
+    const mat=carMat(),mA=new THREE.Matrix4(),mR=new THREE.Matrix4(),col=new THREE.Color();
+    for(const t in by){const L=by[t];if(!L.length)continue;const g=carGeo(t).clone(),iw=new Float32Array(L.length*2),im=new THREE.InstancedMesh(g,mat,L.length);
+      L.forEach((c,i)=>{const h=hash(Math.round(c.z),Math.round(c.x));mA.makeRotationY(-c.a);if(c.w){mR.makeRotationX((h-.5)*.06);mA.multiply(mR);mR.makeRotationZ((hash(i,7)-.5)*.05);mA.multiply(mR)}
+        mR.makeScale(1.2,1.2,1.2);mA.multiply(mR);mA.setPosition(c.x,c.w?-.6:0,c.z);im.setMatrixAt(i,mA);col.fromArray(col3(PAINT[Math.floor(hash(Math.round(c.x*.37)+i*17,Math.round(c.z*.53)+101)*PAINT.length)%PAINT.length]));im.setColorAt(i,col);iw[i*2]=c.w;iw[i*2+1]=h});
+      g.setAttribute('iw',new THREE.InstancedBufferAttribute(iw,2));im.castShadow=full;im.receiveShadow=true;im.frustumCulled=false;S.scene.add(im)}}
+  /* ---- build ---- */
+  function build(S,full){const M=RUN.M,RG=REGIONS[RUN.region],lm=leafMat(),dm=depthMat(),CS=16*T,ch=new Map(),at=(x,z)=>{const k=Math.floor(x/CS)+','+Math.floor(z/CS);let g=ch.get(k);if(!g)ch.set(k,g=new Cards());return g};
+    const L=h=>{const c=col3(h);return [c[0],c[1],c[2]]},GR=[L('#7fae5a'),L('#6e9f4c'),L('#8fb860')],AU=[L('#ffd0a0'),L('#f0b890'),L('#ffe0a8')],PI=L('#5f8a58');
+    for(const o of trees){const k=o.s||1,G=at(o.x,o.y),sd=o.x*7.13+o.y*3.7;
+      if(o.kind==='pine')pine(G,o.x,o.y,k,PI,sd);
+      else{const au=o.kind==='autumn',tint=au?AU[Math.floor(hash(o.x|0,o.y|0)*3)%3]:GR[Math.floor(hash(o.x|0,o.y|0)*3)%3];
+        crown(G,o.x,36*k,o.y,23*k,15*k,full?30:22,15*k,au?1:0,tint,sd)}}
+    for(const d of bushes){const s=d.s||1;crown(at(d.x,d.y),d.x,8*s,d.y,15*s,7*s,full?12:8,10*s,RG.trees==='autumn'&&hash(d.x|0,d.y|0)<.4?1:0,GR[1],d.x*3.1+d.y)}
+    for(const G of ch.values()){if(!G.p.length)continue;const m=G.mesh(lm,dm);m.castShadow=full;m.receiveShadow=true;S.scene.add(m)}
+    if(PREFS.quality!=='light'||true)grass(S,M,full);
+    if(cars.length)buildCars(S,full)}
+  function frame(t){UT.value=t;if(UC.value)UC.value.set(CAM.x,CAM.y)}
+  if(typeof window!=='undefined')setTimeout(()=>{try{if(HDM.on())ftex()}catch(e){}},0);
+  return {reset,build,frame,tree:o=>trees.push(o),bush:d=>bushes.push(d),car:(x,z,a,col,w)=>cars.push({x,z,a,col:col||'#d8d2c4',w:w?1:0})}})();

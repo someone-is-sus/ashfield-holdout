@@ -17,3 +17,10 @@ people.glb (packed by tools/hdpeople.py)
     clips: Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Sword_Attack, Pistol_Idle_Loop, Pistol_Shoot, Death01, Hit_Chest, Punch_Cross, Driving_Loop
 
 game/p7g.js: three.js r128 examples GLTFLoader and SkeletonUtils (MIT, three.js authors)
+
+foliage.png (composed by tools/hdfoliage.py)
+  Single leaves and grass blades from ambientCG (https://ambientcg.com, CC0 1.0: public domain,
+  free for paid commercial use, no attribution required): LeafSet024, LeafSet030, PineNeedles001, Foliage001
+  (1K-PNG colour and opacity maps). Downloaded 2026-12-30.
+
+Cars are built in code (game/p7h.js, HDV), no outside models.
