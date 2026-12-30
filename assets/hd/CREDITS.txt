@@ -1,0 +1,10 @@
+HD look textures (assets/hd/*.jpg)
+
+All photo textures come from Poly Haven (https://polyhaven.com) and are CC0
+(public domain, free for paid commercial use, no attribution required).
+Packed into atlases by tools/hdatlas.py.
+
+ground_c / ground_n: sparse_grass, asphalt_02, stony_dirt_path, concrete_pavement,
+  wood_floor_worn, forest_floor
+world_c / world_n: painted_plaster_wall, red_brick_03, weathered_plank_siding,
+  clay_roof_tiles, bark_brown_02, forest_leaves_02, rusty_metal_02, concrete_wall_008

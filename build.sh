@@ -8,7 +8,7 @@ set -eo pipefail
 cd "$(dirname "$0")"
 G=game
 for f in $G/p1.html $G/p0.js $G/p2.js $G/p8f.js; do [ -s "$f" ] || { echo "build.sh: missing $f" >&2; exit 1; }; done
-{ cat $G/p1.html; echo '<script>'; cat $G/p0.js $G/p2.js $G/p3.js $G/p4.js $G/p5.js $G/p5b.js $G/p5c.js $G/p5d.js $G/p6.js $G/p7.js $G/p7b.js $G/p9.js $G/p9b.js $G/p9c.js $G/p7c.js $G/p8b.js $G/p8.js $G/p8c.js $G/p8d.js $G/p8e.js $G/p8f.js $G/p9d.js $G/p9e.js $G/p9f.js; echo '</script></body></html>'; } > ashfield-holdout.html
+{ cat $G/p1.html; echo '<script>'; cat $G/p0.js $G/p2.js $G/p3.js $G/p4.js $G/p5.js $G/p5b.js $G/p5c.js $G/p5d.js $G/p6.js $G/p7.js $G/p7b.js $G/p9.js $G/p9b.js $G/p9c.js $G/p7c.js $G/p7h.js $G/p8b.js $G/p8.js $G/p8c.js $G/p8d.js $G/p8e.js $G/p8f.js $G/p9d.js $G/p9e.js $G/p9f.js; echo '</script></body></html>'; } > ashfield-holdout.html
 sed -n '/^<script>$/,/<\/script>/p' ashfield-holdout.html | sed '1d;$d' > build_chk.js && node --check build_chk.js && rm build_chk.js
 [ "$(wc -c < ashfield-holdout.html)" -gt 300000 ] || { echo "build.sh: page is too small, game files missing?" >&2; exit 1; }
 echo "JS OK"
