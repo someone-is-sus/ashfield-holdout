@@ -84,7 +84,7 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
       sg.addColorStop(0,'rgba(255,250,235,.95)');sg.addColorStop(1,'rgba(255,240,220,0)');g.fillStyle=sg;g.fillRect(0,0,W,H);
       const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.mapping=THREE.EquirectangularReflectionMapping;
       const pm=new THREE.PMREMGenerator(S.rd);const rt=pm.fromEquirectangular(t);pm.dispose();t.dispose();return rt.texture}catch(e){console.warn(e);return null}}
-  function build(S,_,full){const sc=S.scene,key=RUN.night?'night':RUN.tod,L=LT[key]||LT.midday,cl=h=>new THREE.Color(h).convertSRGBToLinear();
+  function build(S,_,full){HDP.reset();const sc=S.scene,key=RUN.night?'night':RUN.tod,L=LT[key]||LT.midday,cl=h=>new THREE.Color(h).convertSRGBToLinear();
     S.hd={L,full,ex:L.ex};
     sc.background=cl(L.hor).multiplyScalar(.6);
     sc.remove(S.hemi);sc.add(S.hemi=new THREE.HemisphereLight(cl(L.sky),cl(L.gnd),L.h));
@@ -161,3 +161,88 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
   return {on,worldMat,groundMat,build,frame,resize,_d:()=>({RT,RTA,RTB1,RTL,FL,TX})}})();
 /* which photo the walls of a building get */
 function wallMid(B){return B.big?7:RUN.M.town?(hash(B.id,11)<.75?1:7):(hash(B.id,5)<.5?2:0)}
+/* ================= HD people =================
+   Survivors and the dead as one rigged, animated body (Quaternius Universal Base Characters with clips from the
+   Universal Animation Library, both CC0; packed by tools/hdpeople.py). Clothes, hair and rotting skin are painted by
+   the shader from the same colours the classic look uses. Rigs are pooled: the nearest dead get one, the rest keep
+   the classic instanced bodies. */
+const HDP=(function(){
+  let base=null,clips=null,loading=false;const pool=[],used=new Map();let frameT=0;
+  const SC=28;
+  function load(){if(loading||typeof THREE.GLTFLoader==='undefined')return;loading=true;
+    new THREE.GLTFLoader().load('hd/people.glb',g=>{base=g.scene;clips={};for(const a of g.animations)clips[a.name]=a;
+      base.traverse(o=>{if(o.isMesh){o.material.normalMap&&(o.material.normalMap.encoding=THREE.LinearEncoding)}})},undefined,e=>console.warn('hd people missing',e))}
+  const on=()=>HDM.on()&&!!base&&!!THREE.SkeletonUtils;
+  const NOISE=`float h3p(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float vnp(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3p(i),h3p(i+vec3(1,0,0)),f.x),mix(h3p(i+vec3(0,1,0)),h3p(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3p(i+vec3(0,0,1)),h3p(i+vec3(1,0,1)),f.x),mix(h3p(i+vec3(0,1,1)),h3p(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+  function dress(src){const m=src.clone(),U={uShirt:{value:new THREE.Color()},uPants:{value:new THREE.Color()},uShoe:{value:new THREE.Color()},uSkin:{value:new THREE.Color()},uHair:{value:new THREE.Color()},uZ:{value:0},uSl:{value:.68},uSeed:{value:0},uHit:{value:0},uHs:{value:0},uEye:{value:0}};
+    m.roughness=.85;m.metalness=0;m.color.setRGB(1,1,1);m.map=null;m.userData.U=U;
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vB;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=position;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;uniform vec3 uShirt,uPants,uShoe,uSkin,uHair;uniform float uZ,uSl,uSeed,uHit,uHs,uEye;\n'+NOISE)
+       .replace('#include <map_fragment>',`#include <map_fragment>
+        float h=vB.y/1.81,ax=abs(vB.x),n=vnp(vB*28.+uSeed),n2=vnp(vB*7.+uSeed*1.7);
+        vec3 sk=uSkin*(.9+.15*n2);
+        float zr=step(.5,uZ),rot1=smoothstep(.55,.75,vnp(vB*5.+uSeed)),bl=smoothstep(.8,.92,vnp(vB*11.+uSeed));
+        vec3 zs=sk*(.62+.4*n2);zs=mix(zs,vec3(.2,.18,.22)*dot(sk,vec3(.33)),rot1*.6);zs=mix(zs,vec3(.09,.015,.01),bl*.85);
+        sk=mix(sk,zs,zr);
+        vec3 col=sk;float cloth=0.;
+        float shoe=step(h,.075),pants=(1.-shoe)*step(h,.535),top=(1.-shoe)*(1.-pants)*step(h,ax>.07?.86:.815)*step(ax,uSl)*(1.-step(.8,h)*step(ax,.05)*step(0.,vB.z));
+        col=mix(col,uShoe*(.8+.3*n),shoe);col=mix(col,uPants*(.78+.32*n)*(.9+.2*n2),pants);col=mix(col,uShirt*(.78+.3*n)*(.85+.25*n2),top);cloth=max(shoe,max(pants,top));
+        float hair=step(.955-uHs*.03,h)*step(vB.z,.09)*(1.-zr);col=mix(col,uHair*(.7+.5*n),hair);
+        float tear=zr*cloth*step(.8,vnp(vB*9.+uSeed*3.))*step(.3,h);vec3 dirty=col*mix(vec3(1),vec3(.5,.42,.32),.6*n2);dirty=mix(dirty,vec3(.1,.015,.01),smoothstep(.72,.86,vnp(vB*6.+uSeed+4.))*.9);
+        col=mix(col,mix(dirty,sk,tear),zr*cloth);
+        float lm=dot(col,vec3(.2126,.7152,.0722));col=mix(vec3(lm),col,mix(.68,.5,zr));
+        diffuseColor.rgb=mix(col,vec3(1.),uHit);`)
+       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.55,.95,step(vB.y/1.81,.86));')
+       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        {float eh=vB.y/1.81;float e=uEye*zr*step(.925,eh)*step(eh,.94)*step(.07,vB.z)*smoothstep(.045,.02,abs(abs(vB.x)-.032));totalEmissiveRadiance+=vec3(2.6,.25,.12)*e;}`)};
+    m.customProgramCacheKey=()=>'hdp';return m}
+  function rig(){let r=pool.pop();if(r)return r;
+    const g=THREE.SkeletonUtils.clone(base),bones={};let mesh=null;
+    g.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isSkinnedMesh){mesh=o;o.frustumCulled=false;o.material=dress(o.material);o.material.keep=true;o.geometry.keep=true}});
+    g.scale.setScalar(SC);const mx=new THREE.AnimationMixer(g),acts={};for(const k in clips)acts[k]=mx.clipAction(clips[k]);
+    for(const k of ['Sword_Attack','Pistol_Shoot','Punch_Cross','Hit_Chest','Death01']){acts[k].setLoop(THREE.LoopOnce);acts[k].clampWhenFinished=true}
+    const wp=new THREE.Group();wp.scale.setScalar(1/SC);wp.rotation.set(0,0,-Math.PI/2);if(bones.hand_r)bones.hand_r.add(wp);
+    const hold=new THREE.Group();hold.scale.setScalar(.6);wp.add(hold);g.userData={wp:hold,key:''};
+    r={g,mx,acts,bones,mesh,U:mesh.material.userData.U,cur:null,key:null};return r}
+  function clearW(r){const u=r.g.userData;if(u.key==='-')return;u.key='-';while(u.wp.children.length)u.wp.remove(u.wp.children[0])}
+  function play(r,name,ts,fade){const a=r.acts[name];if(!a)return;if(r.cur!==name){const old=r.cur&&r.acts[r.cur];a.reset();a.play();if(old)a.crossFadeFrom(old,fade??.18,false);r.cur=name}a.timeScale=ts||1}
+  function get(key,S){let r=used.get(key);if(!r){r=rig();used.set(key,r);S.scene.add(r.g);r.g.visible=true;r.cur=null;const sh=PREFS.quality!=='light';r.mesh.castShadow=sh;r.mesh.receiveShadow=true}r.seen=frameT;return r}
+  const C=(c,h)=>{const v=col3(h);c.setRGB(v[0],v[1],v[2])};
+  function dressAs(r,look,opt,zomb,seed){const U=r.U,k=JSON.stringify([look,opt&&opt.armor,zomb]);if(r.key===k)return;r.key=k;
+    if(zomb){const Z=ZLOOK[zomb]||ZLOOK.hollow;C(U.uSkin.value,Z[0]);C(U.uShirt.value,Z[1]);C(U.uPants.value,Z[2]);C(U.uShoe.value,'#2a2420');U.uZ.value=1;U.uSl.value=seed%2?.36:.68;U.uSeed.value=seed;U.uHs.value=0}
+    else{const shirt=opt&&opt.armor&&opt.armor!=='clothes'&&ARMOR[opt.armor].col?ARMOR[opt.armor].col:look.shirt;C(U.uSkin.value,look.skin);C(U.uShirt.value,shirt);C(U.uPants.value,look.pants);C(U.uShoe.value,'#4a3a32');C(U.uHair.value,look.hair);U.uZ.value=0;U.uSl.value=.68;U.uHs.value=look.hs===1?2:look.hs===4?1:0;U.uSeed.value=seed||0}}
+  // the survivor you play
+  function player(S,s,P,dt){const r=get('P',S);dressAs(r,s.look,{armor:s.gear.armor},null,0);
+    const shooting=P.shotCd>GUNS[s.gear.gun].cd-.25&&P.swing<=0;weapon3(r.g,shooting?s.gear.gun:s.gear.melee,MELEE[s.gear.melee].reach*.42);
+    r.g.position.set(P.x,0,P.y);r.g.rotation.y=Math.PI/2-P.face;
+    if(P.hp<=0)play(r,'Death01',1,.1);
+    else if(P.swing>0){if(r.cur!=='Sword_Attack'||(r.swPrev||0)<P.swing)r.cur=null;play(r,'Sword_Attack',1.7,.06)}
+    else if(shooting){if(r.cur!=='Pistol_Shoot'||P.shotCd>(r.shPrev||0)+.05)r.cur=null;play(r,'Pistol_Shoot',1.6,.05)}
+    else if(P.moving)play(r,'Jog_Fwd_Loop',P.spd/150);else play(r,P.shotCd>0?'Pistol_Idle_Loop':'Idle_Loop',1);
+    r.swPrev=P.swing;r.shPrev=P.shotCd;r.U.uHit.value=P.hurt>0?.35:0;return r}
+  function npc(S,n,face){const r=get('N:'+n.s.id,S);dressAs(r,n.s.look,{},null,n.s.id||0);r.g.position.set(n.x,0,n.y);r.g.rotation.y=Math.PI/2-face;play(r,n.moving?'Walk_Loop':'Idle_Loop',1);clearW(r);return r}
+  const _q=new THREE.Quaternion(),_e=new THREE.Euler();
+  function rot(b,x,y,z){if(!b)return;_q.setFromEuler(_e.set(x,y,z));b.quaternion.multiply(_q)}
+  // one of the dead: returns false when no rig is free (the classic body draws it then)
+  function zombie(S,z,cap){const key='Z',r0=used.get(z);if(!r0&&used.size>=cap)return false;let r=r0;
+    if(!r){r=rig();used.set(z,r);S.scene.add(r.g);r.cur=null;r.mesh.castShadow=PREFS.quality!=='light';r.mesh.receiveShadow=true;r.g.visible=true;clearW(r);z._hs=z._hs||Math.floor(Math.random()*997)}
+    r.seen=frameT;r.zb=true;r.zi=z._hs;dressAs(r,null,null,z.type,z._hs);
+    const s=z.r/12*(z.elite?1.08:1)*SC,fat=z.type==='swell'?1.45:z.type==='brute'||z.type==='juggernaut'||z.type==='plague'?1.2:1;
+    r.g.scale.set(s*fat,s,s*fat);r.g.position.set(z.x,0,z.y);r.g.rotation.y=Math.PI/2-z.face;
+    const lying=z.sleep||(z.type==='creeper'&&!z.moving&&z.st!=='chase');r.lying=lying;
+    if(lying){play(r,'Death01',1,.3)}
+    else if(z.lunge>0)play(r,'Punch_Cross',1.6,.08);
+    else if(z.ht>0&&r.cur!=='Punch_Cross')play(r,'Hit_Chest',1.4,.05);
+    else if(z.moving){const sp=(ZT[z.type]||ZT.hollow).spd;play(r,sp>100&&z.st==='chase'?'Jog_Fwd_Loop':'Walk_Loop',(sp>100&&z.st==='chase'?sp/150:sp/70*.55)*(z.st==='chase'?1.25:.8))}
+    else play(r,'Idle_Loop',.6);
+    r.U.uHit.value=z.ht>0?.6:0;r.U.uEye.value=RUN.night||RUN.tod==='dusk'?1:.25;return true}
+  function end(S,dt){for(const [k,r] of used)if(r.seen!==frameT){S.scene.remove(r.g);used.delete(k);r.key=null;r.zb=false;pool.push(r)}
+    for(const r of used.values()){r.mx.update(dt);
+      if(r.zb&&!r.lying&&r.cur!=='Death01'){const B=r.bones,i=r.zi||0;rot(B.spine_01,.25,0,0);rot(B.spine_03,.2,0,.06);rot(B.neck_01,.35,0,.3*(i%2?1:-1));
+        if(r.cur!=='Punch_Cross'&&r.cur!=='Hit_Chest'){rot(B.upperarm_l,0,0,1.05);rot(B.upperarm_r,0,0,1.05);rot(B.lowerarm_l,0,0,-.3);rot(B.lowerarm_r,0,0,.3)}}}
+    frameT++}
+  function reset(){for(const [k,r] of used){r.g.parent&&r.g.parent.remove(r.g);r.key=null;pool.push(r)}used.clear()}
+  if(typeof window!=='undefined')setTimeout(()=>{try{if(HDM.on())load()}catch(e){}},0);
+  return {on,load,player,npc,zombie,end,reset,cap:()=>PREFS.quality==='light'?14:32}})();

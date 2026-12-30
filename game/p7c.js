@@ -264,12 +264,14 @@ function draw3D(t,dt){
   // the player and other survivors
   const seen=new Set();
   const person=(key,look,opt,x,y,face)=>{let g=S.people.get(key);if(!g){g=person3(look,opt);S.scene.add(g);S.people.set(key,g)}seen.add(key);g.position.set(x,0,y);g.rotation.y=Math.PI/2-face;return g};
-  if(!RUN.inVan){const s=RUN.who,g=person('P:'+s.id+':'+s.gear.armor+':'+s.gear.bag,s.look,{armor:s.gear.armor,bag:s.gear.bag,spec:s.spec},P.x,P.y,P.face),u=g.userData;
+  const hdp=HDP.on();
+  if(!RUN.inVan&&hdp)HDP.player(S,RUN.who,P,dt);
+  else if(!RUN.inVan){const s=RUN.who,g=person('P:'+s.id+':'+s.gear.armor+':'+s.gear.bag,s.look,{armor:s.gear.armor,bag:s.gear.bag,spec:s.spec},P.x,P.y,P.face),u=g.userData;
     const shooting=P.shotCd>GUNS[s.gear.gun].cd-.25&&P.swing<=0;weapon3(g,shooting?s.gear.gun:s.gear.melee,MELEE[s.gear.melee].reach*.42);
     const w=P.moving?Math.sin(P.walk):0;u.lL.rotation.x=w*.8;u.lR.rotation.x=-w*.8;u.aL.rotation.x=-w*.6;
     if(P.swing>0){const q=clamp(P.swing*4,0,1);u.aR.rotation.x=-1.5;u.aR.rotation.y=(q-.5)*2.4}else{u.aR.rotation.y=0;u.aR.rotation.x=shooting?-1.5:-.55+w*.3}
     u.wp.rotation.x=P.swing>0||shooting?0:.9;g.rotation.x=P.hp<=0?-1.5:0;g.position.y=P.hp<=0?4:P.moving?Math.abs(w)*1.2:0;g.visible=true}
-  for(const n of RUN.npcs||[]){if(!near2(n.x,n.y))continue;n.wave+=dt*4;const g=person('N:'+n.s.id,n.s.look,{bag:n.s.gear.bag},n.x,n.y,Math.atan2(P.y-n.y,P.x-n.x));g.userData.aL.rotation.z=-2.5+Math.sin(n.wave)*.4}
+  for(const n of RUN.npcs||[]){if(!near2(n.x,n.y))continue;n.wave+=dt*4;if(hdp){HDP.npc(S,n,Math.atan2(P.y-n.y,P.x-n.x));continue}const g=person('N:'+n.s.id,n.s.look,{bag:n.s.gear.bag},n.x,n.y,Math.atan2(P.y-n.y,P.x-n.x));g.userData.aL.rotation.z=-2.5+Math.sin(n.wave)*.4}
   for(const [k,g] of S.people)if(!seen.has(k)){S.scene.remove(g);S.people.delete(k)}
   // the van
   if(RUN.car){const v=RUN.car,key=v.hp<=0?'w':'ok';let g=S.vans.get('car');if(!g||g.userData.k!==key){if(g)S.scene.remove(g);const b=new Batch();van3(b,v.hp<=0);g=b.mesh(S.smat);g.userData.k=key;g.castShadow=PREFS.quality!=='light';S.scene.add(g);S.vans.set('car',g)}
@@ -285,6 +287,7 @@ function draw3D(t,dt){
   const setP=(im,idx,px,py,pz,sx2,sy2,sz2,rx,k)=>{mA.makeTranslation(px,py,pz);if(rx){mC.makeRotationX(rx);mA.multiply(mC)}mC.makeScale(sx2,sy2,sz2);mA.multiply(mC);mA.premultiply(mB);im.setMatrixAt(idx,mA);im.setColorAt(idx,k)};
   for(const z of RUN.zs){if(z.dead||!near2(z.x,z.y)||nz>=220)continue;
     const b=M.b[Math.floor(z.y/T)*M.w+Math.floor(z.x/T)];if(b>=0&&M.bld[b]&&M.bld[b].fade>.5)ghosts.push(z);
+    if(hdp&&HDP.zombie(S,z,HDP.cap()))continue;
     const Z=ZLOOK[z.type],s=z.r/12*(z.elite?1.08:1),lying=z.sleep||(z.type==='creeper'&&!z.moving&&z.st!=='chase'),w=z.moving?Math.sin(z.bob):0,hit=z.ht>0;
     mB.makeRotationY(Math.PI/2-z.face);if(lying){mC.makeRotationX(Math.PI/2);mB.multiply(mC)}mC.makeScale(s,s,s);mB.multiply(mC);mB.setPosition(z.x,lying?5*s:(z.moving?Math.abs(w)*1.2:0),z.y);
     const fat=z.type==='swell'?1.5:z.type==='brute'||z.type==='juggernaut'||z.type==='plague'?1.2:1,armored=z.type==='plated'||z.type==='juggernaut';
@@ -297,6 +300,7 @@ function draw3D(t,dt){
     S.zL.setMatrixAt(nz*4+2,armM(mA,mB,mC,-9.4*fat,reach+w*.15));S.zL.setColorAt(nz*4+2,col);S.zL.setMatrixAt(nz*4+3,armM(mA,mB,mC,9.4*fat,reach-w*.15));S.zL.setColorAt(nz*4+3,col);
     col.setRGB(...col3(z.elite?'#ffcf4a':z.type==='howler'?'#fff27a':'#ff4a3a'));for(const sd of [-1,1]){setP(S.zE,ne++,sd*3.2,31.5,8.2,2.2,2.2,1,0,col)}
     nz++}
+  if(hdp)HDP.end(S,dt);
   S.zT.count=S.zH.count=nz;S.zL.count=nz*4;S.zE.count=ne;for(const [z,o] of S.zO)o.count=z.count;
   for(const m of [S.zT,S.zH,S.zL,S.zE]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
   // soft round shadows under everyone that moves, so they sit on the ground (also with shadows off)

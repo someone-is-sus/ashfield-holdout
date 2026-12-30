@@ -8,3 +8,12 @@ ground_c / ground_n: sparse_grass, asphalt_02, stony_dirt_path, concrete_pavemen
   wood_floor_worn, forest_floor
 world_c / world_n: painted_plaster_wall, red_brick_03, weathered_plank_siding,
   clay_roof_tiles, bark_brown_02, forest_leaves_02, rusty_metal_02, concrete_wall_008
+
+people.glb (packed by tools/hdpeople.py)
+  Character: Quaternius, Universal Base Characters [Standard, free], Superhero_Male_FullBody (CC0 1.0)
+    https://quaternius.itch.io/universal-base-characters
+  Animations: Quaternius, Universal Animation Library [Standard, free] (CC0 1.0)
+    https://quaternius.itch.io/universal-animation-library
+    clips: Idle_Loop, Walk_Loop, Jog_Fwd_Loop, Sword_Attack, Pistol_Idle_Loop, Pistol_Shoot, Death01, Hit_Chest, Punch_Cross, Driving_Loop
+
+game/p7g.js: three.js r128 examples GLTFLoader and SkeletonUtils (MIT, three.js authors)
